@@ -59,7 +59,7 @@ namespace MiiEngine {
 		// シーンマネージャの初期化
 		sceneManager_ = std::make_unique<SceneManager>();
 		sceneManager_->Initialize(sceneFactory_.get(), spriteManager_.get());
-		sceneManager_->ChangeScene(SceneType::Game);   //　スタートシーンの設定
+		sceneManager_->ChangeScene(SceneType::Title);   //　スタートシーンの設定
 	}
 
 	///-------------------------------------------/// 
@@ -140,7 +140,7 @@ namespace MiiEngine {
 
 		/// ===Game=== ///
 		// SceneTransition
-		Loader::LoadTexture("ShatterGlassABCD", "Animation/SceneTransitionSpirte.png");
+		Loader::LoadTexture("ShatterGlass", "Animation/SceneTransitionSpirte.png");
 		// TitleUI
 		Loader::LoadTexture("TitleBG", "TitleUI/SkyBG.png");
 		Loader::LoadTexture("TitleBGKiri", "TitleUI/BGsecond.png");

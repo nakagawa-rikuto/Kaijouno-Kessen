@@ -59,14 +59,17 @@ namespace MiiEngine {
 	// Transform
 	void ModelCommon::SetTranslate(const Vector3& position) {
 		worldTransform_.translate = position;
+		RebuildWorldMatrix();
 		worldTransformCacheDirtyTag_.translate = true;
 	}
 	void ModelCommon::SetRotate(const Quaternion& rotate) {
 		worldTransform_.rotate = rotate;
+		RebuildWorldMatrix();
 		worldTransformCacheDirtyTag_.rotate = true;
 	}
 	void ModelCommon::SetScale(const Vector3& scale) {
 		worldTransform_.scale = scale;
+		RebuildWorldMatrix();
 		worldTransformCacheDirtyTag_.scale = true;
 	}
 	// Color
@@ -236,6 +239,8 @@ namespace MiiEngine {
 			false,
 			1.0f
 		};
+		// ワールド行列の再構築
+		RebuildWorldMatrix();
 
 		/// ===生成=== ///
 		vertex_ = std::make_unique<VertexBuffer3D>();
@@ -282,6 +287,29 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------/// 
+	/// ワールド行列の再構築
+	///-------------------------------------------///
+	void ModelCommon::RebuildWorldMatrix() {
+		// ワールド行列の作成
+		worldMatrix_ = Math::MakeAffineQuaternionMatrix(worldTransform_.scale, worldTransform_.rotate, worldTransform_.translate);
+
+		/// ===親の確認=== ///
+		if (jointParentModel_) {
+			// ボーンのワールド行列を親として合成
+			Matrix4x4 jointWorldMatrix = jointParentModel_->GetJointWorldMatrix(jointParentName_);
+			worldMatrix_ = Multiply(worldMatrix_, jointWorldMatrix);
+		} else if (parent_) {
+			// 親のワールド行列
+			const Matrix4x4& parentWorldMatrix = parent_->GetWorldMatrix();
+			// オフセット行列を作成
+			Matrix4x4 offsetMatrix = Math::MakeTranslateMatrix(parentOffset_);
+			// 合成
+			worldMatrix_ = Multiply(worldMatrix_, offsetMatrix);
+			worldMatrix_ = Multiply(worldMatrix_, parentWorldMatrix);
+		}
+	}
+
+	///-------------------------------------------/// 
 	/// MaterialDataの書き込み
 	///-------------------------------------------///
 	void ModelCommon::MaterialDataWrite() {
@@ -302,24 +330,9 @@ namespace MiiEngine {
 	/// Transform情報の書き込み
 	///-------------------------------------------///
 	void ModelCommon::TransformDataWrite() {
-		// ワールド行列の作成
-		worldMatrix_ = Math::MakeAffineQuaternionMatrix(worldTransform_.scale, worldTransform_.rotate, worldTransform_.translate);
+		// ワールド行列の再構築
+		RebuildWorldMatrix();
 		Matrix4x4 worldViewProjectionMatrix;
-
-		/// ===親の確認=== ///
-		if (jointParentModel_) {
-			// ボーンのワールド行列を親として合成
-			Matrix4x4 jointWorldMatrix = jointParentModel_->GetJointWorldMatrix(jointParentName_);
-			worldMatrix_ = Multiply(worldMatrix_, jointWorldMatrix);
-		} else if (parent_) {
-			// 親のワールド行列
-			Matrix4x4 parentWorldMatrix = Math::MakeAffineQuaternionMatrix(parent_->worldTransform_.scale, parent_->worldTransform_.rotate, parent_->worldTransform_.translate);
-			// オフセット行列を作成（親の回転と拡大縮小を適用するため）
-			Matrix4x4 offsetMatrix = Math::MakeTranslateMatrix(parentOffset_);
-			// 合成
-			worldMatrix_ = Multiply(worldMatrix_, offsetMatrix);
-			worldMatrix_ = Multiply(worldMatrix_, parentWorldMatrix);
-		}
 
 		// キャッシュを無効化
 		worldTransformCacheDirtyTag_.translate = true;

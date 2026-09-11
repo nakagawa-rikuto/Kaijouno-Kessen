@@ -71,6 +71,21 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------/// 
+	/// 削除リクエスト
+	///-------------------------------------------///
+	void ColliderManager::RequestRemoveCollider(Collider* collider) {
+		if (collider == nullptr) return;
+		pendingRemovals_.insert(collider);
+	}
+
+	///-------------------------------------------/// 
+	/// 削除リクエストが行われているかを確認する
+	///-------------------------------------------///
+	bool ColliderManager::IsPendingRemoval(Collider* collider) const {
+		return (collider != nullptr) && (pendingRemovals_.find(collider) != pendingRemovals_.end());
+	}
+
+	///-------------------------------------------/// 
 	/// コライダーの追加
 	///-------------------------------------------///
 	void ColliderManager::AddCollider(Collider* collider) {
@@ -82,21 +97,17 @@ namespace MiiEngine {
 	/// ペアの当たり判定
 	///-------------------------------------------///
 	void ColliderManager::CheckPairCollision(Collider* colliderA, Collider* colliderB) {
+		// 保留中なら判定をスキップ
+		if (IsPendingRemoval(colliderA) || IsPendingRemoval(colliderB)) return;
+
 		int typeA = static_cast<int>(colliderA->GetColliderType());
 		int typeB = static_cast<int>(colliderB->GetColliderType());
 
-		// 登録されている関数を取得
 		auto func = collisionTable_[typeA][typeB];
-		if (!func) {
-			// 関数が登録されていない場合は何もしない
-			return;
-		}
+		if (!func) return;
 
-		// 衝突判定の結果を受け取る
 		bool isHit = (this->*func)(colliderA, colliderB);
 
-
-		// Colliderが持っているフラグを変更
 		colliderA->SetIsCollision(isHit);
 		colliderB->SetIsCollision(isHit);
 
@@ -117,6 +128,8 @@ namespace MiiEngine {
 				CheckPairCollision(*itA, *itB);
 			}
 		}
+		// 当たり判定の後で保留削除を反映
+		ProcessPendingRemovals();
 	}
 
 	///-------------------------------------------/// 
@@ -283,5 +296,17 @@ namespace MiiEngine {
 
 		outMin = centerProjection - extents;
 		outMax = centerProjection + extents;
+	}
+
+	///-------------------------------------------/// 
+	/// 削除リクエストの処理 
+	///-------------------------------------------///
+	void ColliderManager::ProcessPendingRemovals() {
+		for (auto c : pendingRemovals_) {
+			colliders_.remove(c);
+			// 所有ポリシー次第で delete する場合はここで行う
+			// delete c;
+		}
+		pendingRemovals_.clear();
 	}
 }

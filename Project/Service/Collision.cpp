@@ -16,6 +16,11 @@ namespace Service {
 	void Collision::RemoveCollider(MiiEngine::Collider* collider) { Locator::GetColliderManager()->RemoveCollider(collider); }
 
 	///-------------------------------------------/// 
+	/// 削除リクエスト 
+	///-------------------------------------------///
+	void Collision::RequestRemoveCollider(MiiEngine::Collider* collider) { Locator::GetColliderManager()->RequestRemoveCollider(collider); }
+
+	///-------------------------------------------/// 
 	/// リセット
 	///-------------------------------------------///
 	void Collision::Reset() { Locator::GetColliderManager()->Reset(); }
