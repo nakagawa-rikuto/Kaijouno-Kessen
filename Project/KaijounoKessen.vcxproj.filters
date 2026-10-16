@@ -655,6 +655,7 @@
     <ClCompile Include="Math\TransformationMath.cpp">
       <Filter>Math</Filter>
     </ClCompile>
+    <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Close\BossDiveAttackState.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="application\Game\Entity\GameCharacter\GameCharacter.h">
@@ -1269,6 +1270,7 @@
     <ClInclude Include="Math\TransformationMath.h">
       <Filter>Math</Filter>
     </ClInclude>
+    <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Close\BossDiveAttackState.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Resource\Shaders\Obj.hlsli">

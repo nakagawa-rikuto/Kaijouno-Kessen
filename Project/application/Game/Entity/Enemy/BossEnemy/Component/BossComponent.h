@@ -1,5 +1,6 @@
 #pragma once
 #include <Math/Vector3.h>
+#include <string>
 
 ///=====================================================/// 
 /// BossComponent
@@ -79,6 +80,18 @@ namespace BossComponent {
 		float recoveryDuration = 0.45f;		   // 正位置へ戻る時間
 		Vector3 weaponOffset = { 0.0f, 0.0f, 0.0f }; // 武器の定位置オフセット
 	};
+	// DiveAttack（ダイブ攻撃）
+	struct DiveAttackComponent {
+		float riseHeight = 8.0f;		   // 上昇する高さ
+		float riseDuration = 0.35f;		   // 上昇にかける時間
+		float aimDuration = 0.2f;		   // 上昇後、Player位置を狙って静止する時間
+		float fallDuration = 0.45f;		   // 落下にかける時間
+		float strikeForwardPitch = 20.0f;  // 着地時の前傾角度
+		float strikeDuration = 0.1f;	   // 着地叩きつけ時間
+		float holdDownDuration = 0.1f;	   // 着地叩きつけ後の前傾維持時間
+		float recoveryDuration = 0.4f;	   // 正位置へ戻る時間
+		Vector3 weaponOffset = { 0.0f, 0.0f, 0.0f }; // 武器の定位置オフセット
+	};
 
 	/// ===遠距離攻撃=== ///
 	// OrbitingAttack（周回攻撃）
@@ -109,6 +122,7 @@ namespace BossComponent {
 		float downwardSwingAttack = 20.0f; // 振り下ろし攻撃の射程
 		float jumpSmashMin = 30.0f;		   // ジャンプ叩きつけ攻撃の最小射程
 		float jumpSmashMax = 50.0f;		   // ジャンプ叩きつけ攻撃の最大射程
+		float diveAttack = 25.0f;		   // 上昇急降下攻撃の射程
 		float orbitingOrbs = 40.0f;		   // 周回攻撃の射程
 		float parabolicShot = 35.0f;	   // 放物線攻撃の射程
 	};
@@ -120,6 +134,7 @@ namespace BossComponent {
 		float rotateAttack = 2.5f;		  // 回転攻撃のクールダウン
 		float downwardSwingAttack = 4.0f; // 振り下ろし攻撃のクールダウン
 		float jumpSmashAttack = 8.0f;	  // ジャンプ叩きつけ攻撃のクールダウン
+		float diveAttack = 10.0f;		  // ダイブ攻撃のクールダウン
 		float orbitingOrbs = 6.0f;		  // 周回攻撃のクールダウン
 		float parabolicShot = 5.0f;		  // 放物線攻撃のクールダウン
 	};
@@ -146,6 +161,7 @@ namespace BossComponent {
 		RotateAttackComponent rotateAttack;
 		DownwardSwingAttackComponent downwardSwingAttack;
 		JumpSmashAttackComponent jumpSmashAttack;
+		DiveAttackComponent diveAttack;
 
 		/// ===遠距離攻撃=== ///
 		OrbitingAttackComponent orbitingAttack;
@@ -157,5 +173,20 @@ namespace BossComponent {
 	/// パラメータの情報を表示する
 	///-------------------------------------------///
 	void Information(const Parameters& parameters);
+
+	/// <summary>
+	/// JSONファイルからパラメータを読み込む
+	/// </summary>
+	/// <param name="filePath">JSONファイルのパス</param>
+	/// <param name="parameters">読み込むパラメータ</param>
+	/// <returns>読み込み成功かどうか</returns>
+	bool LoadFromJson(const std::string& filePath, Parameters& parameters);
+
+	/// <summary>
+	/// パラメータをJSONファイルに保存する
+	/// </summary>
+	/// <param name="filePath">JSONファイルのパス</param>
+	/// <param name="parameters">保存するパラメータ</param>
+	/// <returns>保存成功かどうか</returns>
+	bool SaveToJson(const std::string& filePath, const Parameters& parameters);
 }
-//NOTE:後々この情報をJsonで読み込むことができるようにする。

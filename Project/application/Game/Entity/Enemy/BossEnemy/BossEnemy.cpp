@@ -155,6 +155,15 @@ void BossEnemy::Information() {
 	/// ===Componentの情報表示=== ///
 	BossComponent::Information(parameters_);
 
+	// パラメータのJson再読み込み / 保存（調整をその場でJsonへ反映したい場合に使用）
+	if (ImGui::Button("Jsonから再読み込み")) {
+		SetComponentConfig();
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Jsonへ保存")) {
+		BossComponent::SaveToJson(kParameterFilePath_, parameters_);
+	}
+
 	ImGui::End();
 #endif // USE_IMGUI
 }
@@ -212,82 +221,13 @@ void BossEnemy::ChangeState(std::unique_ptr<BossState> nextState) {
 /// パラメータの設定
 ///-------------------------------------------///
 void BossEnemy::SetComponentConfig() {
+	// Jsonファイルからパラメータを読み込む
+	BossComponent::LoadFromJson(kParameterFilePath_, parameters_);
 
-	/// ===Parametersの設定=== ///
-	parameters_.attackRange.rotateAttack = 14.0f;
-	parameters_.attackRange.downwardSwingAttack = 20.0f;
-	parameters_.attackRange.jumpSmashMin = 30.0f;
-	parameters_.attackRange.jumpSmashMax = 50.0f;
-	parameters_.attackRange.orbitingOrbs = 40.0f;
-	parameters_.attackRange.parabolicShot = 35.0f;
-
-	parameters_.attackCooldown.rotateAttack = 2.5f;
-	parameters_.attackCooldown.downwardSwingAttack = 4.0f;
-	parameters_.attackCooldown.jumpSmashAttack = 8.0f;
-	parameters_.attackCooldown.orbitingOrbs = 16.0f;
-	parameters_.attackCooldown.parabolicShot = 5.0f;
-	
-
-	parameters_.move.moveSpeed = 0.2f;
-	parameters_.move.rotationSpeed = 8.0f;
-
-	parameters_.teleport.rotationSpeed = 5.0f;
-	parameters_.teleport.spinOutDuration = 0.6f;
-	parameters_.teleport.warpDuration = 0.4f;
-	parameters_.teleport.spinInDuration = 0.6f;
-
-	parameters_.hitReaction.knockBackForce = 1.5f;
-	parameters_.hitReaction.slowdownFactor = 0.5f;
-	parameters_.hitReaction.slowdownDuration = 0.2f;
-	parameters_.hitReaction.alphaDuration = 0.2f;
-	parameters_.hitReaction.hitAlpha = 0.2f;
-	parameters_.hitReaction.flashSpeed = 10.0f;
-
-	parameters_.rotateAttack.windUpDuration = 1.6f;
-	parameters_.rotateAttack.strikeAngle = 30.0f;
-	parameters_.rotateAttack.strikeDuration = 0.3f;
-	parameters_.rotateAttack.recoveryDuration = 0.5f;
-	parameters_.rotateAttack.weaponOffset = { 0.0f,  0.0f,  12.0f };
-
-	parameters_.downwardSwingAttack.windUpPitch = -2.0f;
-	parameters_.downwardSwingAttack.windUpDuration = 1.0f;
-	parameters_.downwardSwingAttack.strikeForwardPitch = -20.0f;
-	parameters_.downwardSwingAttack.strikeDuration = 0.1f;
-	parameters_.downwardSwingAttack.holdDownDuration = 0.2f;
-	parameters_.downwardSwingAttack.recoveryDuration = 0.45f;
-	parameters_.downwardSwingAttack.strikeStepForward = 0.1f;
-	parameters_.downwardSwingAttack.weaponOffset = { 0.0f,  0.0f,  12.0f };
-
+	// jumpSmashAttackの距離は攻撃射程と連動させる
 	parameters_.jumpSmashAttack.minDistance = parameters_.attackRange.jumpSmashMin;
 	parameters_.jumpSmashAttack.maxDistance = parameters_.attackRange.jumpSmashMax;
-	parameters_.jumpSmashAttack.leapWindUpCrouchPitch = 5.0f;
-	parameters_.jumpSmashAttack.leapWindUpDuration = 0.1f;
-	parameters_.jumpSmashAttack.leapDuration = 0.6f;
-	parameters_.jumpSmashAttack.leapArcHeight = 30.0f;
-	parameters_.jumpSmashAttack.leapAscentPitch = 120.0f;			
-	parameters_.jumpSmashAttack.leapDescentPitch = 120.0f;
-	parameters_.jumpSmashAttack.strikeForwardPitch = 20.0f;
-	parameters_.jumpSmashAttack.strikeDuration = 0.2f;
-	parameters_.jumpSmashAttack.holdDownDuration = 0.8f;
-	parameters_.jumpSmashAttack.recoveryDuration = 0.45f;
-	parameters_.jumpSmashAttack.weaponOffset = { 0.0f,  0.0f,  12.0f };
-
-	parameters_.orbitingAttack.bulletCount = 3;
-	parameters_.orbitingAttack.orbitRadius = 15.0f;
-	parameters_.orbitingAttack.orbitSpeed = 1.6f;
-	parameters_.orbitingAttack.orbitHeight = -1.0f;
-	parameters_.orbitingAttack.lifeTime = 10.0f;
-	parameters_.orbitingAttack.initialAngle = 120.0f;
-
-	parameters_.parabolicShotAttack.launchAngle = 80.0f;
-	parameters_.parabolicShotAttack.gravity = 4.9f;
-	parameters_.parabolicShotAttack.lifeTime = 5.0f;
-	parameters_.parabolicShotAttack.trebleDuration = 3.0f;
-	parameters_.parabolicShotAttack.rotationSpeed = 8.0f;
-	parameters_.parabolicShotAttack.enableGroundHit = true;
-	parameters_.parabolicShotAttack.maxHorizontalSpeed = 0.6f;
 }
-
 
 ///-------------------------------------------/// 
 /// 時間を進める

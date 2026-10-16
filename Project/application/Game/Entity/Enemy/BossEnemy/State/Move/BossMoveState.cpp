@@ -9,9 +9,9 @@
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossRotateAttackState.h>
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossDownwarAttackState.h>
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossJumpSmashAttackState.h>
+#include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossDiveAttackState.h>
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossOrbitingOrbsState.h>
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossParabolicShotState.h>
-#include "BossTeleportState.h"
 // C++
 #include <algorithm>
 // Math
@@ -110,6 +110,10 @@ bool BossMoveState::ChangeStateIfNeeded(float dist) {
 	} else if (boss_->CanOrbitingOrbs(dist)) {
 		// OrbitingOrbs攻撃へ遷移
 		boss_->ChangeState(std::make_unique<BossOrbitingOrbsState>());
+		return true;
+	} else if (boss_->CanDiveAttack(dist)) {
+		// Dive攻撃へ遷移
+		boss_->ChangeState(std::make_unique<BossDiveAttackState>());
 		return true;
 	} else if (boss_->CanJumpSmashAttack(dist)) {
 		// JumpSmash攻撃へ遷移
