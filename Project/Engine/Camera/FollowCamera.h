@@ -65,6 +65,8 @@ namespace MiiEngine {
 		void SetLerpSpeed(float speed);
 		// スティック入力
 		void SetStick(const Vector2& stickValue);
+		// 追従処理の有効設定
+		void SetFollowEnabled(bool enabled);
 
 	private:/// ===変数=== ///
 		/// ===追従=== ///
@@ -78,6 +80,8 @@ namespace MiiEngine {
 		Vector2 stickValue_ = { 0.0f, 0.0f }; // スティック入力値
 
 		FollowCameraType followType_ = FollowCameraType::FixedOffset; // デフォルトカメラタイプ
+
+		bool isFollowEnabled_ = true; // 追従処理の有効設定
 
 	private:
 		/// <summary>

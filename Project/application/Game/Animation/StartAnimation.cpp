@@ -27,23 +27,20 @@ void StartAnimation::Initialize(Player* player, MiiEngine::FollowCamera* camera)
 	player_ = player;
 	camera_ = camera;
 
-	/// ===値の初期化=== ///
-	// タイマーとフラグ
-	timer_ = 0.0f;
-	isCompleted_ = false;
-	currentPhase_ = AnimationPhase::Falling;
-	kDeltaTime_ = Service::DeltaTime::GetDeltaTime();
-	// 落下アニメーション情報
-	fallInfo_.playerStartPos = { 0.0f, 50.0f, 0.0f };
-	fallInfo_.playerEndPos = {player_->GetTransform().translate};
-	fallInfo_.FallingDuration = 1.5f;
-	// カメラ回転アニメーション情報
+	// 開始：SetUpCameraで設定された俯瞰ポーズ
 	cameraRotInfo_.cameraStartPos = camera_->GetTranslate();
 	cameraRotInfo_.cameraStartRot = camera_->GetRotate();
-	cameraRotInfo_.cameraEndPos = { 0.0f, 150.0f, -140.0f };
-	cameraRotInfo_.cameraEndRot = { 0.5f, 0.0f, 0.0f, 1.1f };
+
+	// 終了：三人称視点の初期回転
+	cameraRotInfo_.cameraEndRot = Math::IdentityQuaternion(); 
+	Vector3 orbitOffset = Math::RotateVector(camera_->GetOrbitingOffset(), cameraRotInfo_.cameraEndRot);
+	cameraRotInfo_.cameraEndPos = player_->GetTransform().translate + orbitOffset;
+
 	cameraRotInfo_.rotationDuration = 1.5f;
 	cameraRotInfo_.rotationStartTime = 1.5f;
+
+	// 演出中はカメラの追従を止める
+	camera_->SetFollowEnabled(false);
 }
 
 ///-------------------------------------------/// 
@@ -69,7 +66,10 @@ void StartAnimation::Update() {
 	} else if (timer_ < totalDuration_) {
 		currentPhase_ = AnimationPhase::FinalSetup;
 	} else {
-		// フラグを立てる
+		// 終了ポーズに確定させ、三人称視点の追従を再開
+		camera_->SetTranslate(cameraRotInfo_.cameraEndPos);
+		camera_->SetRotate(cameraRotInfo_.cameraEndRot);
+		camera_->SetFollowEnabled(true);
 		isCompleted_ = true;
 	}
 }
@@ -101,36 +101,16 @@ void StartAnimation::UpdateFalling() {
 ///-------------------------------------------///
 void StartAnimation::UpdateCameraRotation() {
 
-	// 回転フェーズでの経過時間
 	float rotationTime = timer_ - cameraRotInfo_.rotationStartTime;
-	float t = rotationTime / cameraRotInfo_.rotationDuration;
-	t = std::clamp(t, 0.0f, 1.0f);
+	float t = std::clamp(rotationTime / cameraRotInfo_.rotationDuration, 0.0f, 1.0f);
 
 	// イージング適用
 	float easedT = Easing::EaseInOutCubic(t);
 
-	// カメラ位置の補間
-	Vector3 midPoint = {
-		(cameraRotInfo_.cameraStartPos.x + cameraRotInfo_.cameraEndPos.x) * 0.5f,
-		(std::max)(cameraRotInfo_.cameraStartPos.y, cameraRotInfo_.cameraEndPos.y) + 10.0f, // 少し高めに
-		(cameraRotInfo_.cameraStartPos.z + cameraRotInfo_.cameraEndPos.z) * 0.5f
-	};
-
-	Vector3 currentPos;
-	if (easedT < 0.5f) {
-		// 開始位置から中間点へ
-		float t1 = easedT * 2.0f;
-		currentPos = Math::Lerp(cameraRotInfo_.cameraStartPos, midPoint, t1);
-	} else {
-		// 中間点から終了位置へ
-		float t2 = (easedT - 0.5f) * 2.0f;
-		currentPos = Math::Lerp(midPoint, cameraRotInfo_.cameraEndPos, t2);
-	}
-
-	// カメラ回転の補間
+	// 位置・回転の補間
+	Vector3 currentPos = Math::Lerp(cameraRotInfo_.cameraStartPos, cameraRotInfo_.cameraEndPos, easedT);
 	Quaternion currentRot = Math::SLerp(cameraRotInfo_.cameraStartRot, cameraRotInfo_.cameraEndRot, easedT);
 
-	// カメラ更新
 	camera_->SetTranslate(currentPos);
 	camera_->SetRotate(currentRot);
 }

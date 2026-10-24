@@ -51,6 +51,8 @@ namespace MiiEngine {
 	void FollowCamera::SetLerpSpeed(float speed) { rotationLerpSpeed_ = speed; }
 	// 回転の重み
 	void FollowCamera::SetStick(const Vector2& stickValue) { stickValue_ = stickValue; }
+	// 追従処理の有効設定
+	void FollowCamera::SetFollowEnabled(bool enabled) { isFollowEnabled_ = enabled; }
 
 	///-------------------------------------------/// 
 	/// 初期化
@@ -66,12 +68,12 @@ namespace MiiEngine {
 	/// 更新
 	///-------------------------------------------///
 	void FollowCamera::Update() {
-		if (targetPos_ && targetRot_) {
+		if (isFollowEnabled_ && targetPos_ && targetRot_) {
 			// 追従処理
 			UpdateFollowCamera();
 		}
 
-		// 基底クラスの更新を呼ぶ（行列計算）
+		// 基底クラスの更新を呼ぶ
 		CameraCommon::Update();
 	}
 

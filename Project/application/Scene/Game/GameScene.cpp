@@ -191,16 +191,17 @@ void GameScene::ChangState(std::unique_ptr<GameSceneFadeState> newState) {
 ///-------------------------------------------///
 void GameScene::SetUpCamera() {
 	/// ===カメラの初期設定=== ///
-	// カメラの座標設定
-	camera_->SetTranslate({ 0.0f, 5.0f, -20.0f });
-	// カメラの回転設定
-	camera_->SetRotate({ 0.0f, 0.0f, 0.0f, 1.0f });
 	// カメラの追従設定
-	camera_->SetFollowCamera(MiiEngine::FollowCameraType::TopDown);
-	// 追従オフセット設定
-	camera_->SetOffset({ 0.0f, 100.0f, -90.0f });
-	// 追従速度設定
-	camera_->SetFollowSpeed(0.1f);
+	camera_->SetFollowCamera(MiiEngine::FollowCameraType::Orbiting);
+	camera_->SetOrbitingOffset({ 0.0f, 2.0f, -20.0f });
+	camera_->SetFollowSpeed(1.0f);
+
+	// 開始演出の俯瞰ポーズ
+	camera_->SetTranslate({ 0.0f, 150.0f, -140.0f });
+	camera_->SetRotate(Normalize(Quaternion{ 0.5f, 0.0f, 0.0f, 1.1f }));
+
+	// 開始演出が終わるまで追従を止める
+	camera_->SetFollowEnabled(false);
 }
 
 ///-------------------------------------------/// 
