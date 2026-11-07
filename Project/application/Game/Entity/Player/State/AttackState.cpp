@@ -118,7 +118,7 @@ void AttackState::Finalize() {
 void AttackState::StartAttack(int attackIndex) {
 
 	// キーボード操作時はマウスの方向を向く
-	FaceMouseDirection();
+	// FaceMouseDirection();
 
 	attackIndex_ = attackIndex;
 	player_->PlayAnimation(attackAnimationNames_[attackIndex_], false);

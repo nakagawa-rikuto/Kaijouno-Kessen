@@ -78,9 +78,11 @@ public: /// ===Getter=== ///
 	PlayerWeapon* GetWeapon() const { return weapon_.get(); };
 	// Component
 	const PlayerComponent::Parameters& GetParameters() const { return parameters_; }
-	// Stick
+	// 入力値の取得
 	const Vector2& GetLeftStickValue() const { return leftStickValue_; }
+	const Vector2& GetRightStickValue() const { return rightStickValue_; }
 	const Vector2& GetKeybordValue() const { return keybordValue_; }
+	const Vector2& GetMouseValue() const { return mouseValue_; }
 	// 攻撃データをIDで取得できるようにする
 	const AttackData* GetAttackData(int attackID) const;
 	// 回避行動可能判定
@@ -128,7 +130,9 @@ private: /// ===変数の宣言=== ///
 
 	/// ===入力情報=== ///
 	Vector2 leftStickValue_;  // 左スティックの入力値
+	Vector2 rightStickValue_; // 右スティックの入力値
 	Vector2 keybordValue_;    // キーボードの入力値
+	Vector2 mouseValue_;      // マウスの入力値
 
 	/// ===無敵時間の情報=== ///
 	struct InvincibleInfo {

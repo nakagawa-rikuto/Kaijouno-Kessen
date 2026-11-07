@@ -4,6 +4,7 @@
 #include <dinput.h>
 #include <XInput.h>
 #include <Windows.h>
+#include <winnt.h>
 
 #pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "dxguid.lib")

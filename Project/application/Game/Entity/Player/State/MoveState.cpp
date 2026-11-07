@@ -4,6 +4,7 @@
 #include "Service/Particle.h"
 // Player
 #include "application/Game/Entity/Player/Player.h"
+#include "Engine/Camera/FollowCamera.h"
 // GroundOcean
 #include <application/Game/Object/GameGround/GroundOcean.h>
 // State
@@ -49,14 +50,24 @@ void MoveState::Update() {
 
 	/// ===スティックの取得=== ///
 	Vector2 leftStickInput_ = player_->GetLeftStickValue();
-	bool hasInput = std::abs(leftStickInput_.x) > 0.1f || std::abs(leftStickInput_.y) > 0.1f;
+	bool hasInputLeft = std::abs(leftStickInput_.x) > 0.2f || std::abs(leftStickInput_.y) > 0.2f;
+	Vector2 rightStickInput_ = player_->GetRightStickValue();
+	bool hasInputRight = std::abs(rightStickInput_.x) > 0.2f || std::abs(rightStickInput_.y) > 0.2f;
 
 	/// ===キーボードの取得=== ///
 	Vector2 keybordInput = player_->GetKeybordValue();
 	bool hasKeybordInput = std::abs(keybordInput.x) > 0.0f || std::abs(keybordInput.y) > 0.0f;
 
+	/// ===マウスの取得=== ///
+	Vector2 mouseInput = player_->GetMouseValue();
+	bool hasMouseInput = std::abs(mouseInput.x) > 0.2f || std::abs(mouseInput.y) > 0.2f;
+
+	/// ===Cameraの移動処理=== ///
+	// スティックを離したフレームにもゼロ入力を渡し、最後の入力が残らないようにする。
+	ApplyCameraRotation(hasInputRight ? rightStickInput_ : (hasMouseInput ? mouseInput : Vector2{ 0.0f, 0.0f }));
+
 	/// ===移動処理=== ///
-	if (hasInput) {
+	if (hasInputLeft) {
 		// スティックの動きを適用
 		ApplyMovement(leftStickInput_);
 
@@ -84,14 +95,14 @@ void MoveState::Update() {
 		/// AttackStateへ移行
 		player_->ChangState(std::make_unique<AttackState>());
 
-	// Aボタンが押されたら回避状態へ
+		// Aボタンが押されたら回避状態へ
 	} else if (Service::Input::TriggerButton(0, ControllerButtonType::A) || Service::Input::TriggerKey(DIK_SPACE)) {
 		// DodgeStateへ移行
 		if (player_->CanDodge()) {
 			player_->ChangState(std::make_unique<DodgeState>(Normalize(state_.direction)));
 		}
 
-	// 移動が無ければ通常状態へ
+		// 移動が無ければ通常状態へ
 	} else if (std::abs(player_->GetVelocity().x) <= 0.01f && std::abs(player_->GetVelocity().z) <= 0.01f) {
 		// RootStateへ移行
 		player_->ChangState(std::make_unique<RootState>());
@@ -102,6 +113,9 @@ void MoveState::Update() {
 /// 終了時に呼び出す
 ///-------------------------------------------///
 void MoveState::Finalize() {
+	if (auto* followCamera = dynamic_cast<MiiEngine::FollowCamera*>(camera_)) {
+		followCamera->SetStick({ 0.0f, 0.0f });
+	}
 	StopMoveParticle();
 	PlayerState::Finalize();
 }
@@ -121,8 +135,12 @@ void MoveState::StopMoveParticle() {
 ///-------------------------------------------///
 void MoveState::ApplyMovement(const Vector2& input) {
 	/// ===移動処理=== ///
-	// 状態の更新
-	state_.direction = { input.x, 0.0f, input.y };
+	// カメラの水平Yawを基準に入力方向をワールド方向へ変換する。
+	Vector3 localDirection = { input.x, 0.0f, input.y };
+	float cameraYaw = Math::GetYAngle(camera_->GetRotate());
+	Quaternion cameraYawRotation = Math::MakeRotateAxisAngle({ 0.0f, 1.0f, 0.0f }, cameraYaw);
+	state_.direction = Math::RotateVector(localDirection, cameraYawRotation);
+	state_.direction.y = 0.0f;
 	state_.velocity = state_.direction * player_->GetParameters().move.speed;
 
 	// 回転
@@ -146,4 +164,24 @@ void MoveState::ApplyMovement(const Vector2& input) {
 	state_.velocity.y = player_->GetVelocity().y; // 現在のY軸の速度を維持
 	player_->SetVelocity(state_.velocity);
 	player_->SetRotate(state_.rotation);
+}
+
+///-------------------------------------------/// 
+/// カメラの回転を適用。
+///-------------------------------------------///
+void MoveState::ApplyCameraRotation(const Vector2& input) {
+	if (auto* followCamera = dynamic_cast<MiiEngine::FollowCamera*>(camera_)) {
+		Vector2 cameraInput = input;
+		// マウスはフレーム移動量なのでスティック軸値と感度を分ける。
+		if (std::abs(input.x) > 1.0f || std::abs(input.y) > 1.0f) {
+			cameraInput.x *= 0.003f / 0.05f;
+			cameraInput.y *= -0.003f / 0.05f;
+		}
+		followCamera->SetStick(cameraInput);
+		// 移動中はカメラのYaw差分をプレイヤーにも適用する。
+		if (std::abs(cameraInput.x) > 0.0f) {
+			const float currentYaw = Math::GetYAngle(player_->GetTransform().rotate);
+			player_->SetRotate(Math::MakeRotateAxisAngle({ 0.0f, 1.0f, 0.0f }, currentYaw + cameraInput.x * 0.05f));
+		}
+	}
 }

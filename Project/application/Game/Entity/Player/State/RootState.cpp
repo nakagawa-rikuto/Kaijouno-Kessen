@@ -3,6 +3,7 @@
 #include "Service/Input.h"
 // Player, Camera
 #include "application/Game/Entity/Player/Player.h"
+#include "Engine/Camera/FollowCamera.h"
 // State
 #include "MoveState.h"
 #include "DodgeState.h"
@@ -28,6 +29,21 @@ void RootState::Update() {
 	/// ===左スティックの取得=== ///
 	Vector2 leftStick = player_->GetLeftStickValue();
 	Vector2 keybordInput = player_->GetKeybordValue();
+
+	// RootStateではカメラのみ回転し、Playerの回転は変更しない。
+	Vector2 cameraInput = player_->GetRightStickValue();
+	if (std::abs(cameraInput.x) <= 0.2f) cameraInput.x = 0.0f;
+	if (std::abs(cameraInput.y) <= 0.2f) cameraInput.y = 0.0f;
+	if (cameraInput.x == 0.0f && cameraInput.y == 0.0f) {
+		Vector2 mouseInput = player_->GetMouseValue();
+		if (std::abs(mouseInput.x) > 0.2f || std::abs(mouseInput.y) > 0.2f) {
+			// マウスはフレーム移動量なのでスティックより低い感度にする。
+			cameraInput = { mouseInput.x * 0.003f / 0.05f, -mouseInput.y * 0.003f / 0.05f };
+		}
+	}
+	if (auto* followCamera = dynamic_cast<MiiEngine::FollowCamera*>(camera_)) {
+		followCamera->SetStick(cameraInput);
+	}
 
 	/// ===死亡していなければ=== ///
 	if (!player_->GetIsDead()) {
@@ -58,5 +74,8 @@ void RootState::Update() {
 /// 終了時に呼びだす
 ///-------------------------------------------///
 void RootState::Finalize() {
+	if (auto* followCamera = dynamic_cast<MiiEngine::FollowCamera*>(camera_)) {
+		followCamera->SetStick({ 0.0f, 0.0f });
+	}
 	PlayerState::Finalize();
 }

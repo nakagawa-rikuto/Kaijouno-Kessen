@@ -140,7 +140,9 @@ void Player::Update() {
 
 	/// ===入力値の取得=== ///
 	leftStickValue_ = Service::Input::GetLeftStickState(0);
+	rightStickValue_ = Service::Input::GetRightStickState(0);
 	keybordValue_ = Service::Input::GetKeybordWASDValue();
+	mouseValue_ = {static_cast<float>(Service::Input::GetMouseDeltaX()), static_cast<float>(Service::Input::GetMouseDeltaY())};
 
 	/// ===タイマーを進める=== ///
 	advanceTimer();

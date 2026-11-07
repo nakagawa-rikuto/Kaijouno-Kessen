@@ -9,6 +9,7 @@
 #include "Service/Input.h"
 #endif // USE_IMGUI
 #include <algorithm>
+#include <cmath>
 
 namespace MiiEngine {
 	///-------------------------------------------/// 
@@ -248,6 +249,16 @@ namespace MiiEngine {
 		float deltaYaw = rightStickX * 0.05f;  // 感度調整
 		float deltaPitch = rightStickY * 0.05f;
 
+		// カメラが真上／真下を越えて反転しないよう、水平からのPitchを制限する。
+		Vector3 currentOffset = Math::RotateVector(OrbitingOffset_, transform_.rotate);
+		const float currentPitch = std::atan2(
+			currentOffset.y,
+			std::sqrt(currentOffset.x * currentOffset.x + currentOffset.z * currentOffset.z));
+		constexpr float maxPitch = 1.35f; // 約77度
+		constexpr float minPitch = -1.35f;
+		const float limitedPitch = std::clamp(currentPitch + deltaPitch, minPitch, maxPitch);
+		deltaPitch = limitedPitch - currentPitch;
+
 		// クォータニオンを用いた回転計算
 		Quaternion yawRotation = Math::MakeRotateAxisAngle(
 			Vector3(0, 1, 0), deltaYaw);
@@ -260,11 +271,24 @@ namespace MiiEngine {
 		// 累積回転を更新
 		transform_.rotate = rotationDelta * transform_.rotate;
 
+
 		offset_ = OrbitingOffset_;
 
 		// 回転を適用
 		offset_ = Math::RotateVector(offset_, transform_.rotate);
+
+		// 地面（Y=0）より下にカメラが入る場合、オフセット全体を縮めて地上に留める。
+		constexpr float minCameraHeight = 0.5f;
+		if (offset_.y < 0.0f && targetPos_->y + offset_.y < minCameraHeight) {
+			const float allowedDrop = (std::max)(targetPos_->y - minCameraHeight, 0.0f);
+			const float scale = allowedDrop / -offset_.y;
+			offset_ = offset_ * std::clamp(scale, 0.0f, 1.0f);
+		}
+
 		transform_.translate = offset_ + *targetPos_;
+		if (transform_.translate.y < minCameraHeight) {
+			transform_.translate.y = minCameraHeight;
+		}
 
 		transform_.rotate = Normalize(transform_.rotate); // クォータニオンを正規化して数値誤差を防ぐ
 	}

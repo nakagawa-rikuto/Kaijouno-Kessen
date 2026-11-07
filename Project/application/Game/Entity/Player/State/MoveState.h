@@ -60,5 +60,11 @@ private:
 	/// </summary>
 	/// <param name="input">入力を表す2Dベクトル。</param>
 	void ApplyMovement(const Vector2& input);
+
+	/// <summary>
+	/// カメラの回転を適用。
+	/// </summary>
+	/// <param name="input"></param>
+	void ApplyCameraRotation(const Vector2& input);
 };
 
