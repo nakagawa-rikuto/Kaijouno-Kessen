@@ -30,23 +30,12 @@ void RootState::Update() {
 	Vector2 leftStick = player_->GetLeftStickValue();
 	Vector2 keybordInput = player_->GetKeybordValue();
 
-	// RootStateではカメラのみ回転し、Playerの回転は変更しない。
-	Vector2 cameraInput = player_->GetRightStickValue();
-	if (std::abs(cameraInput.x) <= 0.2f) cameraInput.x = 0.0f;
-	if (std::abs(cameraInput.y) <= 0.2f) cameraInput.y = 0.0f;
-	if (cameraInput.x == 0.0f && cameraInput.y == 0.0f) {
-		Vector2 mouseInput = player_->GetMouseValue();
-		if (std::abs(mouseInput.x) > 0.2f || std::abs(mouseInput.y) > 0.2f) {
-			// マウスはフレーム移動量なのでスティックより低い感度にする。
-			cameraInput = { mouseInput.x * 0.003f / 0.05f, -mouseInput.y * 0.003f / 0.05f };
-		}
-	}
-	if (auto* followCamera = dynamic_cast<MiiEngine::FollowCamera*>(camera_)) {
-		followCamera->SetStick(cameraInput);
-	}
+	/// ===カメラの回転=== ///
+	ApplyCameraRotation();
 
 	/// ===死亡していなければ=== ///
 	if (!player_->GetIsDead()) {
+
 		/// ===Stateの変更=== ///
 		// 攻撃ボタンが押されたら攻撃状態へ
 		if (Service::Input::TriggerButton(0, ControllerButtonType::X) || Service::Input::TriggerMouse(MouseButtonType::Left)) {
@@ -74,8 +63,37 @@ void RootState::Update() {
 /// 終了時に呼びだす
 ///-------------------------------------------///
 void RootState::Finalize() {
-	if (auto* followCamera = dynamic_cast<MiiEngine::FollowCamera*>(camera_)) {
-		followCamera->SetStick({ 0.0f, 0.0f });
+	// カメラのスティック入力をリセット
+	if (Service::Input::GetActiveDevice() == DeviceType::Controller) {
+		if (auto* followCamera = dynamic_cast<MiiEngine::FollowCamera*>(camera_)) {
+			followCamera->SetStick({ 0.0f, 0.0f });
+		}
 	}
+	
 	PlayerState::Finalize();
+}
+
+///-------------------------------------------/// 
+/// カメラの回転を適用
+///-------------------------------------------///
+void RootState::ApplyCameraRotation() {
+
+	// カメラの回転を取得
+	Vector2 cameraInput = player_->GetRightStickValue(); // 右スティックの値を入れておく
+	if (Service::Input::GetActiveDevice() != DeviceType::Controller) {
+		// マウスの移動量を取得
+		Vector2 mouseInput = player_->GetMouseValue();
+
+		// マウスの移動量が一定以上であればカメラの回転を適用
+		const float deadZone = 0.2f; // デッドゾーンの閾値
+		float  mouseSensitivity = 0.003f / 0.1f; // マウス感度の調整値
+		if (std::abs(mouseInput.x) > deadZone || std::abs(mouseInput.y) > deadZone) {
+			cameraInput = { mouseInput.x * mouseSensitivity, -mouseInput.y * mouseSensitivity }; // マウスの感度を調整
+		}
+	}
+	
+	// カメラの回転を適用
+	if (auto* followCamera = dynamic_cast<MiiEngine::FollowCamera*>(camera_)) {
+		followCamera->SetStick(cameraInput);
+	}
 }

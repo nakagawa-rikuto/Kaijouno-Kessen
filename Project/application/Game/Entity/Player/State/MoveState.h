@@ -56,10 +56,20 @@ private:
 	void StopMoveParticle();
 
 	/// <summary>
+	/// 移動処理
+	/// </summary>
+	void Move();
+
+	/// <summary>
 	/// 動きを適用します。
 	/// </summary>
 	/// <param name="input">入力を表す2Dベクトル。</param>
 	void ApplyMovement(const Vector2& input);
+
+	/// <summary>
+	/// カメラの回転処理
+	/// </summary>
+	void CameraRotation();
 
 	/// <summary>
 	/// カメラの回転を適用。

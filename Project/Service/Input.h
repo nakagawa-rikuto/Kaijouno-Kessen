@@ -184,6 +184,12 @@ namespace Service {
 		static bool FlickRightStick(int stickNo, float threshold = 0.7f);
 
 		/// <summary>
+		/// スティックのデッドゾーンの設定
+		/// </summary>
+		/// <param name="deadzone"></param>
+		static void SetStickDeadzone(float deadzone);
+
+		/// <summary>
 		/// 現在アクティブな入力デバイスを取得
 		/// </summary>
 		/// <returns>デバイスの種類</returns>

@@ -26,5 +26,12 @@ public:
 	/// ステートの終了処理
 	/// </summary>
 	void Finalize() override;
+
+private:
+
+	/// <summary>
+	/// カメラの回転を適用
+	/// </summary>
+	void ApplyCameraRotation();
 };
 

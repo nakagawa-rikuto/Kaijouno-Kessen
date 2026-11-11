@@ -318,7 +318,7 @@ void PlayerUI::ChangeDevice() {
 	// キーボードの場合
 	if (Service::Input::GetActiveDevice() == DeviceType::Keyboard) {
 		// 攻撃方向UIの描画を有効化
-		attackDirectionUI_->SetIsDraw(true);
+		attackDirectionUI_->SetIsDraw(false);
 
 	// コントローラーの場合
 	} else {

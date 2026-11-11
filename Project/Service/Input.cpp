@@ -125,6 +125,10 @@ namespace Service {
 	bool Input::FlickRightStick(int stickNo, float threshold) {
 		return Locator::GetController()->FlickRightStick(stickNo, threshold);
 	}
+	// スティックのデッドゾーンの設定
+	void Input::SetStickDeadzone(float deadzone) {
+		Locator::GetController()->SetStickDeadzone(deadzone);
+	}
 
 	// デバイスの種類を取得
 	DeviceType Input::GetActiveDevice() {
