@@ -38,17 +38,8 @@ void BossEnemy::InitGameScene(const Vector3& translate) {
 	/// ===Componentの設定=== ///
 	SetComponentConfig();
 
-	/// ===LightInfo=== ///
-	SetLight(MiiEngine::LightType::PointLight);
-	baseInfo_.lightInfo_.shininess = 30.0f;
-	baseInfo_.lightInfo_.point = {
-		.color = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.position = { transform_.translate.x, 80.0f, transform_.translate.z - 50.0f},
-		.intensity = 10.0f,
-		.radius = 115.0f,
-		.decay = 1.5f,
-	};
-	SetLightData(baseInfo_.lightInfo_);
+	// 共通の方向光に、Boss追従の補助ポイントライトを加える
+	ConfigureCharacterLighting({ 0.0f, 12.0f, -30.0f });
 
 	/// ===BulletManagerの初期化=== ///
 	bulletManager_ = std::make_unique<BossBulletManager>();
@@ -99,11 +90,6 @@ void BossEnemy::Update() {
 
 	/// ===Timerの更新=== ///
 	advanceTimer();
-
-	// ライトの位置をキャラクターの位置に合わせる
-	baseInfo_.lightInfo_.point.position.x = transform_.translate.x;
-	baseInfo_.lightInfo_.point.position.z = transform_.translate.z - 30.0f;
-	SetLightData(baseInfo_.lightInfo_);
 
 	/// ===Stateの更新=== ///
 	if (currentState_) {

@@ -55,6 +55,28 @@ void GameCharacter<TCollider>::Initialize() {
 	TCollider::Initialize();
 }
 
+template<typename TCollider> requires IsCollider<TCollider>
+void GameCharacter<TCollider>::ConfigureCharacterLighting(const Vector3& pointOffset) {
+	characterLightOffset_ = pointOffset;
+	baseInfo_.lightInfo_ = {
+		.shininess = 24.0f,
+		.directional = {
+			.color = { 1.0f, 0.98f, 0.92f, 1.0f },
+			.direction = { -0.4f, -1.0f, 0.35f },
+			.intensity = 0.65f,
+		},
+		.point = {
+			.color = { 0.8f, 0.9f, 1.0f, 1.0f },
+			.position = this->transform_.translate + characterLightOffset_,
+			.intensity = 1.5f,
+			.radius = 28.0f,
+			.decay = 1.5f,
+		},
+	};
+	this->SetLight(MiiEngine::LightType::CharacterFill);
+	this->SetLightData(baseInfo_.lightInfo_);
+}
+
 ///-------------------------------------------/// 
 /// 更新処理の前処理
 ///-------------------------------------------///
@@ -86,6 +108,8 @@ void GameCharacter<TCollider>::Update() {
 
 	/// ===位置の更新=== ///
 	this->transform_.translate += baseInfo_.velocity;
+	baseInfo_.lightInfo_.point.position = this->transform_.translate + characterLightOffset_;
+	this->SetLightData(baseInfo_.lightInfo_);
 
 	/// ===TColliderの更新処理=== ///
 	TCollider::Update();

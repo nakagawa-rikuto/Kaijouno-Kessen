@@ -29,6 +29,8 @@ namespace MiiEngine {
 			return LightType::PointLight;
 		} else if (materialData_->enableLighting == 4) {
 			return LightType::SpotLight;
+		} else if (materialData_->enableLighting == 5) {
+			return LightType::CharacterFill;
 		} else {
 			return LightType::None;
 		}
@@ -59,6 +61,8 @@ namespace MiiEngine {
 			materialData_->enableLighting = 3;
 		} else if (type == LightType::SpotLight) {
 			materialData_->enableLighting = 4;
+		} else if (type == LightType::CharacterFill) {
+			materialData_->enableLighting = 5;
 		} else {
 			materialData_->enableLighting = 0;
 		}
@@ -126,6 +130,8 @@ namespace MiiEngine {
 			materialData_->enableLighting = 3;
 		} else if (type == LightType::SpotLight) {
 			materialData_->enableLighting = 4;
+		} else if (type == LightType::CharacterFill) {
+			materialData_->enableLighting = 5;
 		} else {
 			materialData_->enableLighting = 0;
 		}
