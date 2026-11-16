@@ -58,10 +58,8 @@ private:
 	struct CameraRotationInfo {
 		float timer = 0.0f;			  // カメラ回転タイマー
 		float duration = 3.0f;		  // カメラ回転時間
-		float startAngle = 0.0f;      // 初期角度（ラジアン）
-		float targetAngle = 0.0f;     // 目標角度（ラジアン）
-		float height = 0.120f;		  // カメラの高さ（補間用）
-		float distance = 94.0f;		  // カメラとプレイヤーの距離（補間用）
+		Vector3 startOffset;          // 初期Orbitingオフセット
+		Vector3 targetOffset;         // 目標Orbitingオフセット
 		Quaternion startRotation;     // 初期カメラ回転
 		Quaternion targetRotation;    // 目標カメラ回転
 		Vector3 playerForward;		  // プレイヤーの前方向ベクトル
@@ -80,6 +78,7 @@ private:
 
 	// カメラターゲット用の固定位置（初期化時に登録し、以降変更しない）
 	Vector3 fixedCameraTargetPosition_;
+	Quaternion fixedCameraTargetRotation_;
 
 	float deltaTime_ = 0.0f; // deltaTime
 

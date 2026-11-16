@@ -11,6 +11,8 @@
 #include "Math/sMath.h"
 #include "Math/EasingMath.h"
 #include "Math/MatrixMath.h"
+// C++
+#include <algorithm>
 
 ///-------------------------------------------/// 
 /// 初期化
@@ -26,22 +28,18 @@ void GameClearAnimation::Initialize(Player* player, MiiEngine::FollowCamera* cam
 	cameraInfo_.timer = 0.0f;
 	// プレイヤーの前方向ベクトルを取得
 	cameraInfo_.playerForward = Math::TransformNormal({ 0.0f, 0.0f, 1.0f }, Math::MakeRotateQuaternionMatrix(playerRotation));
-	// 開始位置のオフセット
-	Vector3 startOffset = { 0.0f, 0.120f, -94.0f };
-	// 終了位置のオフセット
-	float finalDistance = 30.0f;
-	float finalHeight = 0.08f;
-	Vector3 endOffset = { 0.0f, -finalHeight, -finalDistance };
-	// 開始角度と距離を計算
-	cameraInfo_.startAngle = atan2f(startOffset.x, startOffset.z);
-	cameraInfo_.distance = sqrtf(startOffset.x * startOffset.x + startOffset.z * startOffset.z);
-	cameraInfo_.height = startOffset.y;
-	// 終了角度を計算
-	cameraInfo_.targetAngle = atan2f(endOffset.x, endOffset.z);
-	// カメラの回転情報は画像から取得不可のため、現在の回転を使用
+	// 現在のOrbitingオフセットから開始し、プレイヤーへ寄る距離を目標にする。
+	cameraInfo_.startOffset = camera_->GetOrbitingOffset();
+	cameraInfo_.targetOffset = cameraInfo_.startOffset;
+	const float startDistance = Length(cameraInfo_.startOffset);
+	if (startDistance > 0.001f) {
+		const float targetDistance = (std::min)(startDistance, 10.0f);
+		cameraInfo_.targetOffset = cameraInfo_.startOffset * (targetDistance / startDistance);
+	}
+	// 追従カメラの回転を基準に、Yaw方向へ少し回り込む。
 	cameraInfo_.startRotation = camera_->GetRotate();
-	// 終了時の回転も現在の回転を維持
-	cameraInfo_.targetRotation = { 0.0f, -0.98f, 0.2f, 0.0f };
+	Quaternion orbitRotation = Math::MakeRotateAxisAngle({ 0.0f, 1.0f, 0.0f }, Math::Pi() / 3.0f);
+	cameraInfo_.targetRotation = orbitRotation * cameraInfo_.startRotation;
 
 	/// ===プレイヤー前進の初期設定=== ///
 	advanceInfo_.timer = 0.0f;
@@ -72,15 +70,17 @@ void GameClearAnimation::Initialize(Player* player, MiiEngine::FollowCamera* cam
 	/// ===カメラターゲット用の固定位置を登録=== ///
 	// 初期化時のプレイヤー位置を固定値として保存し、以降カメラはこの位置を追跡する
 	fixedCameraTargetPosition_ = player_->GetTransform().translate;
+	fixedCameraTargetRotation_ = player_->GetTransform().rotate;
 
 	/// ===カメラの設定=== ///
 	auto followCamera = dynamic_cast<MiiEngine::FollowCamera*>(camera_);
+	followCamera->SetStick({ 0.0f, 0.0f });
 	// 回転可能型に設定
 	followCamera->SetFollowCamera(MiiEngine::FollowCameraType::Orbiting);
 	// カメラのターゲットを固定位置に設定（プレイヤーではなく固定値のアドレスを渡す）
-	followCamera->SetTarget(&fixedCameraTargetPosition_, &playerRotation);
+	followCamera->SetTarget(&fixedCameraTargetPosition_, &fixedCameraTargetRotation_);
 	// 初期オフセットを設定
-	followCamera->SetOrbitingOffset(startOffset);
+	followCamera->SetOrbitingOffset(cameraInfo_.startOffset);
 
 	/// ===Playerの設定=== ///
 	player_->SetGravity(-9.8f);
@@ -136,23 +136,8 @@ void GameClearAnimation::UpdateCameraRotation() {
 	// Easingを適用（滑らかな回転）
 	float easedT = Easing::EaseInOutCubic(t);
 
-	// 現在の角度を補間
-	float currentAngle = Math::Lerp(cameraInfo_.startAngle, cameraInfo_.targetAngle, easedT);
-
-	// 距離と高さも補間
-	float finalDistance = 30.0f;
-	float finalHeight = 0.08f;
-	float currentDistance = Math::Lerp(94.0f, finalDistance, easedT);
-	float currentHeight = Math::Lerp(0.120f, -finalHeight, easedT);
-
-	// 円周上のカメラ位置を計算
-	Vector3 newOffset;
-	newOffset.x = sinf(currentAngle) * currentDistance;
-	newOffset.y = currentHeight;
-	newOffset.z = cosf(currentAngle) * currentDistance;
-
-	// カメラのオフセットを更新
-	camera_->SetOrbitingOffset(newOffset);
+	// Orbitingカメラの現在のオフセットを滑らかに縮める。
+	camera_->SetOrbitingOffset(Math::Lerp(cameraInfo_.startOffset, cameraInfo_.targetOffset, easedT));
 
 	// カメラの回転を補間
 	Quaternion currentRotation = Math::SLerp(cameraInfo_.startRotation, cameraInfo_.targetRotation, easedT);

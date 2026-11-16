@@ -4,13 +4,14 @@
 // Service
 #include "Service/GraphicsResourceGetter.h"
 // C++
+#include <algorithm>
 #include <cmath>
 
 // 定数定義
 namespace {
     // カメラアプローチフェーズ
     constexpr float CAMERA_ZOOM_SPEED = 0.05f;          // カメラのズーム速度
-    constexpr float CAMERA_TARGET_OFFSET_Z = -18.0f;     // 目標オフセットZ
+    constexpr float CAMERA_TARGET_DISTANCE = 7.0f;       // Orbitingカメラの目標距離
 
     // スプライト表示フェーズ
     constexpr float SPRITE_FADE_IN_SPEED = 0.03f;       // フェードイン速度
@@ -64,7 +65,9 @@ void GameOverAnimation::Initialize(MiiEngine::FollowCamera* camera) {
 
     // カメラの初期オフセットを保存
     if (camera_) {
-        initialCameraOffset_ = camera_->GetOffset();
+        camera_->SetFollowCamera(MiiEngine::FollowCameraType::Orbiting);
+        camera_->SetStick({ 0.0f, 0.0f });
+        initialCameraOffset_ = camera_->GetOrbitingOffset();
     }
 }
 
@@ -142,7 +145,7 @@ void GameOverAnimation::Reset() {
     if (camera_) {
         camera_->StopShake();
         // オフセットを初期値に戻す
-        camera_->SetOffset(initialCameraOffset_);
+        camera_->SetOrbitingOffset(initialCameraOffset_);
     }
 }
 
@@ -156,11 +159,17 @@ void GameOverAnimation::UpdateApproachCamera() {
         return;
     }
 
-    // 現在のオフセットを取得
-    Vector3 currentOffset = camera_->GetOffset();
-
-    // 目標オフセット（プレイヤーに近づく）
-    Vector3 targetOffset = { 0.0f, 20.0f, CAMERA_TARGET_OFFSET_Z };
+    // Orbitingカメラの現在のオフセットを取得し、向きを保ったまま近づける。
+    Vector3 currentOffset = camera_->GetOrbitingOffset();
+    const float initialDistance = std::sqrt(
+        initialCameraOffset_.x * initialCameraOffset_.x +
+        initialCameraOffset_.y * initialCameraOffset_.y +
+        initialCameraOffset_.z * initialCameraOffset_.z);
+    Vector3 targetOffset = initialCameraOffset_;
+    const float targetDistance = (std::min)(initialDistance, CAMERA_TARGET_DISTANCE);
+    if (initialDistance > 0.001f) {
+        targetOffset = initialCameraOffset_ * (targetDistance / initialDistance);
+    }
 
     // オフセットを補間
     currentOffset.x += (targetOffset.x - currentOffset.x) * CAMERA_ZOOM_SPEED;
@@ -168,10 +177,12 @@ void GameOverAnimation::UpdateApproachCamera() {
     currentOffset.z += (targetOffset.z - currentOffset.z) * CAMERA_ZOOM_SPEED;
 
     // オフセットを設定
-    camera_->SetOffset(currentOffset);
+    camera_->SetOrbitingOffset(currentOffset);
 
     // 目標距離に到達したかチェック
-    if (std::abs(currentOffset.z - targetOffset.z) < 0.3f) {
+    const float currentDistance = std::sqrt(
+        currentOffset.x * currentOffset.x + currentOffset.y * currentOffset.y + currentOffset.z * currentOffset.z);
+    if (std::abs(currentDistance - targetDistance) < 0.3f) {
         phase_ = Phase::DrawSprite;
         phaseTimer_ = 0.0f;
     }

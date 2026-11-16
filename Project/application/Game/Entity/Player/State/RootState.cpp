@@ -85,10 +85,8 @@ void RootState::ApplyCameraRotation() {
 		Vector2 mouseInput = player_->GetMouseValue();
 
 		// マウスの移動量が一定以上であればカメラの回転を適用
-		const float deadZone = 0.2f; // デッドゾーンの閾値
-		float  mouseSensitivity = 0.003f / 0.1f; // マウス感度の調整値
-		if (std::abs(mouseInput.x) > deadZone || std::abs(mouseInput.y) > deadZone) {
-			cameraInput = { mouseInput.x * mouseSensitivity, -mouseInput.y * mouseSensitivity }; // マウスの感度を調整
+		if (std::abs(mouseInput.x) > 0.0f || std::abs(mouseInput.y) > 0.0f) {
+			cameraInput = { mouseInput.x, mouseInput.y }; // マウスの感度を調整
 		}
 	}
 	

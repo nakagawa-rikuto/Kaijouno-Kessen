@@ -60,7 +60,7 @@ private:
 	Vector2 originalSpritePos_ = { 0.0f, 0.0f }; // スプライトの元の位置
 
 	/// ===カメラ制御=== ///
-	Vector3 initialCameraOffset_ = { 0.0f, 2.0f, -15.0f }; // カメラの初期オフセット
+	Vector3 initialCameraOffset_ = { 0.0f, 0.5f, -20.0f }; // カメラの初期Orbitingオフセット
 
 	/// ===フェーズ管理=== ///
 	enum class Phase {

@@ -175,10 +175,8 @@ void MoveState::CameraRotation() {
 	if (Service::Input::GetActiveDevice() != DeviceType::Controller) {
 		inputValue = player_->GetMouseValue();
 		
-		const float deadZone = 0.2f; // デッドゾーンの閾値
-		float  mouseSensitivity = 0.003f / 0.1f; // マウス感度の調整値
-		if (std::abs(inputValue.x) > deadZone || std::abs(inputValue.y) > deadZone) {
-			inputValue = {inputValue.x * mouseSensitivity, inputValue.y * mouseSensitivity};
+		if (std::abs(inputValue.x) > 0.0f || std::abs(inputValue.y) > 0.0f) {
+			inputValue = {inputValue.x, inputValue.y};
 		}
 	}
 

@@ -82,7 +82,7 @@ void GameScene::Initialize() {
 
 	/// ===Playerの生成=== ///
 	player_ = std::make_unique<Player>();
-	Vector3 translation = { 0.0f, 5.0f, -30.0f };
+	Vector3 translation = { 0.0f, 2.0f, -30.0f };
 	player_->InitGame(translation, camera_.get());
 	player_->SetGroundOcean(stage_->GetGroundOcean());
 
@@ -193,7 +193,7 @@ void GameScene::SetUpCamera() {
 	/// ===カメラの初期設定=== ///
 	// カメラの追従設定
 	camera_->SetFollowCamera(MiiEngine::FollowCameraType::Orbiting);
-	camera_->SetOrbitingOffset({ 0.0f, 2.0f, -20.0f });
+	camera_->SetOrbitingOffset({ 0.0f, 2.0f, -40.0f });
 	camera_->SetFollowSpeed(1.0f);
 
 	// 開始演出の俯瞰ポーズ
