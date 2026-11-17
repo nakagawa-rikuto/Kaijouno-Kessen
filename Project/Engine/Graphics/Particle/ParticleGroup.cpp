@@ -292,10 +292,18 @@ namespace MiiEngine {
     /// インスタンシング更新
     ///-------------------------------------------///
     void ParticleGroup::InstancingUpdate(std::list<ParticleData>::iterator it) {
+        // Plane（kNone）はカメラに正対させ、斜めから見たときに細くなるのを防ぐ。
+        // 個々のパーティクル回転はカメラ回転に重ねて維持する。
+        Vector3 renderRotate = it->transform.rotate;
+        if (definition_.shape == shapeType::kNone && group_.camera) {
+            const Vector3 cameraRotate = Math::QuaternionToEuler(group_.camera->GetRotate());
+            renderRotate = cameraRotate + it->transform.rotate;
+        }
+
         // ワールド行列とWVP行列の計算
         Matrix4x4 worldMatrix = Math::MakeAffineEulerMatrix(
             it->transform.scale,
-            it->transform.rotate,
+            renderRotate,
             it->transform.translate);
         Matrix4x4 wvpMatrix;
 
