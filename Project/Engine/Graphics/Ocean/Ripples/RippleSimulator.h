@@ -5,6 +5,7 @@
 #include <Engine/DataInfo/OceanData.h>
 // c++
 #include <memory>
+#include <array>
 #include <d3d12.h>
 #include <wrl.h>
 
@@ -83,11 +84,15 @@ namespace MiiEngine {
 
 	private:
 		// スレッドグループサイズ
-		static constexpr uint32_t kThreadGroupSize_ = 8;
+		static constexpr uint32_t kThreadGroupSize_ = 16;
+		static constexpr float kFixedTimeStep_ = 1.0f / 60.0f;
+		static constexpr uint32_t kMaxSimulationSteps_ = 8;
 
 		uint32_t gridSize_ = 256;
 		float    gridWidth_ = 1000.0f;
 		uint32_t pingPong_ = 0;
+		float simulationAccumulator_ = 0.0f;
+		bool resourcesCleared_ = false;
 
 		// SRV管理クラスへのポインタ
 		SRVManager* srvManager_ = nullptr;
@@ -95,6 +100,8 @@ namespace MiiEngine {
 		// 定数バッファ
 		std::unique_ptr<BufferBase> paramsBuffer_;
 		RippleParams* paramsData_ = nullptr;
+		std::array<std::unique_ptr<BufferBase>, kMaxSimulationSteps_> stepParamsBuffers_;
+		std::array<RippleParams*, kMaxSimulationSteps_> stepParamsData_{};
 
 		std::unique_ptr<BufferBase> injectionBuffer_;
 		RippleInjectionArray* injectionData_ = nullptr;
@@ -104,6 +111,8 @@ namespace MiiEngine {
 		UAV pingUAV_;
 		std::unique_ptr<BufferBase> pongResource_;
 		UAV pongUAV_;
+		Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> clearUavHeap_;
+		uint32_t clearUavDescriptorSize_ = 0;
 
 		uint32_t uavIndices_[2] = {};
 		uint32_t srvPingIndex_ = 0;
@@ -139,6 +148,7 @@ namespace MiiEngine {
 		/// <param name="commandList">バリアを記録するグラフィックスコマンドリスト。</param>
 		/// <param name="resource">バリアを設定する対象のリソース。</param>
 		void UAVBarrier(ID3D12GraphicsCommandList* commandList, ID3D12Resource* resource);
+		void ClearResources(ID3D12GraphicsCommandList* commandList);
 
 		/// <summary>
 		/// リソースの状態遷移バリアを設定します。

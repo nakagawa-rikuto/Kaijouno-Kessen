@@ -27,6 +27,7 @@ RWTexture2D<float2> RipplePong : register(u1);
 [numthreads(16, 16, 1)]
 void SimulateRipple(uint3 DTid : SV_DispatchThreadID)
 {
+    if (DTid.x >= GridSize || DTid.y >= GridSize) return;
     int2 id = (int2) DTid.xy;
     uint N = GridSize;
 
@@ -99,6 +100,7 @@ cbuffer RippleInjectionArray : register(b1)
 [numthreads(16, 16, 1)]
 void AddRipplePoint(uint3 DTid : SV_DispatchThreadID)
 {
+    if (DTid.x >= GridSize || DTid.y >= GridSize) return;
     int2 id = (int2) DTid.xy;
     uint N = GridSize;
 

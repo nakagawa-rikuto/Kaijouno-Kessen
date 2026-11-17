@@ -2,6 +2,7 @@
 #include "Engine/System/Managers/SRVManager.h"
 #include "Service/Locator.h"
 #include "Service/Render.h"
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 
@@ -15,6 +16,9 @@ namespace MiiEngine {
         if (paramsBuffer_ && paramsBuffer_->GetBuffer()) {
 			paramsBuffer_->GetBuffer()->Unmap(0, nullptr);
         }
+		for (auto& buffer : stepParamsBuffers_) {
+			if (buffer && buffer->GetBuffer()) buffer->GetBuffer()->Unmap(0, nullptr);
+		}
         if (injectionBuffer_ && injectionBuffer_->GetBuffer()) {
 			injectionBuffer_->GetBuffer()->Unmap(0, nullptr);
         }
@@ -58,6 +62,13 @@ namespace MiiEngine {
         void* m = nullptr;
         paramsBuffer_->GetBuffer()->Map(0, nullptr, &m);
         paramsData_ = static_cast<RippleParams*>(m);
+		for (uint32_t i = 0; i < kMaxSimulationSteps_; ++i) {
+			stepParamsBuffers_[i] = std::make_unique<BufferBase>();
+			stepParamsBuffers_[i]->Create(device, sizeof(RippleParams));
+			void* stepMapped = nullptr;
+			stepParamsBuffers_[i]->GetBuffer()->Map(0, nullptr, &stepMapped);
+			stepParamsData_[i] = static_cast<RippleParams*>(stepMapped);
+		}
 
         injectionBuffer_ = std::make_unique<BufferBase>();
         injectionBuffer_->Create(device, sizeof(RippleInjectionArray));
@@ -73,6 +84,24 @@ namespace MiiEngine {
         CreateTextureUAV(device, pingResource_, pingUAV_, 0, gridSize, gridSize, DXGI_FORMAT_R32G32_FLOAT);
         // u1:Pong
         CreateTextureUAV(device, pongResource_, pongUAV_, 1, gridSize, gridSize, DXGI_FORMAT_R32G32_FLOAT);
+
+		// ClearUnorderedAccessViewFloat requires its CPU descriptor to come from a
+		// non-shader-visible heap. Keep matching UAV descriptors separate from the
+		// shader-visible descriptors used by compute dispatches.
+		D3D12_DESCRIPTOR_HEAP_DESC clearHeapDesc{};
+		clearHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
+		clearHeapDesc.NumDescriptors = 2;
+		clearHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+		HRESULT clearHeapResult = device->CreateDescriptorHeap(&clearHeapDesc, IID_PPV_ARGS(&clearUavHeap_));
+		assert(SUCCEEDED(clearHeapResult));
+		clearUavDescriptorSize_ = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+		D3D12_UNORDERED_ACCESS_VIEW_DESC clearUavDesc{};
+		clearUavDesc.Format = DXGI_FORMAT_R32G32_FLOAT;
+		clearUavDesc.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D;
+		device->CreateUnorderedAccessView(pingResource_->GetBuffer(), nullptr, &clearUavDesc, clearUavHeap_->GetCPUDescriptorHandleForHeapStart());
+		D3D12_CPU_DESCRIPTOR_HANDLE pongClearHandle = clearUavHeap_->GetCPUDescriptorHandleForHeapStart();
+		pongClearHandle.ptr += clearUavDescriptorSize_;
+		device->CreateUnorderedAccessView(pongResource_->GetBuffer(), nullptr, &clearUavDesc, pongClearHandle);
 
         // SRV(t3)
         uint32_t srvBase = srvManager_->AllocateContiguous(2);
@@ -94,7 +123,8 @@ namespace MiiEngine {
     /// 更新処理 
     ///-------------------------------------------///
     void RippleSimulator::Update(float deltaTime) {
-        params_.deltaTime = deltaTime;
+        simulationAccumulator_ += (std::min)(deltaTime, kFixedTimeStep_ * kMaxSimulationSteps_);
+        params_.deltaTime = kFixedTimeStep_;
         params_.pingPong = pingPong_;
         *paramsData_ = params_;
     }
@@ -104,22 +134,26 @@ namespace MiiEngine {
     ///-------------------------------------------///
     void RippleSimulator::Simulate(ID3D12GraphicsCommandList* commandList) {
 
+        ClearResources(commandList);
+
         const uint32_t tg = (gridSize_ + kThreadGroupSize_ - 1) / kThreadGroupSize_;
-        auto CBV0 = paramsBuffer_->GetBuffer()->GetGPUVirtualAddress();
         auto UAVTable = srvManager_->GetGPUDescriptorHandle(uavIndices_[0]);
 
-        // どちらのバッファを読み・書きするかはシェーダー内のPingPongで制御
         Service::Render::SetCSPSO(commandList, CSPipelineType::Ripples, L"SimulateRipple");
-        commandList->SetComputeRootConstantBufferView(0, CBV0);
         commandList->SetComputeRootDescriptorTable(2, UAVTable);
-        commandList->Dispatch(tg, tg, 1);
-
-        // バッファを反転
-        UAVBarrier(commandList, pingResource_->GetBuffer());
-        UAVBarrier(commandList, pongResource_->GetBuffer());
-
-		// PingPongフラグを反転
-        pingPong_ ^= 1;
+        uint32_t steps = (std::min)(static_cast<uint32_t>(simulationAccumulator_ / kFixedTimeStep_), kMaxSimulationSteps_);
+        for (uint32_t step = 0; step < steps; ++step) {
+            RippleParams stepParams = params_;
+            stepParams.pingPong = pingPong_;
+            stepParams.deltaTime = kFixedTimeStep_;
+            *stepParamsData_[step] = stepParams;
+            commandList->SetComputeRootConstantBufferView(0, stepParamsBuffers_[step]->GetBuffer()->GetGPUVirtualAddress());
+            commandList->Dispatch(tg, tg, 1);
+            UAVBarrier(commandList, pingResource_->GetBuffer());
+            UAVBarrier(commandList, pongResource_->GetBuffer());
+            pingPong_ ^= 1;
+        }
+        simulationAccumulator_ -= steps * kFixedTimeStep_;
     }
 
     ///-------------------------------------------/// 
@@ -127,6 +161,8 @@ namespace MiiEngine {
     ///-------------------------------------------///
     void RippleSimulator::AddRipples(ID3D12GraphicsCommandList* commandList, const std::vector<RippleInjection>& ripples) {
         if (ripples.empty()) return;
+
+        ClearResources(commandList);
 
         /// ===パラメーターの書き込み=== ///
         RippleInjectionArray injArray{};
@@ -153,6 +189,26 @@ namespace MiiEngine {
 
         UAVBarrier(commandList, pingResource_->GetBuffer());
         UAVBarrier(commandList, pongResource_->GetBuffer());
+    }
+
+    void RippleSimulator::ClearResources(ID3D12GraphicsCommandList* commandList) {
+        if (resourcesCleared_) return;
+        ID3D12DescriptorHeap* heaps[] = { srvManager_->GetDescriptorHeap() };
+        commandList->SetDescriptorHeaps(1, heaps);
+        const float clearValue[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        commandList->ClearUnorderedAccessViewFloat(
+            srvManager_->GetGPUDescriptorHandle(uavIndices_[0]),
+            clearUavHeap_->GetCPUDescriptorHandleForHeapStart(),
+            pingResource_->GetBuffer(), clearValue, 0, nullptr);
+		D3D12_CPU_DESCRIPTOR_HANDLE pongClearHandle = clearUavHeap_->GetCPUDescriptorHandleForHeapStart();
+		pongClearHandle.ptr += clearUavDescriptorSize_;
+        commandList->ClearUnorderedAccessViewFloat(
+            srvManager_->GetGPUDescriptorHandle(uavIndices_[1]),
+            pongClearHandle,
+            pongResource_->GetBuffer(), clearValue, 0, nullptr);
+        UAVBarrier(commandList, pingResource_->GetBuffer());
+        UAVBarrier(commandList, pongResource_->GetBuffer());
+        resourcesCleared_ = true;
     }
 
 	///-------------------------------------------/// 

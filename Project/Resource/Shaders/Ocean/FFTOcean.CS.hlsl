@@ -355,15 +355,15 @@ void ComputeNormalFoam(uint3 DTid : SV_DispatchThreadID)
     float3 normal = normalize(cross(tangentZ, tangentX));
 
     // --- Jacobian 行列式（泡判定） ---
-    // J = (1 + λ*∂Dx/∂x)(1 + λ*∂Dz/∂z) - (λ*∂Dx/∂z)(λ*∂Dz/∂x)
+    // Displacement derivatives already include the choppy-wave scale.
     float invD2 = 1.0 / (2.0 * dx);
     float dDxdx = (dR.x - dL.x) * invD2;
     float dDzdz = (dU.z - dD.z) * invD2;
     float dDxdz = (dU.x - dD.x) * invD2;
     float dDzdx = (dR.z - dL.z) * invD2;
 
-    float J = (1.0 + Lambda * dDxdx) * (1.0 + Lambda * dDzdz)
-               - (Lambda * dDxdz) * (Lambda * dDzdx);
+    // DisplaceMap already contains Lambda-scaled horizontal displacement.
+    float J = (1.0 + dDxdx) * (1.0 + dDzdz) - dDxdz * dDzdx;
 
     // J が小さい（頂点が密集）ほど泡が強い
     float foam = saturate(FoamThreshold - J);
