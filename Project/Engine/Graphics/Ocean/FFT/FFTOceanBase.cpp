@@ -84,6 +84,8 @@ namespace MiiEngine {
 		commandList->SetGraphicsRootDescriptorTable(3, srvManager_->GetGPUDescriptorHandle(srvRippleIndex_));
 		// [4] t3:FoamTexture
 		Service::Render::SetGraphicsRootDescriptorTable(commandList, 4, foamTextureName_);
+		// [5] t4:Environment cubemap
+		Service::Render::SetGraphicsRootDescriptorTable(commandList, 5, environmentMapName_);
 	}
 
 	///-------------------------------------------/// 
@@ -117,6 +119,7 @@ namespace MiiEngine {
 	void FFTOceanBase::SetRippleSRVIndex(uint32_t index) { srvRippleIndex_ = index; }
 	// 泡テクスチャ名の設定
 	void FFTOceanBase::SetFoamTextureName(const std::string& name) { foamTextureName_ = name; }
+	void FFTOceanBase::SetEnvironmentMapName(const std::string& name) { environmentMapName_ = name; }
 
 	///-------------------------------------------/// 
 	/// OceanRenderCBの書き込み処理
@@ -140,5 +143,9 @@ namespace MiiEngine {
 		transformCBData_->cameraPos = camera_->GetTranslate();
 		transformCBData_->size = size_;
 		transformCBData_->tileScale = tileScale_;
+		transformCBData_->longWaveAmplitude = oceanRenderCB_.longWaveAmplitude;
+		transformCBData_->longWaveCycles = oceanRenderCB_.longWaveCycles;
+		transformCBData_->longWaveSpeed = oceanRenderCB_.longWaveSpeed;
+		transformCBData_->time = oceanRenderCB_.foamTime;
 	}
 }

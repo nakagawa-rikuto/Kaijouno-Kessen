@@ -10,6 +10,10 @@ cbuffer TransformCB : register(b0)
     float3 CameraPos;   // カメラ世界座標
     float OceanSize;    // タイル実空間サイズ（CS の L と一致）
     float TileScale;    // テクスチャタイリング倍率
+    float LongWaveAmplitude;
+    float LongWaveCycles;
+    float LongWaveSpeed;
+    float Time;
     float3 CbPad;
 }
 
@@ -63,6 +67,14 @@ VSOutput main(VSInput input)
 
     // 世界空間へ変換
     float4 worldPos = mul(float4(displaced, 1.0), World);
+
+    // FFTより大きなスケールの波を重ね、遠景のうねりを補う。
+    float cycles = max(round(LongWaveCycles), 1.0);
+    float safeOceanSize = max(OceanSize, 1e-3);
+    float phaseX = 6.28318530 * cycles * input.TexCoord.x + Time * LongWaveSpeed;
+    float phaseZ = 6.28318530 * (cycles + 1.0) * input.TexCoord.y - Time * LongWaveSpeed * 0.8;
+    worldPos.y += LongWaveAmplitude * (sin(phaseX) + 0.5 * sin(phaseZ));
+
     output.WorldPos = worldPos.xyz;
 
     // ビュー・プロジェクション変換
@@ -72,7 +84,10 @@ VSOutput main(VSInput input)
     // 法線をアンパック（[0,1] → [-1,1]）
     float3 normal = normalFoam.rgb * 2.0 - 1.0;
     // ワールド空間法線（法線変換は World の逆転置だが、スケールなし前提でシンプルに）
-    output.Normal = normalize(mul(normal, (float3x3) World));
+    float3 worldNormal = normalize(mul(normal, (float3x3) World));
+    float slopeX = LongWaveAmplitude * cos(phaseX) * 6.28318530 * cycles / safeOceanSize;
+    float slopeZ = LongWaveAmplitude * 0.5 * cos(phaseZ) * 6.28318530 * (cycles + 1.0) / safeOceanSize;
+    output.Normal = normalize(worldNormal + float3(-slopeX, 0.0, -slopeZ));
 
     // 泡強度
     output.Foam = normalFoam.a;

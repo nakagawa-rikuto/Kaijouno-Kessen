@@ -329,6 +329,7 @@ namespace MiiEngine {
 		Service::Render::SetCSPSO(commandList, CSPipelineType::FFTOcean, L"ComputeNormalFoam");
 		commandList->SetComputeRootConstantBufferView(0, CBV0);
 		commandList->SetComputeRootDescriptorTable(2, UAVTable);
+		commandList->SetComputeRootDescriptorTable(4, srvManager_->GetGPUDescriptorHandle(ripple_->GetCurrentSRVIndex()));
 		commandList->Dispatch(threadGroupX, threadGroupY, 1);
 		UAVBarrier(commandList, normalFoamResource_->GetBuffer());
 

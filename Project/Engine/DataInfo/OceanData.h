@@ -105,7 +105,9 @@ namespace MiiEngine {
 		float amplitude;         // 波の振幅
 		float lambda;            // 波長
 		float foamThreshold;     // 泡の閾値
-        Vector3 padding;
+        float rippleFoamStrength;  // 波紋由来の泡の強さ
+        float rippleFoamThreshold; // 波紋由来の泡の曲率しきい値
+        float padding;
     };
 
     ///-------------------------------------------/// 
@@ -135,9 +137,16 @@ namespace MiiEngine {
         Vector3 foamColor;       // 泡の色
         float foamSoftness;      // 泡のエッジの柔らかさ
         Vector3 skyColorHorizon; // 地平線の空の色
-        float pad0;
+        float useEnvironmentMap; // 0: sky gradient, 1: environment cubemap
         Vector3 skyColorZenith;  // 天頂の空の色
         float OceanOpacity;      // 海面の基本不透明度
+        float foamTime;          // 泡ノイズのアニメーション時間
+        float foamScrollSpeed;   // 泡ノイズのスクロール速度
+        float renderPadding[2];  // 16バイト境界用
+        float refractionStrength; // 環境マップ屈折の強さ
+        float longWaveAmplitude; // 広域波の高さ
+        float longWaveCycles;    // タイル内の広域波の周期数
+        float longWaveSpeed;     // 広域波の進行速度
     };
 
     ///=====================================================/// 
@@ -151,6 +160,10 @@ namespace MiiEngine {
         Vector3 cameraPos;
         float size;
         float tileScale;
+        float longWaveAmplitude;
+        float longWaveCycles;
+        float longWaveSpeed;
+        float time;
         Vector3 cbPad;
     };
 

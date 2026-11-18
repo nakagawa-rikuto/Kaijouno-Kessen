@@ -63,6 +63,7 @@ namespace MiiEngine {
 		void SetRippleSRVIndex(uint32_t index);
 		// 泡テクスチャ名の設定
 		void SetFoamTextureName(const std::string& name);
+		void SetEnvironmentMapName(const std::string& name);
 
 	protected:
 		// SRVマネージャーへのポインタ
@@ -80,6 +81,7 @@ namespace MiiEngine {
 		uint32_t srvNormalFoamIndex_ = 0; // t1
 		uint32_t srvRippleIndex_ = 0;      // t2
 		std::string foamTextureName_;	  // t3
+		std::string environmentMapName_; // t4
 
 		/// ===カメラ=== ///
 		CameraCommon* camera_ = nullptr;
@@ -102,9 +104,16 @@ namespace MiiEngine {
 			{ 1.0f, 1.0f, 1.0f },     // foamColor
 			0.5f,                     // foamSoftness
 			{ 0.6f, 0.7f, 0.9f },     // skyColorHorizon
-			0.0f,                     // pad0
+			0.0f,                     // useEnvironmentMap
 			{ 0.1f, 0.2f, 0.5f },     // skyColorZenith
-			1.0f                      // OceanOpacity
+			1.0f,                     // OceanOpacity
+			0.0f,                     // foamTime
+			1.0f,                     // foamScrollSpeed
+			{ 0.0f, 0.0f },            // renderPadding
+			0.35f,                    // refractionStrength
+			0.12f,                    // longWaveAmplitude
+			2.0f,                     // longWaveCycles
+			0.25f                     // longWaveSpeed
 		};
 
 	private:

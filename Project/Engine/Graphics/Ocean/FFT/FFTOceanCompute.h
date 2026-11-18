@@ -138,7 +138,10 @@ namespace MiiEngine {
 			{ 1.0f, 0.0f },      // windDirection
 			1.0f,                // amplitude
 			1.0f,                // lambda
-			0.0f                 // foamThreshold
+			0.0f,                // foamThreshold
+			2.0f,                // rippleFoamStrength
+			0.02f,               // rippleFoamThreshold
+			0.0f                 // padding
 		};
 		OceanParams preParams_;
 

@@ -472,9 +472,14 @@ namespace MiiEngine {
 			psSrvRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
 			psSrvRange.NumDescriptors = 1;
 			psSrvRange.BaseShaderRegister = 3; // t3
+			// PS用の環境キューブマップ
+			D3D12_DESCRIPTOR_RANGE psEnvironmentSrvRange = {};
+			psEnvironmentSrvRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+			psEnvironmentSrvRange.NumDescriptors = 1;
+			psEnvironmentSrvRange.BaseShaderRegister = 4; // t4
 
 			/// RootParameterの生成
-			D3D12_ROOT_PARAMETER rootParameters[5] = {};
+			D3D12_ROOT_PARAMETER rootParameters[6] = {};
 			// VS（b0）
 			rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 			rootParameters[0].Descriptor.ShaderRegister = 0;
@@ -498,6 +503,11 @@ namespace MiiEngine {
 			rootParameters[4].DescriptorTable.NumDescriptorRanges = 1;
 			rootParameters[4].DescriptorTable.pDescriptorRanges = &psSrvRange;
 			rootParameters[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+			// PSの環境キューブマップ用（t4）
+			rootParameters[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+			rootParameters[5].DescriptorTable.NumDescriptorRanges = 1;
+			rootParameters[5].DescriptorTable.pDescriptorRanges = &psEnvironmentSrvRange;
+			rootParameters[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
 			/// Samplerの設定
 			D3D12_STATIC_SAMPLER_DESC staticSamplers[2] = {};

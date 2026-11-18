@@ -19,16 +19,24 @@ cbuffer OceanRenderCB : register(b1)
     float FoamSoftness;         // 泡のエッジ柔らかさ
 
     float3 SkyColorHorizon;     // 地平線の空の色
-    float Pad0;
+    float UseEnvironmentMap;    // 0: sky gradient, 1: environment cubemap
 
     float3 SkyColorZenith;      // 天頂の空の色
     float OceanOpacity;         // 海面の基本不透明度
+    float FoamTime;             // 泡ノイズのアニメーション時間
+    float FoamScrollSpeed;      // 泡ノイズのスクロール速度
+    float2 RenderPadding;
+    float RefractionStrength;   // Environment cubemap refraction amount
+    float LongWaveAmplitude;
+    float LongWaveCycles;
+    float LongWaveSpeed;
 }
 
 /// ================================================================
 /// テクスチャ
 /// ================================================================
 Texture2D<float4> FoamTexture : register(t3); // 泡ノイズテクスチャ
+TextureCube<float4> EnvironmentMap : register(t4); // SkyBox cubemap
 SamplerState LinearWrap : register(s0);
 
 /// ================================================================
@@ -101,10 +109,20 @@ float4 main(PSInput input) : SV_TARGET
 
     // 環境マップ（スカイボックス相当をシンプルに近似）
     float3 reflectDir = reflect(-V, N);
-    float3 reflectionColor = GetSkyColor(reflectDir);
+    float3 reflectionColor = (UseEnvironmentMap > 0.5)
+        ? EnvironmentMap.Sample(LinearWrap, reflectDir).rgb
+        : GetSkyColor(reflectDir);
 
-    // 屈折色（水の色）
-    float3 refractionColor = lerp(OceanDeepColor, OceanShallowColor, fresnel);
+    // 水面の高さで浅瀬色と深海色を混ぜ、環境マップを屈折方向から参照する。
+    float surfaceHeightTint = saturate(input.WorldPos.y * 0.3 + 0.5);
+    float3 waterColor = lerp(OceanDeepColor, OceanShallowColor, surfaceHeightTint);
+    float3 refractionColor = waterColor;
+    if (UseEnvironmentMap > 0.5 && RefractionStrength > 0.0)
+    {
+        float3 refractDir = refract(-V, N, 1.0 / 1.333);
+        float3 environmentRefraction = EnvironmentMap.Sample(LinearWrap, refractDir).rgb;
+        refractionColor = lerp(waterColor, environmentRefraction, saturate(RefractionStrength));
+    }
 
     // 反射と屈折を Fresnel で合成
     float3 baseColor = lerp(refractionColor, reflectionColor, fresnel);
@@ -137,8 +155,9 @@ float4 main(PSInput input) : SV_TARGET
     //    Jacobian ベースの泡強度に泡テクスチャを乗算してマスク
     // --------------------------------------------------------
     // 泡ノイズテクスチャをスクロールしてリアルに見せる
-    float2 foamUV1 = input.UV * 4.0;
-    float2 foamUV2 = input.UV * 2.5 + float2(0.1, 0.05); // 少しずらして2枚合わせ
+    float2 foamUV1 = input.UV * 4.0 + FoamTime * FoamScrollSpeed * float2(0.025, 0.018);
+    float2 foamUV2 = input.UV * 2.5 + float2(0.1, 0.05)
+                   + FoamTime * FoamScrollSpeed * float2(-0.016, 0.03);
 
     float foamNoise = FoamTexture.Sample(LinearWrap, foamUV1).r
                     * FoamTexture.Sample(LinearWrap, foamUV2).g;

@@ -15,7 +15,9 @@ cbuffer OceanParams : register(b0)
     float Amplitude;     // Phillips 振幅係数 A
     float Lambda;        // Choppy Wave 強度（0.0 〜 1.5）
     float FoamThreshold; // 泡判定しきい値（0.0 〜 1.0）
-    float3 Padding;
+    float RippleFoamStrength;
+    float RippleFoamThreshold;
+    float Padding;
 }
 
 cbuffer ButterflyParams : register(b1)
@@ -367,6 +369,17 @@ void ComputeNormalFoam(uint3 DTid : SV_DispatchThreadID)
 
     // J が小さい（頂点が密集）ほど泡が強い
     float foam = saturate(FoamThreshold - J);
+
+    // 波紋の曲率が大きい場所にも局所的な泡を追加
+    float rippleCenter = RippleMap[id].x;
+    float rippleLeft = RippleMap[left].x;
+    float rippleRight = RippleMap[right].x;
+    float rippleDown = RippleMap[down].x;
+    float rippleUp = RippleMap[up].x;
+    float rippleCurvature = abs(rippleLeft + rippleRight + rippleDown + rippleUp - 4.0 * rippleCenter)
+                          / max(dx * dx, 1e-6);
+    float rippleFoam = saturate((rippleCurvature - RippleFoamThreshold) * RippleFoamStrength);
+    foam = max(foam, rippleFoam);
 
     // 法線を [0,1] に変換して格納、a チャンネルに泡強度
     NormalFoamMap[id] = float4(normal * 0.5 + 0.5, foam);

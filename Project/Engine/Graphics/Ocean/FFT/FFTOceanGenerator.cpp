@@ -62,6 +62,7 @@ namespace MiiEngine {
 		base_->SetRippleSRVIndex(compute_->GetRippleSimulator()->GetCurrentSRVIndex());
 		// テクスチャの設定
 		base_->SetFoamTextureName("oceanFFT");
+		base_->SetEnvironmentMapName("skyBox");
 
 		/// ===vertex=== ///
 		CreateVertexBuffer(device);
@@ -84,6 +85,7 @@ namespace MiiEngine {
 
 		// Compute側の時間更新
 		compute_->Update(deltaTime);
+		base_->GetOceanRenderCB().foamTime += deltaTime;
 
 		// Base側の更新
 		base_->Update();
@@ -161,6 +163,10 @@ namespace MiiEngine {
 				ImGui::DragFloat("泡の柔らかさ", &r.foamSoftness, 0.01f, 0.01f, 1.0f);
 				ImGui::ColorEdit3("空の色（地平線）", &r.skyColorHorizon.x);
 				ImGui::ColorEdit3("空の色（天頂）", &r.skyColorZenith.x);
+				ImGui::DragFloat("泡ノイズの流れる速さ", &r.foamScrollSpeed, 0.01f, 0.0f, 5.0f);
+				ImGui::DragFloat("屈折の強さ", &r.refractionStrength, 0.01f, 0.0f, 1.0f);
+				bool useEnvironmentMap = r.useEnvironmentMap > 0.5f;
+				if (ImGui::Checkbox("環境マップを使用", &useEnvironmentMap)) {r.useEnvironmentMap = useEnvironmentMap ? 1.0f : 0.0f;}
 				ImGui::DragFloat("海面の不透明度", &r.OceanOpacity, 0.01f, 0.0f, 1.0f);
 			}
 
@@ -173,6 +179,12 @@ namespace MiiEngine {
 				ImGui::DragFloat("振幅", &p.amplitude, 0.0001f, 0.0001f, 50.0f);
 				ImGui::DragFloat("波長", &p.lambda, 0.01f, 0.0f, 30.0f);
 				ImGui::DragFloat("泡のしきい値", &p.foamThreshold, 0.01f, 0.0f, 1.0f);
+				ImGui::DragFloat("波紋の泡の強さ", &p.rippleFoamStrength, 0.1f, 0.0f, 20.0f);
+				ImGui::DragFloat("波紋の泡の曲率しきい値", &p.rippleFoamThreshold, 0.001f, 0.0f, 1.0f);
+				OceanRenderCB& render = base_->GetOceanRenderCB();
+				ImGui::DragFloat("遠景の波の高さ", &render.longWaveAmplitude, 0.01f, 0.0f, 1.0f);
+				ImGui::DragFloat("遠景の波の周期数", &render.longWaveCycles, 1.0f, 1.0f, 8.0f);
+				ImGui::DragFloat("遠景の波の速度", &render.longWaveSpeed, 0.01f, 0.0f, 3.0f);
 			}
 
 			/// ===Ripple（波紋）=== ///
