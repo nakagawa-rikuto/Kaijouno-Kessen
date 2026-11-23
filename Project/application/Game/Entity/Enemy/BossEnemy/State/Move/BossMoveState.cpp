@@ -12,6 +12,7 @@
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossDiveAttackState.h>
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossOrbitingOrbsState.h>
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossParabolicShotState.h>
+#include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossDangerAreaAttackState.h>
 // C++
 #include <algorithm>
 // Math
@@ -22,6 +23,9 @@
 ///-------------------------------------------///
 void BossMoveState::Enter(BossEnemy* enemy) {
 	boss_ = enemy;
+	if (!boss_->IsFirstPhase()) {
+		boss_->BeginGroundBattle();
+	}
 	// velocityをリセット
 	boss_->SetVelocity({ 0.0f, 0.0f, 0.0f });
 }
@@ -30,8 +34,20 @@ void BossMoveState::Enter(BossEnemy* enemy) {
 /// 更新時に呼び出す
 ///-------------------------------------------///
 void BossMoveState::Update() {
+	if (!boss_->IsFirstPhase()) {
+		boss_->BeginGroundBattle();
+	}
 	// プレイヤーとの距離を計算
 	const float dist = CalcDistToPlayer();
+	if (!boss_->IsFirstPhase()) {
+		const float groundCenterY = boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y;
+		if (boss_->GetTransform().translate.y > groundCenterY + 0.05f) {
+			// 空中戦の攻撃終了後は、地面に着くまで攻撃選択を待つ
+			UpdateMove();
+			boss_->GetGroundOcean()->AddRipple(boss_->GetTransform().translate, 1.0f, 0.1f);
+			return;
+		}
+	}
 
 	/// ===Stateの変更=== ///
 	if (ChangeStateIfNeeded(dist)) {
@@ -71,7 +87,16 @@ void BossMoveState::UpdateMove() {
 
 	// 速度の更新
 	Vector3 velocity = state_.direction * component.moveSpeed;
-	velocity.y = boss_->GetVelocity().y; // Y軸の速度は維持
+	if (boss_->IsFirstPhase()) {
+		// 前半は地面から一定の高さを保ってホバリングする
+		const float hoverHeight = 12.0f;
+		const float targetY = boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y + hoverHeight;
+		const float verticalCorrection = targetY - boss_->GetTransform().translate.y;
+		const float maxStep = component.moveSpeed;
+		velocity.y = std::clamp(verticalCorrection, -maxStep, maxStep);
+	} else {
+		velocity.y = boss_->GetVelocity().y; // 後半は地上移動
+	}
 	boss_->SetVelocity(velocity);
 
 	// プレイヤーの方を徐々に向くように回転を計算
@@ -87,6 +112,18 @@ void BossMoveState::UpdateMove() {
 /// Stateの変更が必要か判定して、必要なら変更する。
 ///-------------------------------------------///
 bool BossMoveState::ChangeStateIfNeeded(float dist) {
+	if (boss_->IsFirstPhase()) {
+		// 前半は落下攻撃と複数危険エリア攻撃を行う
+		if (boss_->CanDiveAttack(dist)) {
+			boss_->ChangeState(std::make_unique<BossDiveAttackState>());
+			return true;
+		} else if (boss_->CanDangerAreaAttack()) {
+			boss_->ChangeState(std::make_unique<BossDangerAreaAttackState>());
+			return true;
+		}
+		return false;
+	}
+
 #ifdef DEBUG
 	if (boss_->CanParabolicShot(dist)) {
 		// ParabolicShot攻撃へ遷移

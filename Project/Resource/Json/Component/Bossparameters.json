@@ -13,6 +13,7 @@
         "downwardSwingAttack": 4.0,
         "jumpSmashAttack": 8.0,
         "diveAttack": 10.0,
+        "dangerAreaAttack": 12.0,
         "orbitingOrbs": 16.0,
         "parabolicShot": 5.0
     },
@@ -65,15 +66,20 @@
         "weaponOffset": [0.0, 0.0, 12.0]
     },
     "diveAttack": {
-        "riseHeight": 8.0,
-        "riseDuration": 0.35,
-        "aimDuration": 0.2,
+        "shakeDuration": 0.8,
+        "shakeAmplitude": 0.35,
         "fallDuration": 0.45,
+        "impactRadius": 5.0,
         "strikeForwardPitch": 20.0,
         "strikeDuration": 0.1,
         "holdDownDuration": 0.1,
         "recoveryDuration": 0.4,
         "weaponOffset": [0.0, 0.0, 12.0]
+    },
+    "dangerAreaAttack": {
+        "warningDuration": 2.0,
+        "radius": 8.0,
+        "stageHalfExtent": 200.0
     },
     "orbitingAttack": {
         "bulletCount": 3,

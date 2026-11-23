@@ -10,6 +10,7 @@
 #include "Component/BossComponent.h"
 // BulletManager
 #include "Bullet/BossBulletManager.h"
+#include "Range/BossDangerArea.h"
 // C++
 #include <string>
 
@@ -70,6 +71,7 @@ public: /// ===その他関数=== ///
 	bool CanDownSwingAttack(float distToPlayer) const {return distToPlayer <= parameters_.attackRange.downwardSwingAttack && cooldownTimer_.downwardSwingAttack <= 0.0f; }
 	bool CanJumpSmashAttack(float distToPlayer) const {return parameters_.attackRange.jumpSmashMin <= distToPlayer && distToPlayer <= parameters_.attackRange.jumpSmashMax && cooldownTimer_.jumpSmashAttack <= 0.0f; }
 	bool CanDiveAttack(float distToPlayer) const { return distToPlayer <= parameters_.attackRange.diveAttack && cooldownTimer_.diveAttack <= 0.0f; }
+	bool CanDangerAreaAttack() const { return cooldownTimer_.dangerAreaAttack <= 0.0f; }
 	bool CanOrbitingOrbs(float distToPlayer) const {return distToPlayer <= parameters_.attackRange.orbitingOrbs && cooldownTimer_.orbitingOrbs <= 0.0f; }
 	bool CanParabolicShot(float distToPlayer) const {return distToPlayer <= parameters_.attackRange.parabolicShot && cooldownTimer_.parabolicShot <= 0.0f; }
 
@@ -81,6 +83,12 @@ public: /// ===Getter=== ///
 	BossBulletManager& GetBulletManager() const { return *bulletManager_; }
 	// Componentのパラメータの取得
 	const BossComponent::Parameters& GetComponentParameters() const { return parameters_; }
+	// フェーズ1はHPが最大HPの半分以上
+	bool IsFirstPhase() const { return baseInfo_.HP * 2 >= maxHP_; }
+	uint32_t GetMaxHP() const { return maxHP_; }
+	void BeginGroundBattle() { isGroundBattleActive_ = true; }
+	void ShowGroundWarning(const Vector3& position, float radius);
+	void HideGroundWarning();
 
 public: /// ===Setter=== ///
 	// クールダウンの設定
@@ -88,6 +96,7 @@ public: /// ===Setter=== ///
 	void SetDownwardSwingAttackCooldown() { cooldownTimer_.downwardSwingAttack = parameters_.attackCooldown.downwardSwingAttack; }
 	void SetJumpSmashAttackCooldown() { cooldownTimer_.jumpSmashAttack = parameters_.attackCooldown.jumpSmashAttack; }
 	void SetDiveAttackCooldown() { cooldownTimer_.diveAttack = parameters_.attackCooldown.diveAttack; }
+	void SetDangerAreaAttackCooldown() { cooldownTimer_.dangerAreaAttack = parameters_.attackCooldown.dangerAreaAttack; }
 	void SetOrbitingOrbsCooldown() { cooldownTimer_.orbitingOrbs = parameters_.attackCooldown.orbitingOrbs; }
 	void SetParabolicShotCooldown() { cooldownTimer_.parabolicShot = parameters_.attackCooldown.parabolicShot; }
 
@@ -108,9 +117,13 @@ private:
 	/// ===Particle=== ///
 	MiiEngine::ParticleGroup* hitParticle_ = nullptr;
 	MiiEngine::ParticleGroup* deathParticle_ = nullptr;
+	std::unique_ptr<BossDangerArea> groundWarning_;
+	bool isGroundWarningVisible_ = false;
 
 	/// ===クールダウン=== ///
 	BossComponent::AttackCooldown cooldownTimer_;
+	bool isGroundBattleActive_ = false;
+	static constexpr uint32_t maxHP_ = 12;
 
 private:
 

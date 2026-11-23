@@ -52,6 +52,7 @@ void BossParabolicShotState::Update() {
 /// 終了時に呼び出す
 ///-------------------------------------------///
 void BossParabolicShotState::Finalize() {
+	boss_->HideGroundWarning();
 	// クールダウンの設定
 	boss_->SetParabolicShotCooldown();
 	BossState::Finalize();
@@ -108,6 +109,8 @@ void BossParabolicShotState::UpdateLockOn() {
 
 	// LockOn時間の経過
 	state_.lockOnTimer -= boss_->GetDeltaTime();
+	// 発射地点を地面に予告表示
+	boss_->ShowGroundWarning(boss_->GetPlayer()->GetTransform().translate, 4.0f);
 
 	// プレイヤー方向に回転指せる
 	Vector3 direction = Normalize(boss_->GetPlayer()->GetTransform().translate - boss_->GetTransform().translate);
@@ -120,6 +123,7 @@ void BossParabolicShotState::UpdateLockOn() {
 
 	// LockOn完了
 	if (state_.lockOnTimer <= 0.0f) {
+		boss_->HideGroundWarning();
 		state_.bulletVelocity = CalcInitialVelocity(boss_->GetTransform().translate, boss_->GetPlayer()->GetTransform().translate);
 		initialSpeed_ = Length(state_.bulletVelocity);
 		state_.lifeTimer = component.lifeTime;

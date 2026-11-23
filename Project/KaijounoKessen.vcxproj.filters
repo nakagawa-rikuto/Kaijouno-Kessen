@@ -598,6 +598,12 @@
     <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long\BossParabolicShotState.cpp">
       <Filter>application\Game\Entity\Enemy\BossEnemy\State\Attack\Long</Filter>
     </ClCompile>
+    <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long\BossDangerAreaAttackState.cpp">
+      <Filter>application\Game\Entity\Enemy\BossEnemy\State\Attack\Long</Filter>
+    </ClCompile>
+    <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\Range\BossDangerArea.cpp">
+      <Filter>application\Game\Entity\Enemy\BossEnemy\Range</Filter>
+    </ClCompile>
     <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\State\HItReaction\BossHitReactionState.cpp">
       <Filter>application\Game\Entity\Enemy\BossEnemy\State\HitReaction</Filter>
     </ClCompile>
@@ -1207,6 +1213,12 @@
     <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long\BossParabolicShotState.h">
       <Filter>application\Game\Entity\Enemy\BossEnemy\State\Attack\Long</Filter>
     </ClInclude>
+    <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long\BossDangerAreaAttackState.h">
+      <Filter>application\Game\Entity\Enemy\BossEnemy\State\Attack\Long</Filter>
+    </ClInclude>
+    <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\Range\BossDangerArea.h">
+      <Filter>application\Game\Entity\Enemy\BossEnemy\Range</Filter>
+    </ClInclude>
     <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\State\HItReaction\BossHitReactionState.h">
       <Filter>application\Game\Entity\Enemy\BossEnemy\State\HitReaction</Filter>
     </ClInclude>
@@ -1574,6 +1586,9 @@
     </Filter>
     <Filter Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long">
       <UniqueIdentifier>{773d82e1-f0e7-4de8-b69c-8fe704ac32dd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="application\Game\Entity\Enemy\BossEnemy\Range">
+      <UniqueIdentifier>{5db8eb79-929e-4f4a-9cae-2ed762def5b2}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\System\Editor\Partice">
       <UniqueIdentifier>{52baa78f-d593-428c-9285-50e44fa9ab63}</UniqueIdentifier>

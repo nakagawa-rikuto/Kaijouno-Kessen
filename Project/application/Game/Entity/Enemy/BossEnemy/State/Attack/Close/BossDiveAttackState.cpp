@@ -9,6 +9,7 @@
 #include <application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.h>
 // C++
 #include <algorithm>
+#include <cmath>
 // Math
 #include <Math/sMath.h>
 #include <Math/EasingMath.h>
@@ -22,8 +23,6 @@ void BossDiveAttackState::Enter(BossEnemy* enemy) {
 	boss_->SetVelocity({ 0.0f, 0.0f, 0.0f });
 	// 攻撃開始
 	StartAttack();
-	// 武器を有効化
-	boss_->GetWeapon().SetActive(true);
 }
 
 ///-------------------------------------------///  
@@ -64,10 +63,17 @@ void BossDiveAttackState::Update() {
 	}
 }
 
+void BossDiveAttackState::Draw(MiiEngine::BlendMode mode) {
+	if (isWarningVisible_) {
+		impactArea_.Draw(mode);
+	}
+}
+
 ///-------------------------------------------/// 
 /// 終了時に呼び出す
 ///-------------------------------------------///
 void BossDiveAttackState::Finalize() {
+	boss_->HideGroundWarning();
 	// タイマーリセット
 	boss_->SetDiveAttackCooldown();
 
@@ -90,7 +96,14 @@ void BossDiveAttackState::StartAttack() {
 	startPosition_ = boss_->GetTransform().translate;
 	startRotation_ = boss_->GetTransform().rotate;
 
-	phase_ = Phase::RiseUp;
+	targetPosition_ = boss_->GetPlayer()->GetTransform().translate;
+	targetPosition_.y = boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y;
+	risePosition_ = startPosition_;
+	impactArea_.SetPosition({ targetPosition_.x, boss_->GetGroundYPos() + 0.05f, targetPosition_.z });
+	impactArea_.SetRadius(boss_->GetComponentParameters().diveAttack.impactRadius);
+	isWarningVisible_ = true;
+	hasHitPlayer_ = false;
+	phase_ = Phase::Shake;
 }
 
 ///-------------------------------------------/// 
@@ -99,11 +112,8 @@ void BossDiveAttackState::StartAttack() {
 void BossDiveAttackState::UpdateAttack() {
 	/// ===Phase毎の処理=== ///
 	switch (phase_) {
-	case Phase::RiseUp:
-		UpdateRiseUp();
-		break;
-	case Phase::Aim:
-		UpdateAim();
+	case Phase::Shake:
+		UpdateShake();
 		break;
 	case Phase::Fall:
 		UpdateFall();
@@ -122,58 +132,31 @@ void BossDiveAttackState::UpdateAttack() {
 }
 
 ///-------------------------------------------/// 
-/// RiseUp（その場で上昇する）
+/// Shake（落下前に震えながら着弾位置を予告する）
 ///-------------------------------------------///
-void BossDiveAttackState::UpdateRiseUp() {
-	// t
-	const float rawT = (boss_->GetComponentParameters().diveAttack.riseDuration > 0.0f) ? (std::min)(state_.phaseTimer / boss_->GetComponentParameters().diveAttack.riseDuration, 1.0f) : 1.0f;
-	const float t = Easing::EaseOutQuad(rawT);
-
-	/// ===位置計算（真上に上昇）=== ///
-	const Vector3 nextPosition = Vector3{
-		startPosition_.x,
-		startPosition_.y + boss_->GetComponentParameters().diveAttack.riseHeight * t,
-		startPosition_.z
+void BossDiveAttackState::UpdateShake() {
+	// 震えの振幅を時間で強め、Playerの初期位置は変えない
+	const auto& component = boss_->GetComponentParameters().diveAttack;
+	const float rawT = component.shakeDuration > 0.0f ? (std::min)(state_.phaseTimer / component.shakeDuration, 1.0f) : 1.0f;
+	const float envelope = Easing::EaseInOutQuad(rawT);
+	const float oscillation = std::sin(state_.phaseTimer * 55.0f) * component.shakeAmplitude * envelope;
+	const Vector3 nextPosition = {
+		startPosition_.x + oscillation,
+		startPosition_.y + oscillation * 0.25f,
+		startPosition_.z - oscillation * 0.5f
 	};
 	state_.velocity = nextPosition - state_.position;
 	state_.position = nextPosition;
 
 	// 回転・武器は開始時のまま
 	state_.rotation = startRotation_;
-	state_.weaponPosition = boss_->GetComponentParameters().diveAttack.weaponOffset;
+	state_.weaponPosition = component.weaponOffset;
 
-	// フェーズ遷移
 	if (rawT >= 1.0f) {
-		// 上昇しきった位置を記録
-		risePosition_ = state_.position;
-		// タイマーをリセット
+		// 震えの最後のオフセットを除去して落下開始位置を固定
+		state_.velocity = startPosition_ - state_.position;
+		state_.position = startPosition_;
 		state_.phaseTimer = 0.0f;
-		// 狙いフェーズへ
-		phase_ = Phase::Aim;
-	}
-}
-
-///-------------------------------------------/// 
-/// Aim（上空で静止し、Playerの位置を狙う）
-///-------------------------------------------///
-void BossDiveAttackState::UpdateAim() {
-	// t
-	const float t = (boss_->GetComponentParameters().diveAttack.aimDuration > 0.0f) ? (std::min)(state_.phaseTimer / boss_->GetComponentParameters().diveAttack.aimDuration, 1.0f) : 1.0f;
-
-	// 空中で静止（移動なし）
-	state_.velocity = { 0.0f, 0.0f, 0.0f };
-	state_.rotation = startRotation_;
-	state_.weaponPosition = boss_->GetComponentParameters().diveAttack.weaponOffset;
-
-	// フェーズ遷移
-	if (t >= 1.0f) {
-		// Playerの位置を取得し、落下目標に設定（Y座標は開始時の地面高さに合わせる）
-		targetPosition_ = boss_->GetPlayer()->GetTransform().translate;
-		targetPosition_.y = startPosition_.y;
-
-		// タイマーをリセット
-		state_.phaseTimer = 0.0f;
-		// 落下フェーズへ
 		phase_ = Phase::Fall;
 	}
 }
@@ -205,6 +188,11 @@ void BossDiveAttackState::UpdateFall() {
 
 	// フェーズ遷移
 	if (rawT >= 1.0f) {
+		isWarningVisible_ = false;
+		if (!hasHitPlayer_ && impactArea_.Contains(boss_->GetPlayer()->GetTransform().translate)) {
+			boss_->GetPlayer()->ReceiveDamage(1, targetPosition_);
+			hasHitPlayer_ = true;
+		}
 		// 波紋を生成
 		boss_->GetGroundOcean()->AddRipple(targetPosition_, 1.0f, 0.1f);
 		boss_->GetGroundOcean()->AddRipple(boss_->GetWeapon().GetWorldTranslate(), 1.5f, 0.5f);

@@ -210,28 +210,25 @@ void Player::OnCollision(MiiEngine::Collider* collider) {
 
 	// Colliderによって処理を変更
 	if (collider->GetColliderName() == MiiEngine::ColliderName::EnemyWeapon || collider->GetColliderName() == MiiEngine::ColliderName::EnemyBullet) {
-
-		// 無敵状態でなければダメージを受ける
-		if (!invincibleInfo_.isFlag) {
-
-			/// ===カメラのシェイク=== ///
-			camera_->StartShake(1.2f, 1.0f);
-
-			// ===ノックバック処理=== ///
-			// 敵の位置を取得
-			Vector3 enemyPos = collider->GetTransform().translate;
-			// プレイヤーから敵への方向ベクトルを計算
-			Vector3 knockbackDirection = transform_.translate - enemyPos;
-			// ステートの変更
-			ChangState(std::make_unique<HitReactionState>(knockbackDirection));
-
-			// ダメージ処理
-			Service::Particle::Emit("PlayerHitEffect1", transform_.translate);
-			baseInfo_.HP--;
-			// 無敵状態にする
-			SetInvincibleTime(0.5f);
-		}
+		ReceiveDamage(1, collider->GetTransform().translate);
 	}
+}
+
+bool Player::ReceiveDamage(uint32_t amount, const Vector3& sourcePosition) {
+	if (amount == 0 || invincibleInfo_.isFlag || baseInfo_.isDead) {
+		return false;
+	}
+
+	if (camera_) {
+		camera_->StartShake(1.2f, 1.0f);
+	}
+
+	const Vector3 knockbackDirection = transform_.translate - sourcePosition;
+	ChangState(std::make_unique<HitReactionState>(knockbackDirection));
+	Service::Particle::Emit("PlayerHitEffect1", transform_.translate);
+	baseInfo_.HP = amount >= baseInfo_.HP ? 0 : baseInfo_.HP - amount;
+	SetInvincibleTime(0.5f);
+	return true;
 }
 
 ///-------------------------------------------/// 

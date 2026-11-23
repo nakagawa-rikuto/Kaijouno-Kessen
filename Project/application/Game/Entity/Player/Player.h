@@ -64,6 +64,8 @@ public: /// ===衝突判定=== ///
 	/// </summary>
 	/// <param name="collider">衝突した相手の Collider へのポインター。</param>
 	void OnCollision(MiiEngine::Collider* collider) override;
+	/// 通常の無敵時間を適用して、まとめたダメージ量を一度に受ける。
+	bool ReceiveDamage(uint32_t amount, const Vector3& sourcePosition);
 
 public: /// ===Animation=== ///
 	// アニメーションの再生

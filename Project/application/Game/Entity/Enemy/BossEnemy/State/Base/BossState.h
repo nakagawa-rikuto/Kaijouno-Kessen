@@ -1,4 +1,5 @@
 #pragma once
+#include "Engine/DataInfo/BlendModeData.h"
 /// ===前方宣言=== ///
 class BossEnemy;
 
@@ -21,6 +22,7 @@ public:
 	/// 更新処理、純粋仮想関数
 	/// </summary>
 	virtual void Update() = 0;
+	virtual void Draw(MiiEngine::BlendMode) {}
 
 	/// <summary>
 	/// 終了処理

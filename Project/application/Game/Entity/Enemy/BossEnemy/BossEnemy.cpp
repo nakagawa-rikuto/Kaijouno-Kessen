@@ -1,4 +1,6 @@
 #include "BossEnemy.h"
+// Object3D
+#include "application/Drawing/3d/Object3d.h"
 // Player
 #include "application/Game/Entity/Player/Player.h"
 // Service
@@ -6,6 +8,7 @@
 // State
 #include "State/Move/BossMoveState.h"
 #include "State/HItReaction/BossHitReactionState.h"
+#include "State/Attack/Long/BossDangerAreaAttackState.h"
 // ImGui
 #ifdef USE_IMGUI
 #include <imgui.h>
@@ -75,7 +78,10 @@ void BossEnemy::Initialize() {
 	invincibleInfo_.time = 0.5f;
 
 	// HP 
-	baseInfo_.HP = 12;
+	baseInfo_.HP = maxHP_;
+
+	// 地面攻撃の予告表示（球を薄く伸ばして地面の範囲を示す）
+	groundWarning_ = std::make_unique<BossDangerArea>();
 }
 
 ///-------------------------------------------/// 
@@ -90,6 +96,8 @@ void BossEnemy::Update() {
 
 	/// ===Timerの更新=== ///
 	advanceTimer();
+	// 前半の空中行動はステートが位置を制御する。後半は通常の重力で地上へ戻す。
+	baseInfo_.gravity = isGroundBattleActive_ ? -9.8f : 0.0f;
 
 	/// ===Stateの更新=== ///
 	if (currentState_) {
@@ -110,12 +118,31 @@ void BossEnemy::Update() {
 /// 描画
 ///-------------------------------------------///
 void BossEnemy::Draw(MiiEngine::BlendMode mode) {
+	if (isGroundWarningVisible_) {
+		groundWarning_->Draw(mode);
+	}
+	if (currentState_) {
+		currentState_->Draw(mode);
+	}
 
 	/// ==Weaponの描画==== ///
 	weapon_->Draw(mode);
 
 	/// ===GameCharacterの描画=== ///
 	BaseEnemy::Draw(mode);
+}
+
+void BossEnemy::ShowGroundWarning(const Vector3& position, float radius) {
+	if (!groundWarning_) return;
+	Vector3 warningPosition = position;
+	warningPosition.y = GetGroundYPos() + 0.05f;
+	groundWarning_->SetPosition(warningPosition);
+	groundWarning_->SetRadius(radius);
+	isGroundWarningVisible_ = true;
+}
+
+void BossEnemy::HideGroundWarning() {
+	isGroundWarningVisible_ = false;
 }
 
 ///-------------------------------------------/// 
@@ -236,6 +263,8 @@ void BossEnemy::advanceTimer() {
 	cooldownTimer_.rotateAttack= (std::max)(0.0f, cooldownTimer_.rotateAttack - GetDeltaTime());
 	cooldownTimer_.downwardSwingAttack = (std::max)(0.0f, cooldownTimer_.downwardSwingAttack - GetDeltaTime());
 	cooldownTimer_.jumpSmashAttack = (std::max)(0.0f, cooldownTimer_.jumpSmashAttack - GetDeltaTime());
+	cooldownTimer_.diveAttack = (std::max)(0.0f, cooldownTimer_.diveAttack - GetDeltaTime());
+	cooldownTimer_.dangerAreaAttack = (std::max)(0.0f, cooldownTimer_.dangerAreaAttack - GetDeltaTime());
 	cooldownTimer_.orbitingOrbs = (std::max)(0.0f, cooldownTimer_.orbitingOrbs - GetDeltaTime());
 	cooldownTimer_.parabolicShot = (std::max)(0.0f, cooldownTimer_.parabolicShot - GetDeltaTime());
 }
@@ -246,6 +275,7 @@ void BossEnemy::advanceTimer() {
 void BossEnemy::DeathUpdate() {
 
 	if (!isTentativeDeath_) {
+		HideGroundWarning();
 		// ヒットパーティクルを止める
 		if (hitParticle_) {
 			hitParticle_->Stop();

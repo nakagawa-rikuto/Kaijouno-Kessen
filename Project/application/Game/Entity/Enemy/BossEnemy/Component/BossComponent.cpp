@@ -71,6 +71,7 @@ void BossComponent::Information(const Parameters& parameters) {
 		ImGui::Text("振り下ろし攻撃: %.2f秒", parameters.attackCooldown.downwardSwingAttack);
 		ImGui::Text("ジャンプ叩きつけ攻撃: %.2f秒", parameters.attackCooldown.jumpSmashAttack);
 		ImGui::Text("ダイブ攻撃: %.2f秒", parameters.attackCooldown.diveAttack);
+		ImGui::Text("危険エリア攻撃: %.2f秒", parameters.attackCooldown.dangerAreaAttack);
 		ImGui::Text("周回攻撃: %.2f秒", parameters.attackCooldown.orbitingOrbs);
 		ImGui::Text("放物線攻撃: %.2f秒", parameters.attackCooldown.parabolicShot);
 		ImGui::TreePop();
@@ -141,15 +142,21 @@ void BossComponent::Information(const Parameters& parameters) {
 			ImGui::TreePop();
 		}
 		if (ImGui::TreeNode("ダイブ攻撃 (DiveAttack)")) {
-			ImGui::Text("上昇高さ: %.2f", parameters.diveAttack.riseHeight);
-			ImGui::Text("上昇時間: %.2f秒", parameters.diveAttack.riseDuration);
-			ImGui::Text("狙い静止時間: %.2f秒", parameters.diveAttack.aimDuration);
+			ImGui::Text("震え時間: %.2f秒", parameters.diveAttack.shakeDuration);
+			ImGui::Text("震えの大きさ: %.2f", parameters.diveAttack.shakeAmplitude);
 			ImGui::Text("落下時間: %.2f秒", parameters.diveAttack.fallDuration);
+			ImGui::Text("着地範囲半径: %.2f", parameters.diveAttack.impactRadius);
 			ImGui::Text("着地前傾角度: %.2f度", parameters.diveAttack.strikeForwardPitch);
 			ImGui::Text("着地叩きつけ時間: %.2f秒", parameters.diveAttack.strikeDuration);
 			ImGui::Text("叩きつけ後維持時間: %.2f秒", parameters.diveAttack.holdDownDuration);
 			ImGui::Text("戻り時間: %.2f秒", parameters.diveAttack.recoveryDuration);
 			ShowVector3("武器オフセット", parameters.diveAttack.weaponOffset);
+			ImGui::TreePop();
+		}
+		if (ImGui::TreeNode("危険エリア攻撃")) {
+			ImGui::Text("警告時間: %.2f秒", parameters.dangerAreaAttack.warningDuration);
+			ImGui::Text("範囲半径: %.2f", parameters.dangerAreaAttack.radius);
+			ImGui::Text("配置範囲半径: %.2f", parameters.dangerAreaAttack.stageHalfExtent);
 			ImGui::TreePop();
 		}
 		ImGui::TreePop();
@@ -218,6 +225,7 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 		ReadValue(c, "downwardSwingAttack", parameters.attackCooldown.downwardSwingAttack);
 		ReadValue(c, "jumpSmashAttack", parameters.attackCooldown.jumpSmashAttack);
 		ReadValue(c, "diveAttack", parameters.attackCooldown.diveAttack);
+		ReadValue(c, "dangerAreaAttack", parameters.attackCooldown.dangerAreaAttack);
 		ReadValue(c, "orbitingOrbs", parameters.attackCooldown.orbitingOrbs);
 		ReadValue(c, "parabolicShot", parameters.attackCooldown.parabolicShot);
 	}
@@ -294,10 +302,10 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 
 	if (j.contains("diveAttack")) {
 		const json& a = j.at("diveAttack");
-		ReadValue(a, "riseHeight", parameters.diveAttack.riseHeight);
-		ReadValue(a, "riseDuration", parameters.diveAttack.riseDuration);
-		ReadValue(a, "aimDuration", parameters.diveAttack.aimDuration);
+		ReadValue(a, "shakeDuration", parameters.diveAttack.shakeDuration);
+		ReadValue(a, "shakeAmplitude", parameters.diveAttack.shakeAmplitude);
 		ReadValue(a, "fallDuration", parameters.diveAttack.fallDuration);
+		ReadValue(a, "impactRadius", parameters.diveAttack.impactRadius);
 		ReadValue(a, "strikeForwardPitch", parameters.diveAttack.strikeForwardPitch);
 		ReadValue(a, "strikeDuration", parameters.diveAttack.strikeDuration);
 		ReadValue(a, "holdDownDuration", parameters.diveAttack.holdDownDuration);
@@ -305,6 +313,12 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 		if (a.contains("weaponOffset")) {
 			parameters.diveAttack.weaponOffset = ReadVector3(a.at("weaponOffset"), parameters.diveAttack.weaponOffset);
 		}
+	}
+	if (j.contains("dangerAreaAttack")) {
+		const json& a = j.at("dangerAreaAttack");
+		ReadValue(a, "warningDuration", parameters.dangerAreaAttack.warningDuration);
+		ReadValue(a, "radius", parameters.dangerAreaAttack.radius);
+		ReadValue(a, "stageHalfExtent", parameters.dangerAreaAttack.stageHalfExtent);
 	}
 
 	/// ===遠距離攻撃=== ///
@@ -353,6 +367,7 @@ bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& pa
 		{ "downwardSwingAttack", parameters.attackCooldown.downwardSwingAttack },
 		{ "jumpSmashAttack", parameters.attackCooldown.jumpSmashAttack },
 		{ "diveAttack", parameters.attackCooldown.diveAttack },
+		{ "dangerAreaAttack", parameters.attackCooldown.dangerAreaAttack },
 		{ "orbitingOrbs", parameters.attackCooldown.orbitingOrbs },
 		{ "parabolicShot", parameters.attackCooldown.parabolicShot },
 	};
@@ -414,15 +429,20 @@ bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& pa
 	};
 
 	j["diveAttack"] = {
-		{ "riseHeight", parameters.diveAttack.riseHeight },
-		{ "riseDuration", parameters.diveAttack.riseDuration },
-		{ "aimDuration", parameters.diveAttack.aimDuration },
+		{ "shakeDuration", parameters.diveAttack.shakeDuration },
+		{ "shakeAmplitude", parameters.diveAttack.shakeAmplitude },
 		{ "fallDuration", parameters.diveAttack.fallDuration },
+		{ "impactRadius", parameters.diveAttack.impactRadius },
 		{ "strikeForwardPitch", parameters.diveAttack.strikeForwardPitch },
 		{ "strikeDuration", parameters.diveAttack.strikeDuration },
 		{ "holdDownDuration", parameters.diveAttack.holdDownDuration },
 		{ "recoveryDuration", parameters.diveAttack.recoveryDuration },
 		{ "weaponOffset", WriteVector3(parameters.diveAttack.weaponOffset) },
+	};
+	j["dangerAreaAttack"] = {
+		{ "warningDuration", parameters.dangerAreaAttack.warningDuration },
+		{ "radius", parameters.dangerAreaAttack.radius },
+		{ "stageHalfExtent", parameters.dangerAreaAttack.stageHalfExtent },
 	};
 
 	j["orbitingAttack"] = {

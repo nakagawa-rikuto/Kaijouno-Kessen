@@ -3,10 +3,11 @@
 #include <application/Game/Entity/Enemy/BossEnemy/State/Base/BossState.h>
 #include <Math/Vector3.h>
 #include <Math/Quaternion.h>
+#include <application/Game/Entity/Enemy/BossEnemy/Range/BossDangerArea.h>
 
 ///=====================================================/// 
 /// BossDiveAttackState
-/// その場で上昇した後、Playerの位置を取得してそこへ落下する
+/// 攻撃開始時のPlayer位置を記録し、震えてからそこへ落下する
 /// 急降下攻撃の状態を表すクラス
 ///=====================================================///
 class BossDiveAttackState : public BossState {
@@ -23,6 +24,7 @@ public:
 	/// 更新処理
 	/// </summary>
 	void Update() override;
+	void Draw(MiiEngine::BlendMode mode) override;
 
 	/// <summary>
 	/// 終了処理
@@ -34,8 +36,7 @@ private:
 	/// ===フェーズ=== ///
 	enum class Phase {
 		Idle,      // 非アクティブ（待機）
-		RiseUp,    // その場で上昇する
-		Aim,       // 上空で静止し、Playerの位置を狙う
+		Shake,     // 落下前に震えて予告する
 		Fall,      // 狙った位置へ落下する
 		Strike,    // 着地叩きつけ
 		HoldDown,  // 叩きつけ余韻（深い前傾を一瞬維持）
@@ -55,15 +56,18 @@ private:
 	State state_{};
 
 	// 位置
-	Vector3 startPosition_{};   // 攻撃開始位置（地上）
-	Vector3 risePosition_{};    // 上昇しきった位置（上空）
-	Vector3 targetPosition_{};  // 落下目標位置（Aim終了時に取得したPlayer位置）
+	Vector3 startPosition_{};   // 震えを始めた時の空中位置
+	Vector3 risePosition_{};    // 落下開始位置
+	Vector3 targetPosition_{};  // 震え開始時に記録したPlayer位置
 
 	// 回転
 	Quaternion startRotation_{}; // 攻撃開始時の基底回転
 
 	// 攻撃終了フラグ
 	bool isFinished_ = false;
+	bool isWarningVisible_ = false;
+	bool hasHitPlayer_ = false;
+	BossDangerArea impactArea_;
 
 private:
 
@@ -78,14 +82,9 @@ private:
 	void UpdateAttack();
 
 	/// <summary>
-	/// 上昇を更新します。
+	/// 震えを更新します。
 	/// </summary>
-	void UpdateRiseUp();
-
-	/// <summary>
-	/// 上空での静止（狙い）を更新します。
-	/// </summary>
-	void UpdateAim();
+	void UpdateShake();
 
 	/// <summary>
 	/// 落下を更新します。
