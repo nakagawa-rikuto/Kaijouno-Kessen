@@ -14,7 +14,8 @@ cbuffer TransformCB : register(b0)
     float LongWaveCycles;
     float LongWaveSpeed;
     float Time;
-    float3 CbPad;
+    float SpectrumGridWidth;
+    float2 CbPad;
 }
 
 /// ================================================================
@@ -59,21 +60,27 @@ VSOutput main(VSInput input)
     float4 displace = DisplaceMap.SampleLevel(LinearWrap, uv, 0);
     float4 normalFoam = NormalFoamMap.SampleLevel(LinearWrap, uv, 0);
 
-    // 変位を適用（dx=水平X, height=垂直Y, dz=水平Z）
-    float3 displaced = input.Position;
-    displaced.x += displace.x;
-    displaced.y += displace.y;
-    displaced.z += displace.z;
+    // メッシュの拡縮と、実空間単位で計算した FFT の変位を分ける。
+    float3 meshX = mul(float3(1, 0, 0), (float3x3) World);
+    float3 meshY = mul(float3(0, 1, 0), (float3x3) World);
+    float3 meshZ = mul(float3(0, 0, 1), (float3x3) World);
+    float2 axisSize = max(float2(length(meshX), length(meshZ)), 1e-4);
+    float3 axisX = meshX / axisSize.x;
+    float3 axisY = meshY / max(length(meshY), 1e-4);
+    float3 axisZ = meshZ / axisSize.y;
+    float4 worldPos = mul(float4(input.Position, 1.0), World);
+    worldPos.xyz += displace.x * axisX + displace.y * axisY + displace.z * axisZ;
 
-    // 世界空間へ変換
-    float4 worldPos = mul(float4(displaced, 1.0), World);
-
-    // FFTより大きなスケールの波を重ね、遠景のうねりを補う。
+    // 方向と波長の異なるうねりを重ねる。
     float cycles = max(round(LongWaveCycles), 1.0);
-    float safeOceanSize = max(OceanSize, 1e-3);
-    float phaseX = 6.28318530 * cycles * input.TexCoord.x + Time * LongWaveSpeed;
-    float phaseZ = 6.28318530 * (cycles + 1.0) * input.TexCoord.y - Time * LongWaveSpeed * 0.8;
-    worldPos.y += LongWaveAmplitude * (sin(phaseX) + 0.5 * sin(phaseZ));
+    float2 wave1 = 6.28318530 * float2(cycles, round(cycles * 0.37));
+    float2 wave2 = 6.28318530 * float2(-round(cycles * 0.52), max(round(cycles * 0.77), 1.0));
+    float phase1 = dot(wave1, input.TexCoord) - Time * LongWaveSpeed;
+    float phase2 = dot(wave2, input.TexCoord) - Time * LongWaveSpeed * 0.73;
+    float sin1, cos1, sin2, cos2;
+    sincos(phase1, sin1, cos1);
+    sincos(phase2, sin2, cos2);
+    worldPos.xyz += axisY * LongWaveAmplitude * (sin1 + 0.5 * sin2);
 
     output.WorldPos = worldPos.xyz;
 
@@ -83,11 +90,10 @@ VSOutput main(VSInput input)
 
     // 法線をアンパック（[0,1] → [-1,1]）
     float3 normal = normalFoam.rgb * 2.0 - 1.0;
-    // ワールド空間法線（法線変換は World の逆転置だが、スケールなし前提でシンプルに）
-    float3 worldNormal = normalize(mul(normal, (float3x3) World));
-    float slopeX = LongWaveAmplitude * cos(phaseX) * 6.28318530 * cycles / safeOceanSize;
-    float slopeZ = LongWaveAmplitude * 0.5 * cos(phaseZ) * 6.28318530 * (cycles + 1.0) / safeOceanSize;
-    output.Normal = normalize(worldNormal + float3(-slopeX, 0.0, -slopeZ));
+    float2 fftSlopeScale = SpectrumGridWidth * TileScale / axisSize;
+    float2 swellSlope = LongWaveAmplitude * (wave1 * cos1 + 0.5 * wave2 * cos2) / axisSize;
+    float2 horizontalNormal = normal.xz * fftSlopeScale - normal.y * swellSlope;
+    output.Normal = normalize(horizontalNormal.x * axisX + normal.y * axisY + horizontalNormal.y * axisZ);
 
     // 泡強度
     output.Foam = normalFoam.a;

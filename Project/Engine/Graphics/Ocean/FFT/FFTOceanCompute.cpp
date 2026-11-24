@@ -17,11 +17,7 @@ namespace MiiEngine {
 		if (oceanParamsBuffer_ && oceanParamsBuffer_->GetBuffer()) {
 			oceanParamsBuffer_->GetBuffer()->Unmap(0, nullptr);
 		}
-		if (butterflyParamsBuffer_ && butterflyParamsBuffer_->GetBuffer()) {
-			butterflyParamsBuffer_->GetBuffer()->Unmap(0, nullptr);
-		}
 		oceanParamsBuffer_.reset();
-		butterflyParamsBuffer_.reset();
 		// UAVリソースのリセット
 		h0Resource_.reset();
 		hktResource_.reset();
@@ -93,14 +89,6 @@ namespace MiiEngine {
 			void* mapped = nullptr;
 			oceanParamsBuffer_->GetBuffer()->Map(0, nullptr, &mapped);
 			oceanParamsData_ = static_cast<OceanParams*>(mapped);
-		}
-
-		/// ===ButterflyParams 定数バッファ=== ///
-		butterflyParamsBuffer_ = std::make_unique<BufferBase>();
-		butterflyParamsBuffer_->Create(device, sizeof(ButterflyParams)); {
-			void* mapped = nullptr;
-			butterflyParamsBuffer_->GetBuffer()->Map(0, nullptr, &mapped);
-			butterflyParamsData_ = static_cast<ButterflyParams*>(mapped);
 		}
 
 		/// ===UAVテクスチャリソースの生成=== ///
@@ -203,7 +191,7 @@ namespace MiiEngine {
 		const uint32_t stages = static_cast<uint32_t>(std::log2(static_cast<float>(N)));
 
 		auto CBV0 = oceanParamsBuffer_->GetBuffer()->GetGPUVirtualAddress();
-		auto CBV1 = butterflyParamsBuffer_->GetBuffer()->GetGPUVirtualAddress();
+
 		auto UAVTable = srvManager_->GetGPUDescriptorHandle(uavIndices_[0]);
 
 		// =============================================
@@ -232,63 +220,36 @@ namespace MiiEngine {
 		UAVBarrier(commandList, dzResource_->GetBuffer());
 
 		// =============================================
-		//   IFFT（Height / Dx / Dz 共通の処理フロー）
-		//   BitReverseRows → ButterflyIFFT(水平) → BitReverseCols → ButterflyIFFT(垂直)
-		// =============================================
-		for (uint32_t inputSource = 0; inputSource < 3; ++inputSource) {
-
-			// --- BitReverseRows: inputSource → Ping(u4) ---
-			WriteButterflyParams(0, 0, 0, inputSource);
-			Service::Render::SetCSPSO(commandList, CSPipelineType::FFTOcean, L"BitReverseRows");
+		// 水平変位を先に保存して、高さの最終結果を Ping に残す。
+		auto dispatchIFFT = [&](const wchar_t* kernel, uint32_t stage,
+			uint32_t pingPong, uint32_t direction, uint32_t inputSource) {
+			const uint32_t constants[] = {stage, pingPong, direction, inputSource};
+			Service::Render::SetCSPSO(commandList, CSPipelineType::FFTOcean, kernel);
 			commandList->SetComputeRootConstantBufferView(0, CBV0);
-			commandList->SetComputeRootConstantBufferView(1, CBV1);
+			commandList->SetComputeRoot32BitConstants(1, _countof(constants), constants, 0);
 			commandList->SetComputeRootDescriptorTable(2, UAVTable);
 			commandList->Dispatch(threadGroupX, threadGroupY, 1);
+		};
+
+		const uint32_t sources[] = {1u, 2u, 0u};
+		for (uint32_t inputSource : sources) {
+			dispatchIFFT(L"BitReverseSpectrum", 0, 0, 0, inputSource);
 			UAVBarrier(commandList, pingResource_->GetBuffer());
 
-			// --- ButterflyIFFT 水平方向 ---
-			for (uint32_t s = 0; s < stages; ++s) {
-				WriteButterflyParams(s, s % 2, 0, inputSource);
-				Service::Render::SetCSPSO(commandList, CSPipelineType::FFTOcean, L"ButterflyIFFT");
-				commandList->SetComputeRootConstantBufferView(0, CBV0);
-				commandList->SetComputeRootConstantBufferView(1, CBV1);
-				commandList->SetComputeRootDescriptorTable(2, UAVTable);
-				commandList->Dispatch(threadGroupX, threadGroupY, 1);
-				UAVBarrier(commandList, pingResource_->GetBuffer());
-				UAVBarrier(commandList, pongResource_->GetBuffer());
+			uint32_t pingPong = 0;
+			for (uint32_t direction = 0; direction < 2; ++direction) {
+				for (uint32_t stage = 0; stage < stages; ++stage) {
+					dispatchIFFT(L"ButterflyIFFT", stage, pingPong, direction, inputSource);
+					UAVBarrier(commandList, pingResource_->GetBuffer());
+					UAVBarrier(commandList, pongResource_->GetBuffer());
+					pingPong ^= 1;
+				}
 			}
 
-			// --- BitReverseCols: Pong(u5) → Ping(u4) ---
-			WriteButterflyParams(0, 0, 0, inputSource);
-			Service::Render::SetCSPSO(commandList, CSPipelineType::FFTOcean, L"BitReverseCols");
-			commandList->SetComputeRootConstantBufferView(0, CBV0);
-			commandList->SetComputeRootConstantBufferView(1, CBV1);
-			commandList->SetComputeRootDescriptorTable(2, UAVTable);
-			commandList->Dispatch(threadGroupX, threadGroupY, 1);
-			UAVBarrier(commandList, pingResource_->GetBuffer());
-
-			// --- ButterflyIFFT 垂直方向 ---
-			for (uint32_t s = 0; s < stages; ++s) {
-				WriteButterflyParams(s, s % 2, 1, inputSource);
-				Service::Render::SetCSPSO(commandList, CSPipelineType::FFTOcean, L"ButterflyIFFT");
-				commandList->SetComputeRootConstantBufferView(0, CBV0);
-				commandList->SetComputeRootConstantBufferView(1, CBV1);
-				commandList->SetComputeRootDescriptorTable(2, UAVTable);
-				commandList->Dispatch(threadGroupX, threadGroupY, 1);
-				UAVBarrier(commandList, pingResource_->GetBuffer());
-				UAVBarrier(commandList, pongResource_->GetBuffer());
-			}
-
-			// IFFT結果を保存（inputSource=1:Dx, 2:Dz のみ実行、0:Heightは不要）
 			if (inputSource != 0) {
-				WriteButterflyParams(0, 0, 0, inputSource);
-				Service::Render::SetCSPSO(commandList, CSPipelineType::FFTOcean, L"SaveIFFTResult");
-				commandList->SetComputeRootConstantBufferView(0, CBV0);
-				commandList->SetComputeRootConstantBufferView(1, CBV1);
-				commandList->SetComputeRootDescriptorTable(2, UAVTable);
-				commandList->Dispatch(threadGroupX, threadGroupY, 1);
-				UAVBarrier(commandList, dxResource_->GetBuffer());
-				UAVBarrier(commandList, dzResource_->GetBuffer());
+				dispatchIFFT(L"SaveIFFTResult", 0, 0, 0, inputSource);
+				UAVBarrier(commandList, (inputSource == 1 ? dxResource_ : dzResource_)->GetBuffer());
+				UAVBarrier(commandList, pingResource_->GetBuffer());
 			}
 		}
 
@@ -429,18 +390,6 @@ namespace MiiEngine {
 	void FFTOceanCompute::WriteOceanParams() {
 		if (oceanParamsData_) {
 			*oceanParamsData_ = params_;
-		}
-	}
-
-	///-------------------------------------------/// 
-	/// ButterflyParamsバッファの書き込み
-	///-------------------------------------------///
-	void FFTOceanCompute::WriteButterflyParams(uint32_t stage, uint32_t pingPong, uint32_t direction, uint32_t inputSource) {
-		if (butterflyParamsData_) {
-			butterflyParamsData_->stages = stage;
-			butterflyParamsData_->pingPong = pingPong;
-			butterflyParamsData_->direction = direction;
-			butterflyParamsData_->inputSource = inputSource;
 		}
 	}
 

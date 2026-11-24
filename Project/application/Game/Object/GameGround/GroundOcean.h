@@ -4,6 +4,7 @@
 #include "application/Game/Object/GameObject/GameObject.h"
 // Ocean
 #include "Engine/Graphics/Ocean/FFT/FFTOceanGenerator.h"
+#include "application/Drawing/3d/Object3d.h"
 
 ///=====================================================/// 
 /// GroundOcean
@@ -55,5 +56,6 @@ private:
 
 	/// ===オーシャン=== ///
 	std::unique_ptr<MiiEngine::FFTOceanGenerator> fftOcean_;
+	Object3d seabed_;
 };
 

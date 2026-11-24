@@ -3,6 +3,7 @@
 #include "Engine/System/Managers/SceneManager.h"
 // Service
 #include "Service/PostEffect.h"
+#include "Math/TransformationMath.h"
 
 ///-------------------------------------------/// 
 /// デストラクタ
@@ -28,8 +29,12 @@ void SelectScene::Initialize() {
 	oceanGround_ = std::make_unique<GroundOcean>();
 	oceanGround_->Initialize();
 
-	// カメラの位置を設定
-	defaultCamera_->SetTranslate({ 0.0f, 50.0f, -100.0f });
+	// 水面越しに仮モデルが見える位置から始める。
+	defaultCamera_->SetTranslate({ 0.0f, 10.0f, -24.0f });
+	defaultCamera_->SetRotate(Math::EulerToQuaternion({ 0.46f, 0.0f, 0.0f }));
+	defaultCamera_->SetForY(0.75f);
+	defaultCamera_->Update();
+	oceanGround_->Update();
 }
 
 ///-------------------------------------------/// 

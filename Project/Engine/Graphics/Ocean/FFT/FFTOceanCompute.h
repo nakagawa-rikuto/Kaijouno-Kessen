@@ -86,10 +86,6 @@ namespace MiiEngine {
 		std::unique_ptr<BufferBase> oceanParamsBuffer_;
 		OceanParams* oceanParamsData_ = nullptr;
 
-		/// ===ButterflyParams定数バッファ=== ///
-		std::unique_ptr<BufferBase> butterflyParamsBuffer_;
-		ButterflyParams* butterflyParamsData_ = nullptr;
-
 		/// ===UAVテクスチャリソース（u0〜u7）=== ///
 		//  u0: H0Texture      初期スペクトル
 		std::unique_ptr<BufferBase> h0Resource_;
@@ -170,11 +166,6 @@ namespace MiiEngine {
 		/// OceanParamsバッファの書き込み
 		/// </summary>
 		void WriteOceanParams();
-
-		/// <summary>
-		/// ButterflyParamsバッファの書き込み
-		/// </summary>
-		void WriteButterflyParams(uint32_t stage, uint32_t pingPong, uint32_t direction, uint32_t inputSource);
 
 		/// <summary>
 		/// UAVバリア

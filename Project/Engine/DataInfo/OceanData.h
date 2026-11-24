@@ -110,17 +110,6 @@ namespace MiiEngine {
         float padding;
     };
 
-    ///-------------------------------------------/// 
-    /// ButterflyParams
-    ///-------------------------------------------///
-    struct ButterflyParams {
-		uint32_t stages;         // バタフライアルゴリズムのステージ数
-		uint32_t pingPong;       // ピンポンバッファの切り替えフラグ
-		uint32_t direction;      // バタフライアルゴリズムの方向（0: 水平, 1: 垂直）
-		uint32_t inputSource;    // インプットソース（0: 初期スペクトル, 1: 前のステージの出力）
-        uint32_t bfPad;
-    };
-
     ///=====================================================/// 
     /// PS用定数バッファ構造体
     ///=====================================================///
@@ -147,6 +136,16 @@ namespace MiiEngine {
         float longWaveAmplitude; // 広域波の高さ
         float longWaveCycles;    // タイル内の広域波の周期数
         float longWaveSpeed;     // 広域波の進行速度
+        float useShallowWater = 0.0f;
+        float screenRefraction = 0.015f;
+        float waterAbsorption = 0.18f;
+        float causticsStrength = 0.35f;
+        float causticsScale = 0.65f;
+        float causticsSpeed = 0.65f;
+        float detailNormalStrength = 0.08f;
+        float shallowWaterPadding = 0.0f;
+        Matrix4x4 inverseViewProjection{};
+        Matrix4x4 waterView{};
     };
 
     ///=====================================================/// 
@@ -164,7 +163,8 @@ namespace MiiEngine {
         float longWaveCycles;
         float longWaveSpeed;
         float time;
-        Vector3 cbPad;
+        float spectrumGridWidth;
+        Vector2 cbPad;
     };
 
     ///-------------------------------------------/// 

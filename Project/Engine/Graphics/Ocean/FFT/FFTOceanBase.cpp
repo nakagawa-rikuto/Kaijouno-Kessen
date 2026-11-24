@@ -3,11 +3,15 @@
 #include "Engine/Camera/Base/CameraCommon.h"
 // SRVManager
 #include "Engine/System/Managers/SRVManager.h"
+#include "Engine/System/Managers/DSVManager.h"
+#include "Engine/Graphics/OffScreen/OffScreenRenderer.h"
+#include "Math/MatrixMath.h"
 // Service
 #include "Service/Locator.h"
 #include "Service/Render.h"
 // C++
 #include <cassert>
+#include <stdexcept>
 
 namespace MiiEngine {
 	///-------------------------------------------/// 
@@ -23,6 +27,10 @@ namespace MiiEngine {
 		}
 		transformBuffer_.reset();
 		oceanBuffer_.reset();
+		if (sceneSrvIndex_ != 0) {
+			srvManager_->Free(sceneSrvIndex_);
+			srvManager_->Free(sceneSrvIndex_ + 1);
+		}
 	}
 
 	///-------------------------------------------/// 
@@ -32,6 +40,26 @@ namespace MiiEngine {
 		assert(device);
 
 		srvManager_ = Service::Locator::GetSRVManager();
+
+		// 水面を描く直前の色と深度を別リソースに保存する。
+		auto createSceneCopy = [device](ID3D12Resource* source, ID3D12Resource** copy) {
+			const auto desc = source->GetDesc();
+			D3D12_HEAP_PROPERTIES heap{};
+			heap.Type = D3D12_HEAP_TYPE_DEFAULT;
+			const HRESULT hr = device->CreateCommittedResource(
+				&heap, D3D12_HEAP_FLAG_NONE, &desc,
+				D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, nullptr, IID_PPV_ARGS(copy));
+			if (FAILED(hr)) {
+				throw std::runtime_error("Failed to create a scene texture for shallow water");
+			}
+		};
+		auto* sceneColor = Service::Locator::GetOffScreenRenderer()->GetSceneBuffer();
+		auto* sceneDepth = Service::Locator::GetDSVManager()->GetDepthBuffer(0);
+		createSceneCopy(sceneColor, sceneColorCopy_.GetAddressOf());
+		createSceneCopy(sceneDepth, sceneDepthCopy_.GetAddressOf());
+		sceneSrvIndex_ = srvManager_->AllocateContiguous(2);
+		srvManager_->CreateSRVForTexture2D(sceneSrvIndex_, sceneColorCopy_.Get(), sceneColor->GetDesc().Format, 1);
+		srvManager_->CreateSRVForTexture2D(sceneSrvIndex_ + 1, sceneDepthCopy_.Get(), DXGI_FORMAT_R24_UNORM_X8_TYPELESS, 1);
 
 		// OceanRenderCBバッファ生成
 		oceanBuffer_ = std::make_unique<BufferBase>();
@@ -56,9 +84,42 @@ namespace MiiEngine {
 	///-------------------------------------------/// 
 	/// 更新
 	///-------------------------------------------///
-	void FFTOceanBase::Update() {
+	void FFTOceanBase::Update(float spectrumGridWidth) {
+		if (camera_) {
+			oceanRenderCB_.inverseViewProjection = Math::Inverse4x4(camera_->GetViewProjectionMatrix());
+			oceanRenderCB_.waterView = camera_->GetViewMatrix();
+		}
 		WriteOceanRenderCB();
-		WriteTransformCB();
+		WriteTransformCB(spectrumGridWidth);
+	}
+
+	void FFTOceanBase::CaptureScene(ID3D12GraphicsCommandList* commandList) {
+		if (oceanRenderCB_.useShallowWater <= 0.5f) {
+			return;
+		}
+
+		auto* color = Service::Locator::GetOffScreenRenderer()->GetSceneBuffer();
+		auto* depth = Service::Locator::GetDSVManager()->GetDepthBuffer(0);
+		D3D12_RESOURCE_BARRIER barriers[4]{};
+		auto transition = [](ID3D12Resource* resource, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after) {
+			D3D12_RESOURCE_BARRIER barrier{};
+			barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+			barrier.Transition = {resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES, before, after};
+			return barrier;
+		};
+		barriers[0] = transition(color, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_COPY_SOURCE);
+		barriers[1] = transition(depth, D3D12_RESOURCE_STATE_DEPTH_WRITE, D3D12_RESOURCE_STATE_COPY_SOURCE);
+		barriers[2] = transition(sceneColorCopy_.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST);
+		barriers[3] = transition(sceneDepthCopy_.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST);
+		commandList->ResourceBarrier(_countof(barriers), barriers);
+		commandList->CopyResource(sceneColorCopy_.Get(), color);
+		commandList->CopyResource(sceneDepthCopy_.Get(), depth);
+		for (auto& barrier : barriers) {
+			const auto before = barrier.Transition.StateBefore;
+			barrier.Transition.StateBefore = barrier.Transition.StateAfter;
+			barrier.Transition.StateAfter = before;
+		}
+		commandList->ResourceBarrier(_countof(barriers), barriers);
 	}
 
 	///-------------------------------------------/// 
@@ -86,6 +147,7 @@ namespace MiiEngine {
 		Service::Render::SetGraphicsRootDescriptorTable(commandList, 4, foamTextureName_);
 		// [5] t4:Environment cubemap
 		Service::Render::SetGraphicsRootDescriptorTable(commandList, 5, environmentMapName_);
+		commandList->SetGraphicsRootDescriptorTable(6, srvManager_->GetGPUDescriptorHandle(sceneSrvIndex_));
 	}
 
 	///-------------------------------------------/// 
@@ -133,7 +195,7 @@ namespace MiiEngine {
 	///-------------------------------------------/// 
 	/// TransformCBの書き込み処理
 	///-------------------------------------------///
-	void FFTOceanBase::WriteTransformCB() {
+	void FFTOceanBase::WriteTransformCB(float spectrumGridWidth) {
 		if (!transformCBData_ || !camera_) {
 			return;
 		}
@@ -147,5 +209,6 @@ namespace MiiEngine {
 		transformCBData_->longWaveCycles = oceanRenderCB_.longWaveCycles;
 		transformCBData_->longWaveSpeed = oceanRenderCB_.longWaveSpeed;
 		transformCBData_->time = oceanRenderCB_.foamTime;
+		transformCBData_->spectrumGridWidth = spectrumGridWidth;
 	}
 }

@@ -30,13 +30,14 @@ namespace MiiEngine {
 		/// <summary>
 		/// 更新処理
 		/// </summary>
-		void Update();
+		void Update(float spectrumGridWidth);
 
 		/// <summary>
 		/// 指定されたコマンドリストにバインドします。
 		/// </summary>
 		/// <param name="commandList">バインド先のDirect3D 12グラフィックスコマンドリスト。</param>
 		void Bind(ID3D12GraphicsCommandList* commandList);
+		void CaptureScene(ID3D12GraphicsCommandList* commandList);
 
 	public: /// ===Getter=== ///
 		// OceanRenderCBの取得
@@ -82,6 +83,9 @@ namespace MiiEngine {
 		uint32_t srvRippleIndex_ = 0;      // t2
 		std::string foamTextureName_;	  // t3
 		std::string environmentMapName_; // t4
+		ComPtr<ID3D12Resource> sceneColorCopy_;
+		ComPtr<ID3D12Resource> sceneDepthCopy_;
+		uint32_t sceneSrvIndex_ = 0;
 
 		/// ===カメラ=== ///
 		CameraCommon* camera_ = nullptr;
@@ -126,7 +130,7 @@ namespace MiiEngine {
 		/// <summary>
 		/// TransformCBの書き込み処理
 		/// </summary>
-		void WriteTransformCB();
+		void WriteTransformCB(float spectrumGridWidth);
 	};
 }
 

@@ -30,6 +30,16 @@ cbuffer OceanRenderCB : register(b1)
     float LongWaveAmplitude;
     float LongWaveCycles;
     float LongWaveSpeed;
+    float UseShallowWater;
+    float ScreenRefraction;
+    float WaterAbsorption;
+    float CausticsStrength;
+    float CausticsScale;
+    float CausticsSpeed;
+    float DetailNormalStrength;
+    float ShallowWaterPadding;
+    matrix InverseViewProjection;
+    matrix WaterView;
 }
 
 /// ================================================================
@@ -37,6 +47,8 @@ cbuffer OceanRenderCB : register(b1)
 /// ================================================================
 Texture2D<float4> FoamTexture : register(t3); // 泡ノイズテクスチャ
 TextureCube<float4> EnvironmentMap : register(t4); // SkyBox cubemap
+Texture2D<float4> SceneColor : register(t5);
+Texture2D<float> SceneDepth : register(t6);
 SamplerState LinearWrap : register(s0);
 
 /// ================================================================
@@ -85,15 +97,107 @@ float3 GetSkyColor(float3 reflectDir)
     return lerp(SkyColorHorizon, SkyColorZenith, t * t);
 }
 
+float3 ReconstructWorldPosition(float2 uv, float depth)
+{
+    float2 ndc = uv * float2(2.0, -2.0) + float2(-1.0, 1.0);
+    float4 world = mul(float4(ndc, depth, 1.0), InverseViewProjection);
+    return world.xyz / world.w;
+}
+
+float CausticsPattern(float2 worldXZ)
+{
+    float2 p = worldXZ * CausticsScale;
+    float t = FoamTime * CausticsSpeed;
+    float2 warp = sin(p.yx * float2(1.37, 1.81) + float2(t, -t * 0.73))
+                + 0.45 * sin(p * 0.53 - t * 0.61);
+    float2 q = p + 0.72 * warp;
+    float a = abs(sin(dot(q, float2(1.0, 0.57)) + t * 0.23));
+    float b = abs(sin(dot(q, float2(-0.71, 1.18)) - t * 0.19));
+    float edge = min(a, b);
+    float breakup = 0.58 + 0.42 * sin(dot(p, float2(0.43, -0.69)) + t * 0.37);
+    return (1.0 - smoothstep(0.02, 0.24, edge)) * breakup;
+}
+
+float2 WaveDetailSlope(float2 position, float time)
+{
+    float2 warp = float2(
+        sin(dot(position, float2(0.24, 0.15)) - time * 0.61),
+        sin(dot(position, float2(-0.12, 0.31)) + time * 0.45));
+    float2 p = position + warp * 0.85;
+    float3 phase = float3(
+        dot(p, float2(0.86, 0.41)) - time * 1.7,
+        dot(p, float2(-0.58, 1.37)) - time * 2.1,
+        dot(p, float2(1.92, -0.49)) - time * 2.55);
+    // 画面上で解像できない細波は徐々に弱める。
+    float3 wave = cos(phase) * (1.0 - smoothstep(0.55, 2.2, fwidth(phase)));
+    return wave.x * float2(0.70, 0.33)
+         + wave.y * float2(-0.26, 0.56)
+         + wave.z * float2(0.30, -0.08);
+}
+
+float3 ShadeTransmission(PSInput input, float3 normal, out float waterCoverage)
+{
+    waterCoverage = 1.0;
+    uint width, height;
+    SceneDepth.GetDimensions(width, height);
+    float2 dimensions = float2(width, height);
+    float2 uv = input.SvPos.xy / dimensions;
+    float surfaceDepth = input.SvPos.z;
+    float depth = SceneDepth.Load(int3(int2(input.SvPos.xy), 0));
+    if (depth >= 1.0 || depth <= surfaceDepth)
+    {
+        return OceanDeepColor;
+    }
+
+    float3 bottom = ReconstructWorldPosition(uv, depth);
+    float3 viewNormal = mul(normal, (float3x3) WaterView);
+    float2 offset = viewNormal.xy * float2(1.0, -1.0) * ScreenRefraction;
+    offset.x *= dimensions.y / dimensions.x;
+    float2 candidateUV = uv + offset * saturate(length(bottom - input.WorldPos) * 0.5);
+    if (all(candidateUV > 0.0) && all(candidateUV < 1.0))
+    {
+        int2 candidatePixel = int2(candidateUV * dimensions);
+        float candidateDepth = SceneDepth.Load(int3(candidatePixel, 0));
+        if (candidateDepth > surfaceDepth && candidateDepth < 1.0)
+        {
+            float2 pixelUV = (float2(candidatePixel) + 0.5) / dimensions;
+            float3 candidateBottom = ReconstructWorldPosition(pixelUV, candidateDepth);
+            // 手前の岩や水面より上の物体を屈折先に使わない。
+            if (candidateBottom.y <= input.WorldPos.y)
+            {
+                uv = pixelUV;
+                bottom = candidateBottom;
+            }
+        }
+    }
+
+    float thickness = length(bottom - input.WorldPos);
+    float verticalDepth = max(input.WorldPos.y - bottom.y, 0.0);
+    waterCoverage = smoothstep(0.0, 0.35, thickness);
+    float transmittance = exp(-max(WaterAbsorption, 0.0) * thickness);
+    float3 bottomColor = SceneColor.SampleLevel(LinearWrap, uv, 0).rgb;
+    float caustics = CausticsPattern(bottom.xz) * CausticsStrength;
+    caustics *= smoothstep(0.0, 0.3, verticalDepth) * exp(-0.35 * verticalDepth);
+    bottomColor += bottomColor * float3(0.48, 0.83, 1.0) * caustics;
+    float3 waterTint = lerp(float3(1.0, 1.0, 1.0), saturate(0.62 + OceanShallowColor * 0.55), waterCoverage);
+    return lerp(OceanDeepColor, bottomColor * waterTint, transmittance);
+}
+
 /// ================================================================
 /// メイン
 /// ================================================================
 float4 main(PSInput input) : SV_TARGET
 {
     float3 N = normalize(input.Normal);
+    if (UseShallowWater > 0.5)
+    {
+        float2 wave = WaveDetailSlope(input.WorldPos.xz, FoamTime);
+        N = normalize(N - float3(wave.x, 0.0, wave.y) * DetailNormalStrength);
+    }
     float3 V = normalize(input.ViewDir);
     float3 L = normalize(SunDirection);
-    float3 H = normalize(V + L); // ハーフベクトル
+    float3 halfVector = V + L;
+    float3 H = halfVector * rsqrt(max(dot(halfVector, halfVector), 1e-6));
 
     float NdotV = saturate(dot(N, V));
     float NdotL = saturate(dot(N, L));
@@ -117,7 +221,13 @@ float4 main(PSInput input) : SV_TARGET
     float surfaceHeightTint = saturate(input.WorldPos.y * 0.3 + 0.5);
     float3 waterColor = lerp(OceanDeepColor, OceanShallowColor, surfaceHeightTint);
     float3 refractionColor = waterColor;
-    if (UseEnvironmentMap > 0.5 && RefractionStrength > 0.0)
+    float waterCoverage = 1.0;
+    if (UseShallowWater > 0.5)
+    {
+        refractionColor = ShadeTransmission(input, N, waterCoverage);
+        fresnel *= waterCoverage;
+    }
+    else if (UseEnvironmentMap > 0.5 && RefractionStrength > 0.0)
     {
         float3 refractDir = refract(-V, N, 1.0 / 1.333);
         float3 environmentRefraction = EnvironmentMap.Sample(LinearWrap, refractDir).rgb;
@@ -131,14 +241,19 @@ float4 main(PSInput input) : SV_TARGET
     //    スペキュラ
     //    サン・グリント：複雑な波面で太陽が無数にキラキラ反射する
     // --------------------------------------------------------
-    float D = GGX_NDF(NdotH, OceanRoughness);
-    float G = SchlickGGX(NdotV, OceanRoughness)
-            * SchlickGGX(NdotL, OceanRoughness);
+    float roughness = max(OceanRoughness, 0.045);
+    float D = GGX_NDF(NdotH, roughness);
+    float G = SchlickGGX(NdotV, roughness) * SchlickGGX(NdotL, roughness);
     float F = FresnelSchlick(VdotH, F0);
 
     // Cook-Torrance BRDF
     float denom = 4.0 * NdotV * NdotL + 1e-7;
     float3 specular = (D * G * F / denom) * SunColor * SunPower * NdotL;
+    if (UseShallowWater > 0.5)
+    {
+        float peak = max(specular.r, max(specular.g, specular.b));
+        specular /= 1.0 + peak;
+    }
 
     // --------------------------------------------------------
     //    SSS
@@ -169,7 +284,7 @@ float4 main(PSInput input) : SV_TARGET
     // --------------------------------------------------------
     //    全要素を合成
     // --------------------------------------------------------
-    float3 finalColor = baseColor + specular + sssColor;
+    float3 finalColor = baseColor + (specular + sssColor) * waterCoverage;
 
     // 泡を上乗せ（白い泡色で上書き）
     finalColor = lerp(finalColor, FoamColor, foamIntensity);
@@ -180,7 +295,8 @@ float4 main(PSInput input) : SV_TARGET
     // --------------------------------------------------------
     // 透明度
     // --------------------------------------------------------
-    float alpha = saturate(OceanOpacity + fresnel * (1.0 - OceanOpacity));
+    // 浅瀬の出力は背景色との合成済みなので、ブレンドで背景を二重に重ねない。
+    float alpha = UseShallowWater > 0.5 ? 1.0 : saturate(OceanOpacity + fresnel * (1.0 - OceanOpacity));
     alpha = max(alpha, foamIntensity);
 
     return float4(finalColor, alpha);

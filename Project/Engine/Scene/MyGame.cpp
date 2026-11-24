@@ -59,7 +59,7 @@ namespace MiiEngine {
 		// シーンマネージャの初期化
 		sceneManager_ = std::make_unique<SceneManager>();
 		sceneManager_->Initialize(sceneFactory_.get(), spriteManager_.get());
-		sceneManager_->ChangeScene(SceneType::Game);   //　スタートシーンの設定
+		sceneManager_->ChangeScene(SceneType::Select);   //　スタートシーンの設定
 	}
 
 	///-------------------------------------------/// 
@@ -188,6 +188,7 @@ namespace MiiEngine {
 
 		/// ===Object=== ///
 		Loader::LoadModel("desert", "Object/Ground/desert.gltf");							// 地面（砂漠）
+		Loader::LoadModel("RockSebed", "Object/Ground/RockSebed.gltf");							// 地面（岩）
 		Loader::LoadModel("Object", "Object/Object/Wall/BossStageWall.gltf");				// 壁
 	}
 

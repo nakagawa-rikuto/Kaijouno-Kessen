@@ -88,7 +88,7 @@ namespace MiiEngine {
 		base_->GetOceanRenderCB().foamTime += deltaTime;
 
 		// Base側の更新
-		base_->Update();
+		base_->Update(compute_->GetOceanParams().gridWidth);
 	}
 
 	///-------------------------------------------/// 
@@ -107,6 +107,8 @@ namespace MiiEngine {
 
 		// RippleのSRVインデックス（最新）をBaseに渡す
 		base_->SetRippleSRVIndex(compute_->GetRippleSimulator()->GetCurrentSRVIndex());
+
+		base_->CaptureScene(commandList);
 
 		// パイプラインのセット
 		Service::Render::SetPSO(commandList, PipelineType::FFTOcean, mode);
@@ -130,7 +132,7 @@ namespace MiiEngine {
 	/// ImGui表示
 	///-------------------------------------------///
 	void FFTOceanGenerator::ShowImGui() {
-#ifdef _DEBUG
+#ifdef USE_IMGUI
 		if (ImGui::Begin("FFTOcean")) {
 
 			// --- Transform ---
@@ -170,6 +172,20 @@ namespace MiiEngine {
 				ImGui::DragFloat("海面の不透明度", &r.OceanOpacity, 0.01f, 0.0f, 1.0f);
 			}
 
+			if (ImGui::CollapsingHeader("浅瀬の設定")) {
+				OceanRenderCB& r = base_->GetOceanRenderCB();
+				bool shallowWater = r.useShallowWater > 0.5f;
+				if (ImGui::Checkbox("浅瀬を使用", &shallowWater)) {
+					r.useShallowWater = shallowWater ? 1.0f : 0.0f;
+				}
+				ImGui::DragFloat("画面屈折の強さ", &r.screenRefraction, 0.001f, 0.0f, 0.1f);
+				ImGui::DragFloat("水の吸収", &r.waterAbsorption, 0.01f, 0.0f, 2.0f);
+				ImGui::DragFloat("細かな波の法線強度", &r.detailNormalStrength, 0.01f, 0.0f, 0.5f);
+				ImGui::DragFloat("コースティクスの強さ", &r.causticsStrength, 0.01f, 0.0f, 2.0f);
+				ImGui::DragFloat("コースティクスの密度", &r.causticsScale, 0.01f, 0.05f, 4.0f);
+				ImGui::DragFloat("コースティクスの速度", &r.causticsSpeed, 0.01f, 0.0f, 4.0f);
+			}
+
 			// --- OceanParams（CS用）---
 			if (ImGui::CollapsingHeader("波のパラメータ")) {
 				OceanParams& p = compute_->GetOceanParams();
@@ -182,9 +198,9 @@ namespace MiiEngine {
 				ImGui::DragFloat("波紋の泡の強さ", &p.rippleFoamStrength, 0.1f, 0.0f, 20.0f);
 				ImGui::DragFloat("波紋の泡の曲率しきい値", &p.rippleFoamThreshold, 0.001f, 0.0f, 1.0f);
 				OceanRenderCB& render = base_->GetOceanRenderCB();
-				ImGui::DragFloat("遠景の波の高さ", &render.longWaveAmplitude, 0.01f, 0.0f, 1.0f);
-				ImGui::DragFloat("遠景の波の周期数", &render.longWaveCycles, 1.0f, 1.0f, 8.0f);
-				ImGui::DragFloat("遠景の波の速度", &render.longWaveSpeed, 0.01f, 0.0f, 3.0f);
+				ImGui::DragFloat("うねりの高さ", &render.longWaveAmplitude, 0.01f, 0.0f, 1.0f);
+				ImGui::DragFloat("うねりの周期数", &render.longWaveCycles, 1.0f, 1.0f, 128.0f);
+				ImGui::DragFloat("うねりの速度", &render.longWaveSpeed, 0.01f, 0.0f, 3.0f);
 			}
 
 			/// ===Ripple（波紋）=== ///
@@ -217,7 +233,7 @@ namespace MiiEngine {
 			}
 		}
 		ImGui::End();
-#endif // _DEBUG
+#endif // USE_IMGUI
 	}
 
 

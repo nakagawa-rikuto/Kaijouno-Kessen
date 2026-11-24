@@ -51,10 +51,11 @@ namespace MiiEngine {
 			rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 			rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
 			rootParameters[0].Descriptor.ShaderRegister = 0;
-			// パラメータ1: CBV - ButterflyParams (b1)
-			rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+			// パラメータ1: Dispatch ごとに記録する ButterflyParams (b1)
+			rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
 			rootParameters[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-			rootParameters[1].Descriptor.ShaderRegister = 1;
+			rootParameters[1].Constants.ShaderRegister = 1;
+			rootParameters[1].Constants.Num32BitValues = 4;
 			// パラメータ2: UAV
 			rootParameters[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
 			rootParameters[2].DescriptorTable.NumDescriptorRanges = 1;

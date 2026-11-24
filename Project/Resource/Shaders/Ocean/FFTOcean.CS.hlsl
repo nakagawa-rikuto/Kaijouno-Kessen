@@ -26,7 +26,6 @@ cbuffer ButterflyParams : register(b1)
     uint PingPong;      // 0=Ping→Pong, 1=Pong→Ping
     uint Direction;     // 0=水平方向, 1=垂直方向
     uint InputSource;   // 0=Hkt, 1=Dx, 2=Dz
-    uint BfPad;
 }
 
 /// ================================================================
@@ -119,7 +118,7 @@ float PhillipsSpectrum(float2 k)
 
 /// ================================================================
 /// Kernel 0: InitSpectrum
-///   初期スペクトル h0(k) / h0*(-k) を H0Texture に書き込む
+///   初期スペクトル h0(k) を H0Texture に書き込む
 ///   ※ 一度だけ実行する
 /// ================================================================
 [numthreads(16, 16, 1)]
@@ -133,13 +132,9 @@ void InitSpectrum(uint3 DTid : SV_DispatchThreadID)
     k.y = (id.y - (int) N / 2) * (pi2 / L);
 
     float p = sqrt(max(PhillipsSpectrum(k), 0.0) * 0.5);
-    float pm = sqrt(max(PhillipsSpectrum(-k), 0.0) * 0.5);
-
-    uint seed = (uint) id.x + (uint) id.y * N;
-    float2 g1 = BoxMuller(Hash(seed + 0u), Hash(seed + 1u));
-    float2 g2 = BoxMuller(Hash(seed + 2u), Hash(seed + 3u));
-
-    H0Texture[id] = float4(g1 * p, g2 * pm);
+    uint seed = ((uint)id.x + (uint)id.y * N) * 2u;
+    float2 gaussian = BoxMuller(Hash(seed), Hash(seed + 1u));
+    H0Texture[id] = float4(gaussian * p, 0.0, 0.0);
 }
 
 /// ================================================================
@@ -160,9 +155,9 @@ void UpdateSpectrum(uint3 DTid : SV_DispatchThreadID)
     float g = 9.81;
     float omega = sqrt(g * max(kLen, 1e-5)); // 分散関係
 
-    float4 h0Data = H0Texture[id];
-    float2 h0 = h0Data.xy;
-    float2 h0c = h0Data.zw;
+    int2 opposite = (int2(N, N) - id) % int(N);
+    float2 h0 = H0Texture[id].xy;
+    float2 h0c = H0Texture[opposite].xy;
 
     // h(k,t) = h0(k)*e^(iωt) + conj(h0(-k))*e^(-iωt)
     float2 hkt = ComplexMul(h0, EulerExp(omega * Time))
@@ -172,6 +167,9 @@ void UpdateSpectrum(uint3 DTid : SV_DispatchThreadID)
 
     // Choppy Wave 変位スペクトル: D(k) = -i*(k/|k|)*h(k,t)
     float2 kNorm = (kLen > 1e-5) ? (k / kLen) : (float2) 0;
+    // Nyquist の変位成分を除き、逆変換後の水平変位を実数に保つ。
+    if (id.x == 0) kNorm.x = 0.0;
+    if (id.y == 0) kNorm.y = 0.0;
     float2 minusI = float2(0, -1);
 
     DxTexture[id] = float4(ComplexMul(minusI * kNorm.x, hkt), 0, 0);
@@ -179,34 +177,27 @@ void UpdateSpectrum(uint3 DTid : SV_DispatchThreadID)
 }
 
 /// ================================================================
-/// Kernel 2: BitReverseRows（IFFT 前処理 - 行方向）
+/// Kernel 2: BitReverseSpectrum（IFFT 前処理 - 行と列）
 /// ================================================================
 uint BitReverse(uint v, uint bits)
 {
-    uint r = 0;
-    [unroll(8)]
-    for (uint i = 0; i < bits; i++)
-    {
-        r = (r << 1u) | (v & 1u);
-        v >>= 1u;
-    }
-    return r;
+    return reversebits(v) >> (32u - bits);
 }
 
 [numthreads(16, 16, 1)]
-void BitReverseRows(uint3 DTid : SV_DispatchThreadID)
+void BitReverseSpectrum(uint3 DTid : SV_DispatchThreadID)
 {
     int2 id = (int2) DTid.xy;
     uint bits = (uint) round(log2((float) N));
-    uint revX = BitReverse((uint) id.x, bits);
+    int2 reversed = int2(BitReverse((uint)id.x, bits), BitReverse((uint)id.y, bits));
     
     float4 src;
     if (InputSource == 0)
-        src = HktTexture[int2(revX, id.y)]; // Height
+        src = HktTexture[reversed]; // Height
     else if (InputSource == 1)
-        src = DxTexture[int2(revX, id.y)]; // Dx
+        src = DxTexture[reversed]; // Dx
     else
-        src = DzTexture[int2(revX, id.y)]; // Dz
+        src = DzTexture[reversed]; // Dz
 
     PingTexture[id] = src;
 }
@@ -250,31 +241,11 @@ void ButterflyIFFT(uint3 DTid : SV_DispatchThreadID)
     }
 
     float2 twBot = ComplexMul(twiddle, botVal);
-    float2 resultT = topVal + twBot;
-    float2 resultB = topVal - twBot;
-
+    float2 result = topVal + (withinGroup < span ? twBot : -twBot);
     if (PingPong == 0)
-    {
-        PongTexture[topCoord] = float4(resultT, 0, 0);
-        PongTexture[botCoord] = float4(resultB, 0, 0);
-    }
+        PongTexture[id] = float4(result, 0, 0);
     else
-    {
-        PingTexture[topCoord] = float4(resultT, 0, 0);
-        PingTexture[botCoord] = float4(resultB, 0, 0);
-    }
-}
-
-/// ================================================================
-/// Kernel 4: BitReverseCols（IFFT 前処理 - 列方向）
-/// ================================================================
-[numthreads(16, 16, 1)]
-void BitReverseCols(uint3 DTid : SV_DispatchThreadID)
-{
-    int2 id = (int2) DTid.xy;
-    uint bits = (uint) round(log2((float) N));
-    uint revY = BitReverse((uint) id.y, bits);
-    PingTexture[id] = PongTexture[int2(id.x, revY)];
+        PingTexture[id] = float4(result, 0, 0);
 }
 
 /// ================================================================
