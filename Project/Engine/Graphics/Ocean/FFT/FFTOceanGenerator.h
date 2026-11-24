@@ -7,12 +7,14 @@
 #include "Math/Quaternion.h"
 // c++
 #include <memory>
+#include <string>
 #include <vector>
 #include <d3d12.h>
 
 namespace MiiEngine {
 	/// ===前方宣言=== ///
 	class CameraCommon;
+	struct FFTOceanPreset;
 
 	///=====================================================/// 
 	/// FFTOceanGenerator
@@ -51,6 +53,11 @@ namespace MiiEngine {
 		/// <param name="radius">波紋の初期半径（グリッドセル単位、推奨: 3〜10）</param>
 		/// <param name="strength">波紋の強度（推奨: 0.5〜2.0）</param>
 		void AddRipple(const Vector3& worldPos, float radius = 5.0f, float strength = 1.0f);
+
+		/// 指定名のJSONプリセットを保存・読み込みします（Resource/Json/OceanPresets 配下）。
+		bool SavePreset(const std::string& name);
+		bool LoadPreset(const std::string& name);
+		bool LoadPresetIfExists(const std::string& name);
 
 	public: /// ===Getter=== ///
 
@@ -109,6 +116,13 @@ namespace MiiEngine {
 		/// ===波紋=== ///
 		std::vector<RippleInjection> ripplenInjections_;
 		Vector2 ripplePos_;
+		// ImGui用の波紋テストパラメータ
+		float rippleTestRadius_ = 5.0f;
+		float rippleTestStrength_ = 1.0f;
+
+		/// ===保存用=== ///
+		char presetName_[64] = "OceanPreset";
+		std::string presetStatus_;
 
 	private:
 
@@ -132,5 +146,8 @@ namespace MiiEngine {
 		/// </summary>
 		/// <param name="commandList">グラフィックスコマンドを記録するためのD3D12コマンドリスト。</param>
 		void FlushRipplenInjections(ID3D12GraphicsCommandList* commandList);
+
+		FFTOceanPreset CapturePreset() const;
+		void ApplyPreset(const FFTOceanPreset& preset);
 	};
 }

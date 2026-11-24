@@ -1,6 +1,8 @@
 #pragma once
+#include <cstdint>
 #include "Math/Vector2.h"
 #include "Math/Vector3.h"
+#include "Math/Matrix4x4.h"
 
 namespace MiiEngine {
     ///=====================================================/// 
@@ -146,6 +148,7 @@ namespace MiiEngine {
         float shallowWaterPadding = 0.0f;
         Matrix4x4 inverseViewProjection{};
         Matrix4x4 waterView{};
+        Matrix4x4 viewProjection{};
     };
 
     ///=====================================================/// 

@@ -66,7 +66,12 @@ namespace MiiEngine {
 	/// Setter
 	///-------------------------------------------///
 	// OceanParamsの設定
-	void FFTOceanCompute::SetOceanParams(const OceanParams& params) { params_ = params; }
+	void FFTOceanCompute::SetOceanParams(const OceanParams& params) {
+		if (ripple_ && params.gridWidth != params_.gridWidth) {
+			ripple_->SetGridWidth(params.gridWidth);
+		}
+		params_ = params;
+	}
 	// グリッドサイズの設定
 	void FFTOceanCompute::SetGridSize(uint32_t gridSize) { params_.gridSize = gridSize; }
 

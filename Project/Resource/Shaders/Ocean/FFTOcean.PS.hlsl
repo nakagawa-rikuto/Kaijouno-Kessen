@@ -40,6 +40,7 @@ cbuffer OceanRenderCB : register(b1)
     float ShallowWaterPadding;
     matrix InverseViewProjection;
     matrix WaterView;
+    matrix ViewProjection;
 }
 
 /// ================================================================
@@ -150,27 +151,15 @@ float3 ShadeTransmission(PSInput input, float3 normal, out float waterCoverage)
     }
 
     float3 bottom = ReconstructWorldPosition(uv, depth);
-    float3 viewNormal = mul(normal, (float3x3) WaterView);
-    float2 offset = viewNormal.xy * float2(1.0, -1.0) * ScreenRefraction;
-    offset.x *= dimensions.y / dimensions.x;
-    float2 candidateUV = uv + offset * saturate(length(bottom - input.WorldPos) * 0.5);
-    if (all(candidateUV > 0.0) && all(candidateUV < 1.0))
+    // 水面より上にある物体は屈折先にしない。
+    // ここを除外しないとPlayer本体が水中に透けたような白い二重像になる。
+    if (bottom.y > input.WorldPos.y)
     {
-        int2 candidatePixel = int2(candidateUV * dimensions);
-        float candidateDepth = SceneDepth.Load(int3(candidatePixel, 0));
-        if (candidateDepth > surfaceDepth && candidateDepth < 1.0)
-        {
-            float2 pixelUV = (float2(candidatePixel) + 0.5) / dimensions;
-            float3 candidateBottom = ReconstructWorldPosition(pixelUV, candidateDepth);
-            // 手前の岩や水面より上の物体を屈折先に使わない。
-            if (candidateBottom.y <= input.WorldPos.y)
-            {
-                uv = pixelUV;
-                bottom = candidateBottom;
-            }
-        }
+        return OceanDeepColor;
     }
 
+    // 法線で画面色をずらすと、水面上のPlayerが通常向きのまま二重に映る。
+    // 屈折色は水面直下の画素だけを使い、反射は別のスクリーン空間レイで描画する。
     float thickness = length(bottom - input.WorldPos);
     float verticalDepth = max(input.WorldPos.y - bottom.y, 0.0);
     waterCoverage = smoothstep(0.0, 0.35, thickness);
@@ -181,6 +170,54 @@ float3 ShadeTransmission(PSInput input, float3 normal, out float waterCoverage)
     bottomColor += bottomColor * float3(0.48, 0.83, 1.0) * caustics;
     float3 waterTint = lerp(float3(1.0, 1.0, 1.0), saturate(0.62 + OceanShallowColor * 0.55), waterCoverage);
     return lerp(OceanDeepColor, bottomColor * waterTint, transmittance);
+}
+
+bool TraceScreenReflection(PSInput input, float3 normal, out float3 reflectedColor)
+{
+    reflectedColor = 0.0;
+    uint width, height;
+    SceneDepth.GetDimensions(width, height);
+    float2 dimensions = float2(width, height);
+    float3 rayDirection = normalize(reflect(-normalize(input.ViewDir), normal));
+    float3 rayOrigin = input.WorldPos + normal * 0.05;
+
+    // 水面から反射方向へ進み、シーン深度と交差した画素の色を採用する。
+    // これにより画面色を単にずらすだけの歪みではなく、足元側から反転する鏡像になる。
+    const int stepCount = 64;
+    const float stepLength = 0.4;
+    for (int step = 1; step <= stepCount; ++step)
+    {
+        float distanceAlongRay = step * stepLength;
+        float3 rayPosition = rayOrigin + rayDirection * distanceAlongRay;
+        float4 clipPosition = mul(float4(rayPosition, 1.0), ViewProjection);
+        if (clipPosition.w <= 0.0)
+        {
+            break;
+        }
+
+        float3 ndc = clipPosition.xyz / clipPosition.w;
+        float2 uv = ndc.xy * float2(0.5, -0.5) + 0.5;
+        if (ndc.z < 0.0 || ndc.z > 1.0 || any(uv <= 0.0) || any(uv >= 1.0))
+        {
+            break;
+        }
+
+        int2 pixel = int2(uv * dimensions);
+        float sceneDepth = SceneDepth.Load(int3(pixel, 0));
+        if (sceneDepth >= 1.0 || sceneDepth > ndc.z)
+        {
+            continue;
+        }
+
+        float2 pixelUV = (float2(pixel) + 0.5) / dimensions;
+        float3 scenePosition = ReconstructWorldPosition(pixelUV, sceneDepth);
+        if (distance(scenePosition, rayPosition) <= max(0.25, stepLength * 1.5))
+        {
+            reflectedColor = SceneColor.SampleLevel(LinearWrap, pixelUV, 0).rgb;
+            return true;
+        }
+    }
+    return false;
 }
 
 /// ================================================================
@@ -216,6 +253,14 @@ float4 main(PSInput input) : SV_TARGET
     float3 reflectionColor = (UseEnvironmentMap > 0.5)
         ? EnvironmentMap.Sample(LinearWrap, reflectDir).rgb
         : GetSkyColor(reflectDir);
+    if (UseShallowWater > 0.5 && ScreenRefraction > 0.0)
+    {
+        float3 screenReflection;
+        if (TraceScreenReflection(input, N, screenReflection))
+        {
+            reflectionColor = lerp(reflectionColor, screenReflection, saturate(ScreenRefraction * 10.0));
+        }
+    }
 
     // 水面の高さで浅瀬色と深海色を混ぜ、環境マップを屈折方向から参照する。
     float surfaceHeightTint = saturate(input.WorldPos.y * 0.3 + 0.5);

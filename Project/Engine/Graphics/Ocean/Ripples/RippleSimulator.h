@@ -45,9 +45,7 @@ namespace MiiEngine {
 		/// </summary>
 		/// <param name="commandList">コマンドリスト</param>
 		/// <param name="ripples">波紋情報のリスト</param>
-		void AddRipples(
-			ID3D12GraphicsCommandList* commandList,
-			const std::vector<RippleInjection>& ripples);
+		void AddRipples(ID3D12GraphicsCommandList* commandList,const std::vector<RippleInjection>& ripples);
 
 		/// <summary>
 		/// リソースをシェーダー リソース ビュー (SRV) 状態に遷移します。
@@ -70,6 +68,8 @@ namespace MiiEngine {
 		float GetWaveSpeed() const { return params_.waveSpeed; }
 		// 波紋の減衰率を取得
 		float GetDamping() const { return params_.damping; }
+		// グリッド幅を取得
+		void SetGridWidth(float gridWidth);
 		// 出現位置のUV座標を取得
 		Vector2 GetInjectionUV() const { return injectionArray_.injections[0].uv; }
 

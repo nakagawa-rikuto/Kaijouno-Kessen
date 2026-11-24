@@ -1,4 +1,5 @@
 #include "FFTOceanGenerator.h"
+#include "FFTOceanPreset.h"
 // CameraCommon
 #include "Engine/Camera/Base/CameraCommon.h"
 // Service
@@ -7,7 +8,9 @@
 #include "Service/Render.h"
 // C++
 #include <cassert>
+#include <algorithm>
 #include <cmath>
+#include <cstring>
 // Math
 #include "Math/MatrixMath.h"
 #ifdef USE_IMGUI
@@ -15,7 +18,8 @@
 #endif // USE_IMGUI
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+
+	///-------------------------------------------///
 	/// デストラクタ
 	///-------------------------------------------///
 	FFTOceanGenerator::~FFTOceanGenerator() {
@@ -33,7 +37,7 @@ namespace MiiEngine {
 		ripplenInjections_.clear();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 初期化
 	///-------------------------------------------///
 	void FFTOceanGenerator::Initialize(int gridSize) {
@@ -74,7 +78,7 @@ namespace MiiEngine {
 		SetTileScale(1.0f);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 更新
 	///-------------------------------------------///
 	void FFTOceanGenerator::Update() {
@@ -91,7 +95,7 @@ namespace MiiEngine {
 		base_->Update(compute_->GetOceanParams().gridWidth);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画
 	///-------------------------------------------///
 	void FFTOceanGenerator::Draw(BlendMode mode) {
@@ -128,7 +132,7 @@ namespace MiiEngine {
 		compute_->ResetResourceStatesForNextFrame(commandList);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ImGui表示
 	///-------------------------------------------///
 	void FFTOceanGenerator::ShowImGui() {
@@ -178,7 +182,7 @@ namespace MiiEngine {
 				if (ImGui::Checkbox("浅瀬を使用", &shallowWater)) {
 					r.useShallowWater = shallowWater ? 1.0f : 0.0f;
 				}
-				ImGui::DragFloat("画面屈折の強さ", &r.screenRefraction, 0.001f, 0.0f, 0.1f);
+				ImGui::DragFloat("画面反射の強さ", &r.screenRefraction, 0.001f, 0.0f, 0.1f);
 				ImGui::DragFloat("水の吸収", &r.waterAbsorption, 0.01f, 0.0f, 2.0f);
 				ImGui::DragFloat("細かな波の法線強度", &r.detailNormalStrength, 0.01f, 0.0f, 0.5f);
 				ImGui::DragFloat("コースティクスの強さ", &r.causticsStrength, 0.01f, 0.0f, 2.0f);
@@ -189,7 +193,12 @@ namespace MiiEngine {
 			// --- OceanParams（CS用）---
 			if (ImGui::CollapsingHeader("波のパラメータ")) {
 				OceanParams& p = compute_->GetOceanParams();
-				ImGui::DragFloat("グリッド幅", &p.gridWidth, 0.1f, 0.1f, 50000.0f);
+				float gridWidth = p.gridWidth;
+				if (ImGui::DragFloat("グリッド幅", &gridWidth, 0.1f, 0.1f, 50000.0f)) {
+					OceanParams updatedParams = p;
+					updatedParams.gridWidth = gridWidth;
+					compute_->SetOceanParams(updatedParams);
+				}
 				ImGui::DragFloat("風速", &p.windowSpeed, 0.1f, 0.0f, 100.0f);
 				ImGui::DragFloat2("風向", &p.windDirection.x, 0.01f, -1.0f, 1.0f);
 				ImGui::DragFloat("振幅", &p.amplitude, 0.0001f, 0.0001f, 50.0f);
@@ -223,21 +232,46 @@ namespace MiiEngine {
 
 				// テスト用: ボタンでグリッド中央に波紋を発生
 				ImGui::Separator();
-				static float testRadius = 5.0f;
-				static float testStrength = 1.0f;
-				ImGui::DragFloat("テスト半径", &testRadius, 0.1f, 0.1f, 150.0f);
-				ImGui::DragFloat("テスト強度", &testStrength, 0.1f, 0.1f, 10.0f);
+				ImGui::DragFloat("テスト半径", &rippleTestRadius_, 0.1f, 0.1f, 150.0f);
+				ImGui::DragFloat("テスト強度", &rippleTestStrength_, 0.1f, 0.1f, 10.0f);
 				if (ImGui::Button("中央に波紋を発生")) {
-					AddRipple({ripplePos_.x, 0.0f, ripplePos_.y}, testRadius, testStrength);
+					AddRipple({ripplePos_.x, 0.0f, ripplePos_.y}, rippleTestRadius_, rippleTestStrength_);
 				}
+			}
+
+			// --- プリセット ---
+			ImGui::Separator();
+			ImGui::TextUnformatted("パラメーターのプリセット");
+			const std::vector<std::string> availablePresets = FFTOceanPresetStore::List();
+			if (ImGui::BeginCombo("保存済みプリセット", presetName_)) {
+				for (const std::string& name : availablePresets) {
+					const bool selected = name == presetName_;
+					if (ImGui::Selectable(name.c_str(), selected)) {
+						const size_t copyLength = (std::min)(name.size(), sizeof(presetName_) - 1);
+						std::memcpy(presetName_, name.data(), copyLength);
+						presetName_[copyLength] = '\0';
+					}
+					if (selected) ImGui::SetItemDefaultFocus();
+				}
+				ImGui::EndCombo();
+			}
+			ImGui::InputText("プリセット名（英数字・_-）", presetName_, sizeof(presetName_));
+			if (ImGui::Button("現在の設定をJSONに保存")) {
+				SavePreset(presetName_);
+			}
+			ImGui::SameLine();
+			if (ImGui::Button("JSONから一括適用")) {
+				LoadPreset(presetName_);
+			}
+			if (!presetStatus_.empty()) {
+				ImGui::TextWrapped("%s", presetStatus_.c_str());
 			}
 		}
 		ImGui::End();
 #endif // USE_IMGUI
 	}
 
-
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 波紋の追加
 	///-------------------------------------------///
 	void FFTOceanGenerator::AddRipple(const Vector3& worldPos, float radius, float strength) {
@@ -257,7 +291,7 @@ namespace MiiEngine {
 		ripplenInjections_.push_back({ {uvX, uvY}, rippleRadius, strength });
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// Getter
 	///-------------------------------------------///
 	// OceanParamsの取得
@@ -265,7 +299,7 @@ namespace MiiEngine {
 	// OceanRenderCBの取得
 	OceanRenderCB& FFTOceanGenerator::GetOceanRenderCB() const { return base_->GetOceanRenderCB(); }
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// Setter
 	///-------------------------------------------///
 	// Camera
@@ -288,7 +322,7 @@ namespace MiiEngine {
 		transform_.scale = { size, 1.0f, size }; // サイズに合わせてスケールも更新
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 頂点バッファの生成
 	///-------------------------------------------///
 	void FFTOceanGenerator::CreateVertexBuffer(ID3D12Device* device) {
@@ -321,7 +355,7 @@ namespace MiiEngine {
 		vertexBufferView_.StrideInBytes = sizeof(OceanGridVertex);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// インデックスバッファの生成
 	///-------------------------------------------///
 	void FFTOceanGenerator::CreateIndexBuffer(ID3D12Device* device) {
@@ -360,7 +394,7 @@ namespace MiiEngine {
 		indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ワールド行列の更新
 	///-------------------------------------------///
 	void FFTOceanGenerator::UpdateWorldMatrix() {
@@ -369,7 +403,7 @@ namespace MiiEngine {
 		base_->SetWorldMatrix(worldMatrix);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 波紋をGPUへ 
 	///-------------------------------------------///
 	void FFTOceanGenerator::FlushRipplenInjections(ID3D12GraphicsCommandList* commandList) {
@@ -384,4 +418,107 @@ namespace MiiEngine {
 		// 波紋をGPUに送った後はクリア
 		ripplenInjections_.clear();
 	}
-}
+
+	///-------------------------------------------///
+	/// プリセットの保存・読み込み
+	///-------------------------------------------///
+	FFTOceanPreset FFTOceanGenerator::CapturePreset() const {
+		FFTOceanPreset preset{};
+		preset.translate = transform_.translate;
+		preset.rotate = transform_.rotate;
+		preset.scale = transform_.scale;
+		preset.size = base_->GetSize();
+		preset.tileScale = base_->GetTileScale();
+		preset.oceanParams = compute_->GetOceanParams();
+		preset.render = base_->GetOceanRenderCB();
+		const RippleSimulator* ripple = compute_->GetRippleSimulator();
+		preset.rippleWaveSpeed = ripple->GetWaveSpeed();
+		preset.rippleDamping = ripple->GetDamping();
+		preset.rippleInjectionUV = ripple->GetInjectionUV();
+		preset.rippleTestRadius = rippleTestRadius_;
+		preset.rippleTestStrength = rippleTestStrength_;
+		return preset;
+	}
+
+	///-------------------------------------------///
+	/// プリセットの適用
+	///-------------------------------------------///
+	void FFTOceanGenerator::ApplyPreset(const FFTOceanPreset& preset) {
+		// 実行中に更新される値は現在の値を維持し、プリセット対象だけを置き換える。
+		OceanParams ocean = compute_->GetOceanParams();
+		ocean.gridWidth = preset.oceanParams.gridWidth;
+		ocean.windowSpeed = preset.oceanParams.windowSpeed;
+		ocean.windDirection = preset.oceanParams.windDirection;
+		ocean.amplitude = preset.oceanParams.amplitude;
+		ocean.lambda = preset.oceanParams.lambda;
+		ocean.foamThreshold = preset.oceanParams.foamThreshold;
+		ocean.rippleFoamStrength = preset.oceanParams.rippleFoamStrength;
+		ocean.rippleFoamThreshold = preset.oceanParams.rippleFoamThreshold;
+		OceanRenderCB render = base_->GetOceanRenderCB();
+		const OceanRenderCB& source = preset.render;
+		render.sunDirection = source.sunDirection;
+		render.sunPower = source.sunPower;
+		render.sunColor = source.sunColor;
+		render.fresnelBias = source.fresnelBias;
+		render.deepColor = source.deepColor;
+		render.roughness = source.roughness;
+		render.shallowColor = source.shallowColor;
+		render.sssStrength = source.sssStrength;
+		render.foamColor = source.foamColor;
+		render.foamSoftness = source.foamSoftness;
+		render.skyColorHorizon = source.skyColorHorizon;
+		render.useEnvironmentMap = source.useEnvironmentMap;
+		render.skyColorZenith = source.skyColorZenith;
+		render.OceanOpacity = source.OceanOpacity;
+		render.foamScrollSpeed = source.foamScrollSpeed;
+		render.refractionStrength = source.refractionStrength;
+		render.longWaveAmplitude = source.longWaveAmplitude;
+		render.longWaveCycles = source.longWaveCycles;
+		render.longWaveSpeed = source.longWaveSpeed;
+		render.useShallowWater = source.useShallowWater;
+		render.screenRefraction = source.screenRefraction;
+		render.waterAbsorption = source.waterAbsorption;
+		render.causticsStrength = source.causticsStrength;
+		render.causticsScale = source.causticsScale;
+		render.causticsSpeed = source.causticsSpeed;
+		render.detailNormalStrength = source.detailNormalStrength;
+		SetOceanParams(ocean);
+		SetOceanRenderCB(render);
+		SetTranslate(preset.translate);
+		SetRotate(preset.rotate);
+		SetSize(preset.size);
+		SetScale(preset.scale);
+		SetTileScale(preset.tileScale);
+		RippleSimulator* ripple = compute_->GetRippleSimulator();
+		ripple->SetWaveSpeed(preset.rippleWaveSpeed);
+		ripple->SetDamping(preset.rippleDamping);
+		ripple->SetInjectionUV(preset.rippleInjectionUV);
+		ripplePos_ = preset.rippleInjectionUV;
+		rippleTestRadius_ = preset.rippleTestRadius;
+		rippleTestStrength_ = preset.rippleTestStrength;
+	}
+
+	///-------------------------------------------///
+	/// プリセットの保存
+	///-------------------------------------------///
+	bool FFTOceanGenerator::SavePreset(const std::string& name) {
+		return FFTOceanPresetStore::Save(name, CapturePreset(), presetStatus_);
+	}
+
+	///-------------------------------------------///
+	/// プリセットの読み込み
+	///-------------------------------------------///
+	bool FFTOceanGenerator::LoadPreset(const std::string& name) {
+		FFTOceanPreset preset{};
+		if (!FFTOceanPresetStore::Load(name, preset, presetStatus_)) return false;
+		ApplyPreset(preset);
+		return true;
+	}
+
+	///-------------------------------------------///
+	/// プリセットの存在確認と読み込み
+	///-------------------------------------------///
+	bool FFTOceanGenerator::LoadPresetIfExists(const std::string& name) {
+		if (!FFTOceanPresetStore::Exists(name)) return false;
+		return LoadPreset(name);
+	}}

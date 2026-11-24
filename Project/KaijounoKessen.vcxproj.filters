@@ -556,6 +556,9 @@
     <ClCompile Include="Engine\Graphics\Ocean\FFT\FFTOceanGenerator.cpp">
       <Filter>Engine\Graphics\Ocean\FFT</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Graphics\Ocean\FFT\FFTOceanPreset.cpp">
+      <Filter>Engine\Graphics\Ocean\FFT</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Graphics\Ocean\FFT\FFTOceanBase.cpp">
       <Filter>Engine\Graphics\Ocean\FFT</Filter>
     </ClCompile>
@@ -1172,6 +1175,9 @@
       <Filter>Engine\Graphics\Pipeline\GS</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Graphics\Ocean\FFT\FFTOceanGenerator.h">
+      <Filter>Engine\Graphics\Ocean\FFT</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\Ocean\FFT\FFTOceanPreset.h">
       <Filter>Engine\Graphics\Ocean\FFT</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Graphics\Ocean\FFT\FFTOceanBase.h">

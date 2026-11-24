@@ -88,6 +88,7 @@ namespace MiiEngine {
 		if (camera_) {
 			oceanRenderCB_.inverseViewProjection = Math::Inverse4x4(camera_->GetViewProjectionMatrix());
 			oceanRenderCB_.waterView = camera_->GetViewMatrix();
+			oceanRenderCB_.viewProjection = camera_->GetViewProjectionMatrix();
 		}
 		WriteOceanRenderCB();
 		WriteTransformCB(spectrumGridWidth);

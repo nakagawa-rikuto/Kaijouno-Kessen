@@ -46,6 +46,14 @@ namespace MiiEngine {
     }
 
     ///-------------------------------------------/// 
+    /// グリッド幅の設定
+    ///-------------------------------------------///
+    void RippleSimulator::SetGridWidth(float gridWidth) {
+        gridWidth_ = gridWidth;
+        params_.cellSize = gridWidth_ / static_cast<float>(gridSize_);
+    }
+
+    ///-------------------------------------------/// 
     /// 初期化
     ///-------------------------------------------///
     void RippleSimulator::Initialize(ID3D12Device* device, uint32_t gridSize, float gridWidth) {
