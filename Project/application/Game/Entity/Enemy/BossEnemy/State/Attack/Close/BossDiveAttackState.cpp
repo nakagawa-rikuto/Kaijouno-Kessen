@@ -29,8 +29,8 @@ void BossDiveAttackState::Enter(BossEnemy* enemy) {
 /// 更新時に呼び出す
 ///-------------------------------------------///
 void BossDiveAttackState::Update() {
-	// 毎フレーム速度をリセット
-	state_.velocity = { 0.0f, 0.0f, 0.0f };
+	// 上昇と落下は補間位置を直接反映する。通常移動の速度は加算しない。
+	boss_->SetVelocity({});
 
 	// 非アクティブフェーズ
 	if (phase_ == Phase::Idle || phase_ == Phase::Finished) {
@@ -46,9 +46,6 @@ void BossDiveAttackState::Update() {
 	}
 
 	/// ===結果の反映=== ///
-	// 速度の反映
-	boss_->SetVelocity(state_.velocity);
-
 	// 回転の反映
 	boss_->SetRotate(state_.rotation);
 
@@ -63,17 +60,10 @@ void BossDiveAttackState::Update() {
 	}
 }
 
-void BossDiveAttackState::Draw(MiiEngine::BlendMode mode) {
-	if (isWarningVisible_) {
-		impactArea_.Draw(mode);
-	}
-}
-
 ///-------------------------------------------/// 
 /// 終了時に呼び出す
 ///-------------------------------------------///
 void BossDiveAttackState::Finalize() {
-	boss_->HideGroundWarning();
 	// タイマーリセット
 	boss_->SetDiveAttackCooldown();
 
@@ -91,7 +81,7 @@ void BossDiveAttackState::StartAttack() {
 	if (phase_ != Phase::Idle && phase_ != Phase::Finished) return;
 
 	state_.phaseTimer = 0.0f;
-	state_.position = boss_->GetTransform().translate;
+	const auto& component = boss_->GetComponentParameters().diveAttack;
 
 	startPosition_ = boss_->GetTransform().translate;
 	startRotation_ = boss_->GetTransform().rotate;
@@ -99,11 +89,10 @@ void BossDiveAttackState::StartAttack() {
 	targetPosition_ = boss_->GetPlayer()->GetTransform().translate;
 	targetPosition_.y = boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y;
 	risePosition_ = startPosition_;
-	impactArea_.SetPosition({ targetPosition_.x, boss_->GetGroundYPos() + 0.05f, targetPosition_.z });
-	impactArea_.SetRadius(boss_->GetComponentParameters().diveAttack.impactRadius);
-	isWarningVisible_ = true;
-	hasHitPlayer_ = false;
-	phase_ = Phase::Shake;
+	risePosition_.y += (std::max)(0.0f, component.riseHeight);
+	impactArea_.SetPosition({ targetPosition_.x, boss_->GetGroundYPos(), targetPosition_.z });
+	impactArea_.SetRadius(component.impactRadius);
+	phase_ = Phase::Rise;
 }
 
 ///-------------------------------------------/// 
@@ -112,8 +101,8 @@ void BossDiveAttackState::StartAttack() {
 void BossDiveAttackState::UpdateAttack() {
 	/// ===Phase毎の処理=== ///
 	switch (phase_) {
-	case Phase::Shake:
-		UpdateShake();
+	case Phase::Rise:
+		UpdateRise();
 		break;
 	case Phase::Fall:
 		UpdateFall();
@@ -132,30 +121,24 @@ void BossDiveAttackState::UpdateAttack() {
 }
 
 ///-------------------------------------------/// 
-/// Shake（落下前に震えながら着弾位置を予告する）
+/// Rise（震えながら上昇する）
 ///-------------------------------------------///
-void BossDiveAttackState::UpdateShake() {
-	// 震えの振幅を時間で強め、Playerの初期位置は変えない
+void BossDiveAttackState::UpdateRise() {
 	const auto& component = boss_->GetComponentParameters().diveAttack;
 	const float rawT = component.shakeDuration > 0.0f ? (std::min)(state_.phaseTimer / component.shakeDuration, 1.0f) : 1.0f;
-	const float envelope = Easing::EaseInOutQuad(rawT);
+	// 上昇の開始と終了で震えをゼロにし、頂点で落下につなぐ。
+	const float envelope = 4.0f * rawT * (1.0f - rawT);
 	const float oscillation = std::sin(state_.phaseTimer * 55.0f) * component.shakeAmplitude * envelope;
-	const Vector3 nextPosition = {
-		startPosition_.x + oscillation,
-		startPosition_.y + oscillation * 0.25f,
-		startPosition_.z - oscillation * 0.5f
-	};
-	state_.velocity = nextPosition - state_.position;
-	state_.position = nextPosition;
+	Vector3 nextPosition = Math::Lerp(startPosition_, risePosition_, Easing::EaseOutQuad(rawT));
+	nextPosition.x += oscillation;
+	nextPosition.z -= oscillation * 0.5f;
+	boss_->SetTranslate(nextPosition);
 
 	// 回転・武器は開始時のまま
 	state_.rotation = startRotation_;
 	state_.weaponPosition = component.weaponOffset;
 
 	if (rawT >= 1.0f) {
-		// 震えの最後のオフセットを除去して落下開始位置を固定
-		state_.velocity = startPosition_ - state_.position;
-		state_.position = startPosition_;
 		state_.phaseTimer = 0.0f;
 		phase_ = Phase::Fall;
 	}
@@ -165,15 +148,12 @@ void BossDiveAttackState::UpdateShake() {
 /// Fall（狙った位置へ落下する）
 ///-------------------------------------------///
 void BossDiveAttackState::UpdateFall() {
-	// t
-	const float rawT = (boss_->GetComponentParameters().diveAttack.fallDuration > 0.0f) ? (std::min)(state_.phaseTimer / boss_->GetComponentParameters().diveAttack.fallDuration, 1.0f) : 1.0f;
-	// 落下は重力で加速するイメージのためEaseInを使用
-	const float t = Easing::EaseInQuad(rawT);
+	const auto& component = boss_->GetComponentParameters().diveAttack;
+	const float rawT = component.fallDuration > 0.0f ? (std::min)(state_.phaseTimer / component.fallDuration, 1.0f) : 1.0f;
+	const float t = Easing::EaseInCubic(rawT);
 
 	/// ===位置計算（上空の位置 → 目標位置へ直線的に落下）=== ///
-	const Vector3 nextPosition = Math::Lerp(risePosition_, targetPosition_, t);
-	state_.velocity = nextPosition - state_.position;
-	state_.position = nextPosition;
+	boss_->SetTranslate(Math::Lerp(risePosition_, targetPosition_, t));
 
 	/// ===回転（落下先の方向を向く）=== ///
 	Vector3 toTarget = targetPosition_ - risePosition_;
@@ -184,20 +164,16 @@ void BossDiveAttackState::UpdateFall() {
 		state_.rotation = startRotation_;
 	}
 
-	state_.weaponPosition = boss_->GetComponentParameters().diveAttack.weaponOffset;
+	state_.weaponPosition = component.weaponOffset;
 
 	// フェーズ遷移
 	if (rawT >= 1.0f) {
-		isWarningVisible_ = false;
-		if (!hasHitPlayer_ && impactArea_.Contains(boss_->GetPlayer()->GetTransform().translate)) {
+		if (impactArea_.Contains(boss_->GetPlayer()->GetTransform().translate)) {
 			boss_->GetPlayer()->ReceiveDamage(1, targetPosition_);
-			hasHitPlayer_ = true;
 		}
 		// 波紋を生成
 		boss_->GetGroundOcean()->AddRipple(targetPosition_, 1.0f, 0.1f);
 		boss_->GetGroundOcean()->AddRipple(boss_->GetWeapon().GetWorldTranslate(), 1.5f, 0.5f);
-		// 着地時は目標位置にスナップして誤差を除去
-		state_.position = targetPosition_;
 		// タイマーをリセット
 		state_.phaseTimer = 0.0f;
 		// ストライクへ遷移
@@ -220,9 +196,6 @@ void BossDiveAttackState::UpdateStrike() {
 
 	state_.weaponPosition = boss_->GetComponentParameters().diveAttack.weaponOffset;
 
-	// 着地済みのため移動なし
-	state_.velocity = {};
-
 	// フェーズ遷移
 	if (rawT >= 1.0f) {
 		state_.phaseTimer = 0.0f;
@@ -243,7 +216,6 @@ void BossDiveAttackState::UpdateHoldDown() {
 
 	// 終了時点の姿勢・武器位置を維持
 	state_.weaponPosition = boss_->GetComponentParameters().diveAttack.weaponOffset;
-	state_.velocity = {};
 
 	// フェーズ遷移
 	if (t >= 1.0f) {
@@ -263,8 +235,6 @@ void BossDiveAttackState::UpdateRecovery() {
 	state_.rotation = Math::SLerp(state_.rotation, startRotation_, t);
 
 	state_.weaponPosition = boss_->GetComponentParameters().diveAttack.weaponOffset;
-
-	state_.velocity = {};
 
 	// フェーズ遷移
 	if (t >= 1.0f) {

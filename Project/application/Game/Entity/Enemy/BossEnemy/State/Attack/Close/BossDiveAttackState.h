@@ -7,7 +7,7 @@
 
 ///=====================================================/// 
 /// BossDiveAttackState
-/// 攻撃開始時のPlayer位置を記録し、震えてからそこへ落下する
+/// 攻撃開始時のPlayer位置を記録し、震えながら上昇してからそこへ落下する
 /// 急降下攻撃の状態を表すクラス
 ///=====================================================///
 class BossDiveAttackState : public BossState {
@@ -24,7 +24,6 @@ public:
 	/// 更新処理
 	/// </summary>
 	void Update() override;
-	void Draw(MiiEngine::BlendMode mode) override;
 
 	/// <summary>
 	/// 終了処理
@@ -36,7 +35,7 @@ private:
 	/// ===フェーズ=== ///
 	enum class Phase {
 		Idle,      // 非アクティブ（待機）
-		Shake,     // 落下前に震えて予告する
+		Rise,      // 落下前に震えながら上昇する
 		Fall,      // 狙った位置へ落下する
 		Strike,    // 着地叩きつけ
 		HoldDown,  // 叩きつけ余韻（深い前傾を一瞬維持）
@@ -48,25 +47,21 @@ private:
 	/// ===状態=== ///
 	struct State {
 		float phaseTimer = 0.0f;    // 現フェーズの経過時間
-		Vector3 velocity{};       // 攻撃中の移動速度
-		Vector3 position{};       // 攻撃中のワールド座標位置
 		Quaternion rotation{};    // 攻撃中の回転
 		Vector3 weaponPosition{}; // 攻撃中の武器位置オフセット
 	};
 	State state_{};
 
 	// 位置
-	Vector3 startPosition_{};   // 震えを始めた時の空中位置
+	Vector3 startPosition_{};   // 上昇開始位置
 	Vector3 risePosition_{};    // 落下開始位置
-	Vector3 targetPosition_{};  // 震え開始時に記録したPlayer位置
+	Vector3 targetPosition_{};  // 攻撃開始時に記録した着地点
 
 	// 回転
 	Quaternion startRotation_{}; // 攻撃開始時の基底回転
 
 	// 攻撃終了フラグ
 	bool isFinished_ = false;
-	bool isWarningVisible_ = false;
-	bool hasHitPlayer_ = false;
 	BossDangerArea impactArea_;
 
 private:
@@ -82,9 +77,9 @@ private:
 	void UpdateAttack();
 
 	/// <summary>
-	/// 震えを更新します。
+	/// 上昇と震えを更新します。
 	/// </summary>
-	void UpdateShake();
+	void UpdateRise();
 
 	/// <summary>
 	/// 落下を更新します。

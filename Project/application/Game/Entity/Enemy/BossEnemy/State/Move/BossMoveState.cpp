@@ -37,8 +37,6 @@ void BossMoveState::Update() {
 	if (!boss_->IsFirstPhase()) {
 		boss_->BeginGroundBattle();
 	}
-	// プレイヤーとの距離を計算
-	const float dist = CalcDistToPlayer();
 	if (!boss_->IsFirstPhase()) {
 		const float groundCenterY = boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y;
 		if (boss_->GetTransform().translate.y > groundCenterY + 0.05f) {
@@ -50,7 +48,7 @@ void BossMoveState::Update() {
 	}
 
 	/// ===Stateの変更=== ///
-	if (ChangeStateIfNeeded(dist)) {
+	if (ChangeStateIfNeeded()) {
 		return;
 	}
 
@@ -111,19 +109,24 @@ void BossMoveState::UpdateMove() {
 ///-------------------------------------------/// 
 /// Stateの変更が必要か判定して、必要なら変更する。
 ///-------------------------------------------///
-bool BossMoveState::ChangeStateIfNeeded(float dist) {
+bool BossMoveState::ChangeStateIfNeeded() {
 	if (boss_->IsFirstPhase()) {
-		// 前半は落下攻撃と複数危険エリア攻撃を行う
-		if (boss_->CanDiveAttack(dist)) {
+		// ホバリングの高さを除いた水平距離で攻撃を選ぶ。
+		Vector3 toPlayer = boss_->GetPlayer()->GetTransform().translate - boss_->GetTransform().translate;
+		toPlayer.y = 0.0f;
+		const float distance = Length(toPlayer);
+		if (boss_->CanDiveAttack(distance)) {
 			boss_->ChangeState(std::make_unique<BossDiveAttackState>());
 			return true;
-		} else if (boss_->CanDangerAreaAttack()) {
+		}
+		if (distance > boss_->GetComponentParameters().attackRange.diveAttack && boss_->CanDangerAreaAttack()) {
 			boss_->ChangeState(std::make_unique<BossDangerAreaAttackState>());
 			return true;
 		}
 		return false;
 	}
 
+	const float dist = CalcDistToPlayer();
 #ifdef DEBUG
 	if (boss_->CanParabolicShot(dist)) {
 		// ParabolicShot攻撃へ遷移

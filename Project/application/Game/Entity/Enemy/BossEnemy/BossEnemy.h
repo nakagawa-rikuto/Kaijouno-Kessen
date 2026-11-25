@@ -10,7 +10,6 @@
 #include "Component/BossComponent.h"
 // BulletManager
 #include "Bullet/BossBulletManager.h"
-#include "Range/BossDangerArea.h"
 // C++
 #include <string>
 
@@ -117,7 +116,9 @@ private:
 	/// ===Particle=== ///
 	MiiEngine::ParticleGroup* hitParticle_ = nullptr;
 	MiiEngine::ParticleGroup* deathParticle_ = nullptr;
-	std::unique_ptr<BossDangerArea> groundWarning_;
+
+	/// ===地上戦の放物線弾の予告表示=== ///
+	std::unique_ptr<Object3d> groundWarning_;
 	bool isGroundWarningVisible_ = false;
 
 	/// ===クールダウン=== ///

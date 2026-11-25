@@ -4,7 +4,7 @@
         "downwardSwingAttack": 20.0,
         "jumpSmashMin": 30.0,
         "jumpSmashMax": 50.0,
-        "diveAttack": 25.0,
+        "diveAttack": 55.0,
         "orbitingOrbs": 40.0,
         "parabolicShot": 35.0
     },
@@ -12,8 +12,8 @@
         "rotateAttack": 2.5,
         "downwardSwingAttack": 4.0,
         "jumpSmashAttack": 8.0,
-        "diveAttack": 10.0,
-        "dangerAreaAttack": 12.0,
+        "diveAttack": 12.0,
+        "dangerAreaAttack": 24.0,
         "orbitingOrbs": 16.0,
         "parabolicShot": 5.0
     },
@@ -68,7 +68,8 @@
     "diveAttack": {
         "shakeDuration": 0.8,
         "shakeAmplitude": 0.35,
-        "fallDuration": 0.45,
+        "riseHeight": 8.0,
+        "fallDuration": 0.28,
         "impactRadius": 5.0,
         "strikeForwardPitch": 20.0,
         "strikeDuration": 0.1,

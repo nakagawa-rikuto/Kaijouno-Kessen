@@ -8,7 +8,7 @@
 // State
 #include "State/Move/BossMoveState.h"
 #include "State/HItReaction/BossHitReactionState.h"
-#include "State/Attack/Long/BossDangerAreaAttackState.h"
+#include <algorithm>
 // ImGui
 #ifdef USE_IMGUI
 #include <imgui.h>
@@ -80,8 +80,10 @@ void BossEnemy::Initialize() {
 	// HP 
 	baseInfo_.HP = maxHP_;
 
-	// 地面攻撃の予告表示（球を薄く伸ばして地面の範囲を示す）
-	groundWarning_ = std::make_unique<BossDangerArea>();
+	// 地上戦の放物線弾の予告表示
+	groundWarning_ = std::make_unique<Object3d>();
+	groundWarning_->Init(std::make_unique<MiiEngine::Model>(), "BossGroundWarning", MiiEngine::LightType::None);
+	groundWarning_->SetColor({ 1.0f, 0.12f, 0.04f, 0.38f });
 }
 
 ///-------------------------------------------/// 
@@ -136,8 +138,9 @@ void BossEnemy::ShowGroundWarning(const Vector3& position, float radius) {
 	if (!groundWarning_) return;
 	Vector3 warningPosition = position;
 	warningPosition.y = GetGroundYPos() + 0.05f;
-	groundWarning_->SetPosition(warningPosition);
-	groundWarning_->SetRadius(radius);
+	groundWarning_->SetTranslate(warningPosition);
+	const float warningRadius = (std::max)(radius, 0.0f);
+	groundWarning_->SetScale({ warningRadius, 0.04f, warningRadius });
 	isGroundWarningVisible_ = true;
 }
 

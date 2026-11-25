@@ -3,6 +3,7 @@
 #include "application/Game/Entity/Player/Player.h"
 #include "application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.h"
 #include <algorithm>
+#include <memory>
 #include <random>
 
 void BossDangerAreaAttackState::Enter(BossEnemy* boss) {
@@ -23,10 +24,9 @@ void BossDangerAreaAttackState::Enter(BossEnemy* boss) {
 	areas_.clear();
 	areas_.reserve(areaCount);
 	for (uint32_t i = 0; i < areaCount; ++i) {
-		auto area = std::make_unique<BossDangerArea>();
-		area->SetRadius(component.radius);
-		area->SetPosition({ position(random), boss_->GetGroundYPos() + 0.05f, position(random) });
-		areas_.push_back(std::move(area));
+		auto& area = areas_.emplace_back();
+		area.SetRadius(component.radius);
+		area.SetPosition({ position(random), boss_->GetGroundYPos(), position(random) });
 	}
 	warningTimer_ = component.warningDuration;
 	hasResolved_ = false;
@@ -42,9 +42,9 @@ void BossDangerAreaAttackState::Update() {
 	Vector3 damageSource = boss_->GetTransform().translate;
 	const Vector3 playerPosition = boss_->GetPlayer()->GetTransform().translate;
 	for (const auto& area : areas_) {
-		if (area->Contains(playerPosition)) {
+		if (area.Contains(playerPosition)) {
 			++damageCount;
-			damageSource = area->GetPosition();
+			damageSource = area.GetPosition();
 		}
 	}
 	if (damageCount > 0) {
@@ -52,12 +52,6 @@ void BossDangerAreaAttackState::Update() {
 	}
 	hasResolved_ = true;
 	boss_->ChangeState(std::make_unique<BossMoveState>());
-}
-
-void BossDangerAreaAttackState::Draw(MiiEngine::BlendMode mode) {
-	for (const auto& area : areas_) {
-		area->Draw(mode);
-	}
 }
 
 void BossDangerAreaAttackState::Finalize() {

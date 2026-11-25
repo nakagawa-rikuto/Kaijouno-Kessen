@@ -82,9 +82,10 @@ namespace BossComponent {
 	};
 	// DiveAttack（ダイブ攻撃）
 	struct DiveAttackComponent {
-		float shakeDuration = 0.8f;		   // 落下前に震える時間
+		float shakeDuration = 0.8f;		   // 震えながら上昇する時間
 		float shakeAmplitude = 0.35f;	   // 震えの大きさ
-		float fallDuration = 0.45f;		   // 落下にかける時間
+		float riseHeight = 8.0f;		   // 攻撃開始位置からの上昇量
+		float fallDuration = 0.28f;		   // 落下にかける時間
 		float impactRadius = 5.0f;		   // 着地ダメージ範囲
 		float strikeForwardPitch = 20.0f;  // 着地時の前傾角度
 		float strikeDuration = 0.1f;	   // 着地叩きつけ時間
@@ -128,7 +129,7 @@ namespace BossComponent {
 		float downwardSwingAttack = 20.0f; // 振り下ろし攻撃の射程
 		float jumpSmashMin = 30.0f;		   // ジャンプ叩きつけ攻撃の最小射程
 		float jumpSmashMax = 50.0f;		   // ジャンプ叩きつけ攻撃の最大射程
-		float diveAttack = 25.0f;		   // 上昇急降下攻撃の射程
+		float diveAttack = 55.0f;		   // 上昇急降下攻撃の射程
 		float orbitingOrbs = 40.0f;		   // 周回攻撃の射程
 		float parabolicShot = 35.0f;	   // 放物線攻撃の射程
 	};
@@ -140,8 +141,8 @@ namespace BossComponent {
 		float rotateAttack = 2.5f;		  // 回転攻撃のクールダウン
 		float downwardSwingAttack = 4.0f; // 振り下ろし攻撃のクールダウン
 		float jumpSmashAttack = 8.0f;	  // ジャンプ叩きつけ攻撃のクールダウン
-		float diveAttack = 10.0f;		  // ダイブ攻撃のクールダウン
-		float dangerAreaAttack = 12.0f;
+		float diveAttack = 12.0f;		  // ダイブ攻撃のクールダウン
+		float dangerAreaAttack = 24.0f;
 		float orbitingOrbs = 6.0f;		  // 周回攻撃のクールダウン
 		float parabolicShot = 5.0f;		  // 放物線攻撃のクールダウン
 	};

@@ -142,8 +142,9 @@ void BossComponent::Information(const Parameters& parameters) {
 			ImGui::TreePop();
 		}
 		if (ImGui::TreeNode("ダイブ攻撃 (DiveAttack)")) {
-			ImGui::Text("震え時間: %.2f秒", parameters.diveAttack.shakeDuration);
+			ImGui::Text("上昇時間: %.2f秒", parameters.diveAttack.shakeDuration);
 			ImGui::Text("震えの大きさ: %.2f", parameters.diveAttack.shakeAmplitude);
+			ImGui::Text("上昇量: %.2f", parameters.diveAttack.riseHeight);
 			ImGui::Text("落下時間: %.2f秒", parameters.diveAttack.fallDuration);
 			ImGui::Text("着地範囲半径: %.2f", parameters.diveAttack.impactRadius);
 			ImGui::Text("着地前傾角度: %.2f度", parameters.diveAttack.strikeForwardPitch);
@@ -304,6 +305,7 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 		const json& a = j.at("diveAttack");
 		ReadValue(a, "shakeDuration", parameters.diveAttack.shakeDuration);
 		ReadValue(a, "shakeAmplitude", parameters.diveAttack.shakeAmplitude);
+		ReadValue(a, "riseHeight", parameters.diveAttack.riseHeight);
 		ReadValue(a, "fallDuration", parameters.diveAttack.fallDuration);
 		ReadValue(a, "impactRadius", parameters.diveAttack.impactRadius);
 		ReadValue(a, "strikeForwardPitch", parameters.diveAttack.strikeForwardPitch);
@@ -431,6 +433,7 @@ bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& pa
 	j["diveAttack"] = {
 		{ "shakeDuration", parameters.diveAttack.shakeDuration },
 		{ "shakeAmplitude", parameters.diveAttack.shakeAmplitude },
+		{ "riseHeight", parameters.diveAttack.riseHeight },
 		{ "fallDuration", parameters.diveAttack.fallDuration },
 		{ "impactRadius", parameters.diveAttack.impactRadius },
 		{ "strikeForwardPitch", parameters.diveAttack.strikeForwardPitch },
