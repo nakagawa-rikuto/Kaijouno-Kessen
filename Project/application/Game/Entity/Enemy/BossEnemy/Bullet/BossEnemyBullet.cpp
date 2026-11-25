@@ -21,6 +21,10 @@ BossEnemyBullet::~BossEnemyBullet() {
 /// 初期化
 ///-------------------------------------------///
 void BossEnemyBullet::Initialize() {
+	Initialize(true);
+}
+
+void BossEnemyBullet::Initialize(bool enableContactCollision) {
 	// Object3dの初期化
 	object3d_ = std::make_unique<Object3d>();
 	object3d_->Init(std::make_unique<MiiEngine::Model>(), "sphere", MiiEngine::LightType::None);
@@ -31,7 +35,9 @@ void BossEnemyBullet::Initialize() {
 	SphereCollider::SetRadius(2.0f);
 
 	// コライダーに登録
-	Service::Collision::AddCollider(this);
+	if (enableContactCollision) {
+		Service::Collision::AddCollider(this);
+	}
 
 	object3d_->Update();
 }

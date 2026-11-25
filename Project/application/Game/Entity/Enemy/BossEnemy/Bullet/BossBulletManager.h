@@ -4,6 +4,7 @@
 #include "BossEnemyBullet.h"
 // Calculator
 #include "Calculator/BossOrbitingOrbsCalculator.h"
+#include "application/Game/Entity/Enemy/BossEnemy/Range/BossDangerArea.h"
 // C++
 #include <memory>
 #include <array>
@@ -12,7 +13,10 @@
 /// ===前方宣言=== ///
 namespace BossComponent {
 	struct OrbitingAttackComponent;
+	struct MissileAttackComponent;
 }
+class GroundOcean;
+class Player;
 
 ///=====================================================/// 
 /// BossEnemyの弾の管理クラス
@@ -33,12 +37,27 @@ public:
 	/// <summary>
 	/// 更新処理
 	/// </summary>
-	void Update(const Vector3& bossPosition, float deltaTime);
+	void Update(const Vector3& bossPosition, Player& player, GroundOcean& ground, float deltaTime);
 
 	/// <summary>
 	/// 描画処理
 	/// </summary>
 	void Draw();
+
+public: /// ===Missiles=== ///
+
+	/// <summary>
+	/// ミサイル生成処理
+	/// </summary>
+	/// <param name="bossTransform"></param>
+	/// <param name="target"></param>
+	/// <param name="component"></param>
+	void SpawnMissiles(const MiiEngine::QuaternionTransform& bossTransform, const Vector3& target, const BossComponent::MissileAttackComponent& component);
+
+	/// <summary>
+	/// ミサイルクリア処理
+	/// </summary>
+	void ClearMissiles();
 
 public:/// ===OrbitBullet=== ///
 
@@ -95,6 +114,22 @@ private:
 	/// ===ParabolicBullet=== ///
 	std::vector<std::unique_ptr<BossEnemyBullet>> parabolicBullets_{};
 
+	struct Missile {
+		std::unique_ptr<BossEnemyBullet> bullet;
+		Vector3 start{};
+		Vector3 launchControl{};
+		Vector3 turnControl{};
+		Vector3 target{};
+		Vector3 targetOffset{};
+		float elapsed = 0.0f;
+		float flightDuration = 0.0f;
+		float targetTrackingDuration = 0.0f;
+		BossDangerArea impactArea;
+		float impactTimeRemaining = 0.0f;
+		bool hasDamagedPlayer = false;
+	};
+	std::vector<Missile> missiles_;
+
 private:
 
 	/// <summary>
@@ -106,5 +141,6 @@ private:
 	/// ParabolicShotの更新処理
 	/// </summary>
 	void UpdateParabolicBullets(float deltaTime);
+	void UpdateMissiles(Player& player, GroundOcean& ground, float deltaTime);
 };
 	

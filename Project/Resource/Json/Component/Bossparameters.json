@@ -5,6 +5,7 @@
         "jumpSmashMin": 30.0,
         "jumpSmashMax": 50.0,
         "diveAttack": 55.0,
+        "missileAttack": 110.0,
         "orbitingOrbs": 40.0,
         "parabolicShot": 35.0
     },
@@ -14,6 +15,7 @@
         "jumpSmashAttack": 8.0,
         "diveAttack": 12.0,
         "dangerAreaAttack": 24.0,
+        "missileAttack": 16.0,
         "orbitingOrbs": 16.0,
         "parabolicShot": 5.0
     },
@@ -81,6 +83,13 @@
         "warningDuration": 2.0,
         "radius": 8.0,
         "stageHalfExtent": 200.0
+    },
+    "missileAttack": {
+        "bulletCount": 10,
+        "flightDuration": 3.2,
+        "landingSpreadRadius": 12.0,
+        "impactRadius": 3.0,
+        "impactDuration": 1.2
     },
     "orbitingAttack": {
         "bulletCount": 3,

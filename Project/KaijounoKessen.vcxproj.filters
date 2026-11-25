@@ -604,6 +604,9 @@
     <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long\BossDangerAreaAttackState.cpp">
       <Filter>application\Game\Entity\Enemy\BossEnemy\State\Attack\Long</Filter>
     </ClCompile>
+    <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long\BossMissileAttackState.cpp">
+      <Filter>application\Game\Entity\Enemy\BossEnemy\State\Attack\Long</Filter>
+    </ClCompile>
     <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\Range\BossDangerArea.cpp">
       <Filter>application\Game\Entity\Enemy\BossEnemy\Range</Filter>
     </ClCompile>
@@ -1220,6 +1223,9 @@
       <Filter>application\Game\Entity\Enemy\BossEnemy\State\Attack\Long</Filter>
     </ClInclude>
     <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long\BossDangerAreaAttackState.h">
+      <Filter>application\Game\Entity\Enemy\BossEnemy\State\Attack\Long</Filter>
+    </ClInclude>
+    <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long\BossMissileAttackState.h">
       <Filter>application\Game\Entity\Enemy\BossEnemy\State\Attack\Long</Filter>
     </ClInclude>
     <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\Range\BossDangerArea.h">

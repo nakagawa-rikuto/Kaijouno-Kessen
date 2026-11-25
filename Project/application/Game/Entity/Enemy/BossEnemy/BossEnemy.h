@@ -71,6 +71,7 @@ public: /// ===その他関数=== ///
 	bool CanJumpSmashAttack(float distToPlayer) const {return parameters_.attackRange.jumpSmashMin <= distToPlayer && distToPlayer <= parameters_.attackRange.jumpSmashMax && cooldownTimer_.jumpSmashAttack <= 0.0f; }
 	bool CanDiveAttack(float distToPlayer) const { return distToPlayer <= parameters_.attackRange.diveAttack && cooldownTimer_.diveAttack <= 0.0f; }
 	bool CanDangerAreaAttack() const { return cooldownTimer_.dangerAreaAttack <= 0.0f; }
+	bool CanMissileAttack(float distToPlayer) const { return parameters_.missileAttack.bulletCount > 0 && distToPlayer <= parameters_.attackRange.missileAttack && cooldownTimer_.missileAttack <= 0.0f; }
 	bool CanOrbitingOrbs(float distToPlayer) const {return distToPlayer <= parameters_.attackRange.orbitingOrbs && cooldownTimer_.orbitingOrbs <= 0.0f; }
 	bool CanParabolicShot(float distToPlayer) const {return distToPlayer <= parameters_.attackRange.parabolicShot && cooldownTimer_.parabolicShot <= 0.0f; }
 
@@ -96,6 +97,7 @@ public: /// ===Setter=== ///
 	void SetJumpSmashAttackCooldown() { cooldownTimer_.jumpSmashAttack = parameters_.attackCooldown.jumpSmashAttack; }
 	void SetDiveAttackCooldown() { cooldownTimer_.diveAttack = parameters_.attackCooldown.diveAttack; }
 	void SetDangerAreaAttackCooldown() { cooldownTimer_.dangerAreaAttack = parameters_.attackCooldown.dangerAreaAttack; }
+	void SetMissileAttackCooldown() { cooldownTimer_.missileAttack = parameters_.attackCooldown.missileAttack; }
 	void SetOrbitingOrbsCooldown() { cooldownTimer_.orbitingOrbs = parameters_.attackCooldown.orbitingOrbs; }
 	void SetParabolicShotCooldown() { cooldownTimer_.parabolicShot = parameters_.attackCooldown.parabolicShot; }
 

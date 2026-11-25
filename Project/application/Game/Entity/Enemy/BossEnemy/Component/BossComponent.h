@@ -100,6 +100,14 @@ namespace BossComponent {
 		float stageHalfExtent = 200.0f;    // ステージ中心から端までのXZ距離
 	};
 
+	struct MissileAttackComponent {
+		int bulletCount = 5;
+		float flightDuration = 1.6f;
+		float landingSpreadRadius = 12.0f;
+		float impactRadius = 6.0f;
+		float impactDuration = 1.2f;
+	};
+
 	/// ===遠距離攻撃=== ///
 	// OrbitingAttack（周回攻撃）
 	struct OrbitingAttackComponent {
@@ -130,6 +138,7 @@ namespace BossComponent {
 		float jumpSmashMin = 30.0f;		   // ジャンプ叩きつけ攻撃の最小射程
 		float jumpSmashMax = 50.0f;		   // ジャンプ叩きつけ攻撃の最大射程
 		float diveAttack = 55.0f;		   // 上昇急降下攻撃の射程
+		float missileAttack = 110.0f;	  // ミサイル攻撃の射程
 		float orbitingOrbs = 40.0f;		   // 周回攻撃の射程
 		float parabolicShot = 35.0f;	   // 放物線攻撃の射程
 	};
@@ -143,6 +152,7 @@ namespace BossComponent {
 		float jumpSmashAttack = 8.0f;	  // ジャンプ叩きつけ攻撃のクールダウン
 		float diveAttack = 12.0f;		  // ダイブ攻撃のクールダウン
 		float dangerAreaAttack = 24.0f;
+		float missileAttack = 16.0f;	  // ミサイル攻撃のクールダウン
 		float orbitingOrbs = 6.0f;		  // 周回攻撃のクールダウン
 		float parabolicShot = 5.0f;		  // 放物線攻撃のクールダウン
 	};
@@ -171,6 +181,7 @@ namespace BossComponent {
 		JumpSmashAttackComponent jumpSmashAttack;
 		DiveAttackComponent diveAttack;
 		DangerAreaAttackComponent dangerAreaAttack;
+		MissileAttackComponent missileAttack;
 
 		/// ===遠距離攻撃=== ///
 		OrbitingAttackComponent orbitingAttack;

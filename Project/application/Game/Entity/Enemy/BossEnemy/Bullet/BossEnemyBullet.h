@@ -21,6 +21,7 @@ public:
 	/// 初期化
 	/// </summary>
 	void Initialize()override;
+	void Initialize(bool enableContactCollision);
 
 	/// <summary>
 	/// 更新

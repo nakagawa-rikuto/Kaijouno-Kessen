@@ -60,6 +60,7 @@ void BossComponent::Information(const Parameters& parameters) {
 		ImGui::Text("ジャンプ叩きつけ攻撃(最小): %.2f", parameters.attackRange.jumpSmashMin);
 		ImGui::Text("ジャンプ叩きつけ攻撃(最大): %.2f", parameters.attackRange.jumpSmashMax);
 		ImGui::Text("ダイブ攻撃: %.2f", parameters.attackRange.diveAttack);
+		ImGui::Text("ミサイル攻撃: %.2f", parameters.attackRange.missileAttack);
 		ImGui::Text("周回攻撃: %.2f", parameters.attackRange.orbitingOrbs);
 		ImGui::Text("放物線攻撃: %.2f", parameters.attackRange.parabolicShot);
 		ImGui::TreePop();
@@ -72,6 +73,7 @@ void BossComponent::Information(const Parameters& parameters) {
 		ImGui::Text("ジャンプ叩きつけ攻撃: %.2f秒", parameters.attackCooldown.jumpSmashAttack);
 		ImGui::Text("ダイブ攻撃: %.2f秒", parameters.attackCooldown.diveAttack);
 		ImGui::Text("危険エリア攻撃: %.2f秒", parameters.attackCooldown.dangerAreaAttack);
+		ImGui::Text("ミサイル攻撃: %.2f秒", parameters.attackCooldown.missileAttack);
 		ImGui::Text("周回攻撃: %.2f秒", parameters.attackCooldown.orbitingOrbs);
 		ImGui::Text("放物線攻撃: %.2f秒", parameters.attackCooldown.parabolicShot);
 		ImGui::TreePop();
@@ -160,6 +162,14 @@ void BossComponent::Information(const Parameters& parameters) {
 			ImGui::Text("配置範囲半径: %.2f", parameters.dangerAreaAttack.stageHalfExtent);
 			ImGui::TreePop();
 		}
+		if (ImGui::TreeNode("ミサイル攻撃")) {
+			ImGui::Text("弾の数: %d", parameters.missileAttack.bulletCount);
+			ImGui::Text("飛行時間: %.2f秒", parameters.missileAttack.flightDuration);
+			ImGui::Text("着弾点の配置半径: %.2f", parameters.missileAttack.landingSpreadRadius);
+			ImGui::Text("着弾範囲半径: %.2f", parameters.missileAttack.impactRadius);
+			ImGui::Text("着弾範囲の持続時間: %.2f秒", parameters.missileAttack.impactDuration);
+			ImGui::TreePop();
+		}
 		ImGui::TreePop();
 	}
 
@@ -215,6 +225,7 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 		ReadValue(r, "jumpSmashMin", parameters.attackRange.jumpSmashMin);
 		ReadValue(r, "jumpSmashMax", parameters.attackRange.jumpSmashMax);
 		ReadValue(r, "diveAttack", parameters.attackRange.diveAttack);
+		ReadValue(r, "missileAttack", parameters.attackRange.missileAttack);
 		ReadValue(r, "orbitingOrbs", parameters.attackRange.orbitingOrbs);
 		ReadValue(r, "parabolicShot", parameters.attackRange.parabolicShot);
 	}
@@ -227,6 +238,7 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 		ReadValue(c, "jumpSmashAttack", parameters.attackCooldown.jumpSmashAttack);
 		ReadValue(c, "diveAttack", parameters.attackCooldown.diveAttack);
 		ReadValue(c, "dangerAreaAttack", parameters.attackCooldown.dangerAreaAttack);
+		ReadValue(c, "missileAttack", parameters.attackCooldown.missileAttack);
 		ReadValue(c, "orbitingOrbs", parameters.attackCooldown.orbitingOrbs);
 		ReadValue(c, "parabolicShot", parameters.attackCooldown.parabolicShot);
 	}
@@ -322,6 +334,14 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 		ReadValue(a, "radius", parameters.dangerAreaAttack.radius);
 		ReadValue(a, "stageHalfExtent", parameters.dangerAreaAttack.stageHalfExtent);
 	}
+	if (j.contains("missileAttack")) {
+		const json& a = j.at("missileAttack");
+		ReadValue(a, "bulletCount", parameters.missileAttack.bulletCount);
+		ReadValue(a, "flightDuration", parameters.missileAttack.flightDuration);
+		ReadValue(a, "landingSpreadRadius", parameters.missileAttack.landingSpreadRadius);
+		ReadValue(a, "impactRadius", parameters.missileAttack.impactRadius);
+		ReadValue(a, "impactDuration", parameters.missileAttack.impactDuration);
+	}
 
 	/// ===遠距離攻撃=== ///
 	if (j.contains("orbitingAttack")) {
@@ -360,6 +380,7 @@ bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& pa
 		{ "jumpSmashMin", parameters.attackRange.jumpSmashMin },
 		{ "jumpSmashMax", parameters.attackRange.jumpSmashMax },
 		{ "diveAttack", parameters.attackRange.diveAttack },
+		{ "missileAttack", parameters.attackRange.missileAttack },
 		{ "orbitingOrbs", parameters.attackRange.orbitingOrbs },
 		{ "parabolicShot", parameters.attackRange.parabolicShot },
 	};
@@ -370,6 +391,7 @@ bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& pa
 		{ "jumpSmashAttack", parameters.attackCooldown.jumpSmashAttack },
 		{ "diveAttack", parameters.attackCooldown.diveAttack },
 		{ "dangerAreaAttack", parameters.attackCooldown.dangerAreaAttack },
+		{ "missileAttack", parameters.attackCooldown.missileAttack },
 		{ "orbitingOrbs", parameters.attackCooldown.orbitingOrbs },
 		{ "parabolicShot", parameters.attackCooldown.parabolicShot },
 	};
@@ -446,6 +468,13 @@ bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& pa
 		{ "warningDuration", parameters.dangerAreaAttack.warningDuration },
 		{ "radius", parameters.dangerAreaAttack.radius },
 		{ "stageHalfExtent", parameters.dangerAreaAttack.stageHalfExtent },
+	};
+	j["missileAttack"] = {
+		{ "bulletCount", parameters.missileAttack.bulletCount },
+		{ "flightDuration", parameters.missileAttack.flightDuration },
+		{ "landingSpreadRadius", parameters.missileAttack.landingSpreadRadius },
+		{ "impactRadius", parameters.missileAttack.impactRadius },
+		{ "impactDuration", parameters.missileAttack.impactDuration },
 	};
 
 	j["orbitingAttack"] = {

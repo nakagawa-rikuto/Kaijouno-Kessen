@@ -13,6 +13,7 @@
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossOrbitingOrbsState.h>
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossParabolicShotState.h>
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossDangerAreaAttackState.h>
+#include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossMissileAttackState.h>
 // C++
 #include <algorithm>
 // Math
@@ -121,6 +122,11 @@ bool BossMoveState::ChangeStateIfNeeded() {
 		}
 		if (distance > boss_->GetComponentParameters().attackRange.diveAttack && boss_->CanDangerAreaAttack()) {
 			boss_->ChangeState(std::make_unique<BossDangerAreaAttackState>());
+			return true;
+		}
+		const float groundCenterY = boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y;
+		if (boss_->GetTransform().translate.y > groundCenterY + 0.05f && boss_->CanMissileAttack(distance)) {
+			boss_->ChangeState(std::make_unique<BossMissileAttackState>());
 			return true;
 		}
 		return false;

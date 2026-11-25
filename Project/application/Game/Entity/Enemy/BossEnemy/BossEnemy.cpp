@@ -107,7 +107,7 @@ void BossEnemy::Update() {
 	}
 
 	/// ===BulletManagerの更新=== ///
-	bulletManager_->Update(transform_.translate, baseInfo_.deltaTime);
+	bulletManager_->Update(transform_.translate, *player_, *GetGroundOcean(), baseInfo_.deltaTime);
 
 	/// ==Weaponの更新==== ///
 	weapon_->Update();
@@ -268,6 +268,7 @@ void BossEnemy::advanceTimer() {
 	cooldownTimer_.jumpSmashAttack = (std::max)(0.0f, cooldownTimer_.jumpSmashAttack - GetDeltaTime());
 	cooldownTimer_.diveAttack = (std::max)(0.0f, cooldownTimer_.diveAttack - GetDeltaTime());
 	cooldownTimer_.dangerAreaAttack = (std::max)(0.0f, cooldownTimer_.dangerAreaAttack - GetDeltaTime());
+	cooldownTimer_.missileAttack = (std::max)(0.0f, cooldownTimer_.missileAttack - GetDeltaTime());
 	cooldownTimer_.orbitingOrbs = (std::max)(0.0f, cooldownTimer_.orbitingOrbs - GetDeltaTime());
 	cooldownTimer_.parabolicShot = (std::max)(0.0f, cooldownTimer_.parabolicShot - GetDeltaTime());
 }
@@ -279,6 +280,7 @@ void BossEnemy::DeathUpdate() {
 
 	if (!isTentativeDeath_) {
 		HideGroundWarning();
+		bulletManager_->ClearMissiles();
 		// ヒットパーティクルを止める
 		if (hitParticle_) {
 			hitParticle_->Stop();
