@@ -15,8 +15,34 @@ namespace MiiEngine {
     ParticleGroup::~ParticleGroup() = default;
 
     void ParticleGroup::Initialize(const Vector3& translate, const ParticleDefinition& definition) {
+        InitializeEmitter(translate, definition, std::nullopt);
+    }
+
+    void ParticleGroup::Initialize(const Vector3& translate, const ParticleEffectDefinition& effect,
+        std::optional<uint32_t> seed) {
+        if (effect.legacy) {
+            InitializeEmitter(translate, effect.emitters.front().settings, seed);
+            definition_.name = effect.name;
+            return;
+        }
+        isEffect_ = true;
+        definition_.name = effect.name;
+        emitterPosition_ = translate;
+        for (const auto& emitter : effect.emitters) {
+            if (!emitter.enabled) continue;
+
+            auto child = std::make_unique<ParticleGroup>();
+            child->emitter_ = emitter;
+            child->InitializeEmitter(translate, emitter.settings, seed);
+            emitters_.push_back(std::move(child));
+            if (seed) ++*seed;
+        }
+    }
+
+    void ParticleGroup::InitializeEmitter(const Vector3& translate, const ParticleDefinition& definition,
+        std::optional<uint32_t> seed) {
         definition_ = definition;
-        randomEngine_.seed(std::random_device{}());
+        randomEngine_.seed(seed ? *seed : std::random_device{}());
         constexpr uint32_t kMaxDispatchParticles = D3D12_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION * 64u;
         capacity_ = (std::min)(definition_.maxInstance, kMaxDispatchParticles);
         emitterPosition_ = previousEmitterPosition_ = translate;
@@ -29,6 +55,10 @@ namespace MiiEngine {
     }
 
     void ParticleGroup::Update() {
+        if (isEffect_) {
+            for (const auto& emitter : emitters_) emitter->Update();
+            return;
+        }
         if (isStopped_) {
             lifetimes_.clear();
             pendingStepCount_ = 0;
@@ -72,6 +102,15 @@ namespace MiiEngine {
             } else {
                 step.constants = MakeStepConstants(deltaTime);
                 step.constants.count = static_cast<uint32_t>(step.sources.size());
+                if (emitter_) {
+                    auto& program = step.program;
+                    program.count = static_cast<uint32_t>(emitter_->modules.size());
+                    program.colorCount = static_cast<uint32_t>(emitter_->colorKeys.size());
+                    program.scaleCount = static_cast<uint32_t>(emitter_->scaleKeys.size());
+                    std::ranges::copy(emitter_->modules, program.modules.begin());
+                    std::ranges::copy(emitter_->colorKeys, program.colorKeys.begin());
+                    std::ranges::copy(emitter_->scaleKeys, program.scaleKeys.begin());
+                }
                 ++pendingStepCount_;
             }
         }
@@ -80,6 +119,10 @@ namespace MiiEngine {
     }
 
     void ParticleGroup::Draw(BlendMode mode) {
+        if (isEffect_) {
+            for (const auto& emitter : emitters_) emitter->Draw(mode);
+            return;
+        }
         if (isStopped_ || lifetimes_.empty()) {
             return;
         }
@@ -93,7 +136,7 @@ namespace MiiEngine {
         Vector3 cameraRotation{};
         if (const auto* camera = Service::Camera::GetActiveCamera()) {
             viewProjection = camera->GetViewProjectionMatrix();
-            if (definition_.shape == shapeType::kNone) {
+            if (emitter_ ? emitter_->billboard : definition_.shape == shapeType::kNone) {
                 cameraRotation = Math::QuaternionToEuler(camera->GetRotate());
             }
         } else {
@@ -105,12 +148,18 @@ namespace MiiEngine {
                 static_cast<float>(Service::GraphicsResourceGetter::GetWindowHeight()), 0.1f, 100.0f);
             viewProjection = Multiply(view, projection);
         }
-        renderer_->Draw(GetActiveParticleCount(), mode, viewProjection, cameraRotation);
+        renderer_->Draw(GetActiveParticleCount(), emitter_ ? emitter_->blend : mode, viewProjection, cameraRotation);
     }
 
-    void ParticleGroup::Stop() { isStopped_ = true; }
+    void ParticleGroup::Stop() {
+        isStopped_ = true;
+        for (const auto& emitter : emitters_) emitter->Stop();
+    }
 
     bool ParticleGroup::IsFinish() const {
+        if (isEffect_) {
+            return std::ranges::all_of(emitters_, [](const auto& emitter) { return emitter->IsFinish(); });
+        }
         return lifetimes_.empty() && (isStopped_ || (definition_.emission.isBurst && hasEmitted_));
     }
 
@@ -118,6 +167,7 @@ namespace MiiEngine {
 
     // テクスチャ設定
     void ParticleGroup::SetTexture(const std::string& fileName) {
+        for (const auto& emitter : emitters_) emitter->SetTexture(fileName);
         if (renderer_) {
             renderer_->SetTexture(fileName);
         }
@@ -133,117 +183,31 @@ namespace MiiEngine {
     }
     // パラメーター変更
     void ParticleGroup::SetParameter(ParticleParameter param, float value) {
-        // 実行時にパラメータを変更
-        switch (param) {
-            // 物理パラメータ
-        case ParticleParameter::Gravity:
-            definition_.physics.gravity = value;
-            break;
-        case ParticleParameter::ExplosionRadiusX:
-            definition_.physics.explosionRange.x = value;
-            break;
-        case ParticleParameter::ExplosionRadiusY:
-            definition_.physics.explosionRange.y = value;
-            break;
-        case ParticleParameter::ExplosionRadiusZ:
-            definition_.physics.explosionRange.z = value;
-            break;
-        case ParticleParameter::UpwardForce:
-            definition_.physics.upwardForce = value;
-            break;
-        case ParticleParameter::AccelerationX:
-            definition_.physics.acceleration.x = value;
-            break;
-        case ParticleParameter::AccelerationY:
-            definition_.physics.acceleration.y = value;
-            break;
-        case ParticleParameter::AccelerationZ:
-            definition_.physics.acceleration.z = value;
-            break;
-
-            // 発生パラメータ
-        case ParticleParameter::EmissionRate:
-            definition_.emission.emissionRate = value;
-            break;
-        case ParticleParameter::Frequency:
-            definition_.emission.frequency = value;
-            break;
-        case ParticleParameter::LifetimeMin:
-            definition_.emission.lifetimeMin = value;
-            break;
-        case ParticleParameter::LifetimeMax:
-            definition_.emission.lifetimeMax = value;
-            break;
-        case ParticleParameter::BurstCount:
-            definition_.emission.burstCount = static_cast<uint32_t>(value);
-            break;
-
-            // 見た目パラメータ
-        case ParticleParameter::StartColorR:
-            definition_.appearance.startColor.x = value;
-            break;
-        case ParticleParameter::StartColorG:
-            definition_.appearance.startColor.y = value;
-            break;
-        case ParticleParameter::StartColorB:
-            definition_.appearance.startColor.z = value;
-            break;
-        case ParticleParameter::StartColorA:
-            definition_.appearance.startColor.w = value;
-            break;
-        case ParticleParameter::EndColorR:
-            definition_.appearance.endColor.x = value;
-            break;
-        case ParticleParameter::EndColorG:
-            definition_.appearance.endColor.y = value;
-            break;
-        case ParticleParameter::EndColorB:
-            definition_.appearance.endColor.z = value;
-            break;
-        case ParticleParameter::EndColorA:
-            definition_.appearance.endColor.w = value;
-            break;
-
-            // 回転パラメータ
-        case ParticleParameter::RotationSpeedX:
-            definition_.rotation.rotationSpeedMin.x = value;
-            break;
-        case ParticleParameter::RotationSpeedY:
-            definition_.rotation.rotationSpeedMin.y = value;
-            break;
-        case ParticleParameter::RotationSpeedZ:
-            definition_.rotation.rotationSpeedMin.z = value;
-            break;
-
-            // 速度パラメータ
-        case ParticleParameter::VelocityMinX:
-            definition_.physics.velocityMin.x = value;
-            break;
-        case ParticleParameter::VelocityMinY:
-            definition_.physics.velocityMin.y = value;
-            break;
-        case ParticleParameter::VelocityMinZ:
-            definition_.physics.velocityMin.z = value;
-            break;
-        case ParticleParameter::VelocityMaxX:
-            definition_.physics.velocityMax.x = value;
-            break;
-        case ParticleParameter::VelocityMaxY:
-            definition_.physics.velocityMax.y = value;
-            break;
-        case ParticleParameter::VelocityMaxZ:
-            definition_.physics.velocityMax.z = value;
-            break;
-        }
+        definition_.SetParameter(param, value);
+        if (emitter_) emitter_->SetParameter(param, value);
+        for (const auto& emitter : emitters_) emitter->SetParameter(param, value);
     }
-    void ParticleGroup::SetEmitterPosition(const Vector3& position) { emitterPosition_ = position; }
-    void ParticleGroup::MoveEmitterPosition(const Vector3& offset) { emitterPosition_ += offset; }
-    void ParticleGroup::SetEmitterRotate(const Vector3& rotate) { emitterRotation_ = rotate; }
+
+    void ParticleGroup::SetEmitterPosition(const Vector3& position) {
+        emitterPosition_ = position;
+        for (const auto& emitter : emitters_) emitter->SetEmitterPosition(position);
+    }
+
+    void ParticleGroup::MoveEmitterPosition(const Vector3& offset) {
+        SetEmitterPosition(emitterPosition_ + offset);
+    }
+
+    void ParticleGroup::SetEmitterRotate(const Vector3& rotate) {
+        emitterRotation_ = rotate;
+        for (const auto& emitter : emitters_) emitter->SetEmitterRotate(rotate);
+    }
 
     const ParticleDefinition& ParticleGroup::GetDefinition() const { return definition_; }
 
     uint32_t ParticleGroup::GetActiveParticleCount() const {
-        return static_cast<uint32_t>(lifetimes_.size());
+        uint32_t count = static_cast<uint32_t>(lifetimes_.size());
+        for (const auto& emitter : emitters_) count += emitter->GetActiveParticleCount();
+        return count;
     }
 
     const Vector3& ParticleGroup::GetEmitterPosition() const { return emitterPosition_; }
@@ -285,6 +249,19 @@ namespace MiiEngine {
         }
 
         frequencyTimer_ += deltaTime;
+        if (emitter_) {
+            const float interval = (std::max)(emission.frequency, 0.001f);
+            if (frequencyTimer_ < interval) return 0;
+
+            const float remainder = std::fmod(frequencyTimer_, interval);
+            const float budget = std::clamp(emission.emissionRate, 0.0f, 10000.0f) *
+                (frequencyTimer_ - remainder) + fractionalEmission_;
+            frequencyTimer_ = remainder;
+
+            const float whole = std::floor(budget);
+            fractionalEmission_ = budget - whole;
+            return static_cast<uint32_t>((std::min)(whole, static_cast<float>(available)));
+        }
         if (frequencyTimer_ >= emission.frequency) {
             frequencyTimer_ = 0.0f;
             const float count = emission.emissionRate * emission.frequency;
@@ -302,31 +279,32 @@ namespace MiiEngine {
         using Flag = ParticleStepConstants::Flag;
         ParticleStepConstants step{};
         step.deltaTime = deltaTime;
+        if (emitter_) step.flags |= Flag::OrderedUpdate;
         if (appearance.useColorGradient) step.flags |= Flag::ColorGradient;
         if (appearance.useScaleAnimation) step.flags |= Flag::ScaleAnimation;
         if (rotation.enableRotation) step.flags |= Flag::Rotation;
-        if (rotation.enableRotation && rotation.randomRotation) {
+        if ((emitter_ || rotation.enableRotation) && rotation.randomRotation) {
             step.flags |= Flag::RandomRotation;
             step.seed = static_cast<uint32_t>(randomEngine_());
         }
 
         step.acceleration = definition_.physics.acceleration;
         step.gravity = definition_.physics.gravity;
-        step.damping = motion.enableVelocityDamping ? motion.velocityDamping : 1.0f;
-        if (motion.followEmitter) {
+        step.damping = (emitter_ || motion.enableVelocityDamping) ? motion.velocityDamping : 1.0f;
+        if (emitter_ || motion.followEmitter) {
             step.followOffset = (emitterPosition_ - previousEmitterPosition_) * motion.followStrength;
         }
-        if (motion.enableBillboardRotation) step.billboardSpeed = motion.billboardRotationSpeed;
+        if (emitter_ || motion.enableBillboardRotation) step.billboardSpeed = motion.billboardRotationSpeed;
 
-        if (motion.enableSwirling || motion.useRotationInfluence) {
+        if (emitter_ || motion.enableSwirling || motion.useRotationInfluence) {
             step.emitterRotation = Math::EulerToQuaternion(emitterRotation_);
         }
-        if (motion.enableSwirling) {
+        if (emitter_ || motion.enableSwirling) {
             step.flags |= Flag::Swirl;
             step.swirlingSpeed = motion.swirlingSpeed;
             step.expansionRate = motion.expansionRate;
         }
-        if (motion.useRotationInfluence) {
+        if (emitter_ || motion.useRotationInfluence) {
             step.flags |= Flag::RotationInfluence;
             step.rotationInfluence = motion.rotationInfluence;
             step.rotationDelta = Multiply(step.emitterRotation,

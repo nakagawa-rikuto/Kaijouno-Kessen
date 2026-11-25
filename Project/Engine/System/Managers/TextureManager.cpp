@@ -32,8 +32,8 @@ namespace MiiEngine {
 	}
 	// GPUハンドルの取得
 	D3D12_GPU_DESCRIPTOR_HANDLE TextureManager::GetSRVHandleGPU(const std::string& Key) {
-		TextureData& textureData = textureDates_[Key];
-		return textureData.srvHandleGPU;
+		const auto texture = textureDates_.find(Key);
+		return texture == textureDates_.end() ? D3D12_GPU_DESCRIPTOR_HANDLE{} : texture->second.srvHandleGPU;
 	}
 
 	///-------------------------------------------/// 

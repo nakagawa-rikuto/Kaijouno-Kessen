@@ -39,11 +39,12 @@ namespace MiiEngine {
 		data->enableLighting = false;
 		data->uvTransform = Math::MakeIdentity4x4();
 
-		particleBytes_ = sizeof(ParticleData) * static_cast<UINT64>(capacity);
+		const UINT64 particleBytes = sizeof(ParticleData) * static_cast<UINT64>(capacity);
 		const UINT64 sourceBytes = sizeof(uint32_t) * static_cast<UINT64>(capacity);
 		spawnOffset_ = (sourceBytes + 15u) & ~UINT64{15};
+		programOffset_ = (spawnOffset_ + particleBytes + 15u) & ~UINT64{15};
 		for (auto& buffer : particleBuffers_) {
-			buffer = CreateBuffer(device, particleBytes_, D3D12_HEAP_TYPE_DEFAULT,
+			buffer = CreateBuffer(device, particleBytes, D3D12_HEAP_TYPE_DEFAULT,
 				D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_COMMON);
 		}
 	}
@@ -56,7 +57,7 @@ namespace MiiEngine {
 			nextUpload_ = 0;
 		}
 		if (nextUpload_ == uploads_.size()) {
-			uploads_.push_back(CreateBuffer(dx->GetDevice(), spawnOffset_ + particleBytes_, D3D12_HEAP_TYPE_UPLOAD,
+			uploads_.push_back(CreateBuffer(dx->GetDevice(), programOffset_ + sizeof(ParticleUpdateProgram), D3D12_HEAP_TYPE_UPLOAD,
 				D3D12_RESOURCE_FLAG_NONE, D3D12_RESOURCE_STATE_GENERIC_READ));
 		}
 		auto* upload = uploads_[nextUpload_++].Get();
@@ -66,12 +67,15 @@ namespace MiiEngine {
 			throw std::runtime_error("Failed to map GPU particle inputs");
 		}
 		const size_t sourceBytes = step.sources.size() * sizeof(uint32_t);
-		const D3D12_RANGE written{ 0, step.spawns.empty() ? sourceBytes :
-			static_cast<size_t>(spawnOffset_) + step.spawns.size() * sizeof(ParticleData) };
+		const bool ordered = (step.constants.flags & ParticleStepConstants::OrderedUpdate) != 0;
+		const size_t particleEnd = step.spawns.empty() ? sourceBytes :
+			static_cast<size_t>(spawnOffset_) + step.spawns.size() * sizeof(ParticleData);
 		std::memcpy(mapped, step.sources.data(), sourceBytes);
 		if (!step.spawns.empty()) {
 			std::memcpy(mapped + spawnOffset_, step.spawns.data(), step.spawns.size() * sizeof(ParticleData));
 		}
+		if (ordered) std::memcpy(mapped + programOffset_, &step.program, sizeof(step.program));
+		const D3D12_RANGE written{ 0, ordered ? static_cast<size_t>(programOffset_) + sizeof(step.program) : particleEnd };
 		upload->Unmap(0, &written);
 
 		const size_t writeBuffer = 1 - readBuffer_;
@@ -88,6 +92,7 @@ namespace MiiEngine {
 		commandList->SetComputeRootShaderResourceView(2, upload->GetGPUVirtualAddress());
 		commandList->SetComputeRootShaderResourceView(3, upload->GetGPUVirtualAddress() + spawnOffset_);
 		commandList->SetComputeRootUnorderedAccessView(4, output->GetGPUVirtualAddress());
+		commandList->SetComputeRootShaderResourceView(5, upload->GetGPUVirtualAddress() + programOffset_);
 		commandList->Dispatch((step.constants.count + 63u) / 64u, 1, 1);
 		std::swap(transition.Transition.StateBefore, transition.Transition.StateAfter);
 		commandList->ResourceBarrier(1, &transition);

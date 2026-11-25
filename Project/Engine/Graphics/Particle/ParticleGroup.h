@@ -8,6 +8,7 @@
 #include <vector>
 #include <random>
 #include <memory>
+#include <optional>
 
 namespace MiiEngine {
 	///=====================================================/// 
@@ -25,6 +26,7 @@ namespace MiiEngine {
 		/// <param name="translate">発生位置</param>
 		/// <param name="definition">パーティクル定義</param>
 		void Initialize(const Vector3& translate, const ParticleDefinition& definition);
+		void Initialize(const Vector3& translate, const ParticleEffectDefinition& effect, std::optional<uint32_t> seed = std::nullopt);
 
 		/// <summary>
 		/// 更新処理
@@ -116,6 +118,9 @@ namespace MiiEngine {
 		};
 
 		std::unique_ptr<ParticleSetUp> renderer_;
+		std::vector<std::unique_ptr<ParticleGroup>> emitters_;
+		std::optional<ParticleEmitterDefinition> emitter_;
+		bool isEffect_ = false;
 		std::vector<Lifetime> lifetimes_;
 		std::vector<ParticleStep> pendingSteps_;
 		size_t pendingStepCount_ = 0;
@@ -127,10 +132,12 @@ namespace MiiEngine {
 		Vector3 previousEmitterRotation_{};
 		uint32_t capacity_ = 0;
 		float frequencyTimer_ = 0.0f;
+		float fractionalEmission_ = 0.0f;
 		float trajectoryTimer_ = 0.0f;
 		bool hasEmitted_ = false;
 		bool isStopped_ = false;
 
+		void InitializeEmitter(const Vector3& translate, const ParticleDefinition& definition, std::optional<uint32_t> seed);
 		ParticleData MakeParticle();
 		uint32_t GetEmissionCount(float deltaTime);
 		ParticleStepConstants MakeStepConstants(float deltaTime);

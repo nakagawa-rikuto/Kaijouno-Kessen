@@ -3,8 +3,11 @@
 // Engine
 #include "Engine/DataInfo/CData.h"
 #include "Engine/DataInfo/ParticleData.h"
+#include "Engine/DataInfo/BlendModeData.h"
+#include "ParticleParameter.h"
 // c++
 #include <string>
+#include <vector>
 // JSON
 #include <json.hpp>
 
@@ -34,6 +37,7 @@ namespace MiiEngine {
         /// </summary>
         /// <returns>変換されたJSONオブジェクト</returns>
         nlohmann::json ToJson() const;
+        void SetParameter(ParticleParameter param, float value);
 
         /// <summary>
         /// JSONからParticleDefinitionを生成
@@ -60,6 +64,37 @@ namespace MiiEngine {
         static ParticleColorGradient JsonToColorGradient(const nlohmann::json& json);
         static nlohmann::json ScaleAnimationToJson(const ParticleScaleAnimation animation);
         static ParticleScaleAnimation JsonToScaleAnimation(const nlohmann::json& json);
+    };
+
+    struct ParticleEmitterDefinition {
+        std::string name = "Emitter";
+        bool enabled = true;
+        bool billboard = true;
+        BlendMode blend = BlendMode::kBlendModeAdd;
+        ParticleDefinition settings;
+        std::vector<ParticleUpdateModule> modules{
+            ParticleUpdateModule::Integrate, ParticleUpdateModule::ColorCurve
+        };
+        std::vector<ParticleCurveKey> colorKeys{
+            { 0.0f, { 1.0f, 1.0f, 1.0f, 1.0f } }, { 1.0f, { 1.0f, 1.0f, 1.0f, 0.0f } }
+        };
+        std::vector<ParticleCurveKey> scaleKeys{
+            { 0.0f, { 1.0f, 1.0f, 1.0f, 0.0f } }, { 1.0f, { 0.5f, 0.5f, 0.5f, 0.0f } }
+        };
+
+        void SetParameter(ParticleParameter param, float value);
+    };
+
+    struct ParticleEffectDefinition {
+        static constexpr int kVersion = 2;
+        static constexpr size_t kMaxEmitters = 32;
+        std::string name = "NewParticle";
+        std::vector<ParticleEmitterDefinition> emitters{ ParticleEmitterDefinition{} };
+        bool legacy = false;
+
+        nlohmann::json ToJson() const;
+        static ParticleEffectDefinition FromJson(const nlohmann::json& json);
+        static ParticleEffectDefinition FromLegacy(const ParticleDefinition& settings);
     };
 }
 
@@ -139,4 +174,5 @@ namespace nlohmann {
             else type = MiiEngine::ParticleScaleAnimation::AnimationType::None;
         }
     };
+
 }

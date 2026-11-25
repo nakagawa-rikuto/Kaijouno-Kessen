@@ -1,5 +1,6 @@
 #pragma once
 #include "Engine/DataInfo/CData.h"
+#include <array>
 
 namespace MiiEngine {
     ///=====================================================/// 
@@ -33,6 +34,29 @@ namespace MiiEngine {
         Vector3 rotation;
     };
     static_assert(sizeof(ParticleData) == 72);
+
+    // Particle.CS.hlsl のモジュール番号および t3 のレイアウト。
+    enum class ParticleUpdateModule : uint32_t {
+        Gravity, Acceleration, Integrate, Rotation, ColorCurve, ScaleCurve,
+        Follow, Damping, Swirl, RotationInfluence, BillboardSpin, Count
+    };
+
+    struct ParticleCurveKey {
+        float time;
+        Vector4 value;
+    };
+
+    struct ParticleUpdateProgram {
+        static constexpr size_t kMaxModules = static_cast<size_t>(ParticleUpdateModule::Count);
+        static constexpr size_t kMaxKeys = 8;
+        uint32_t count;
+        uint32_t colorCount;
+        uint32_t scaleCount;
+        std::array<ParticleUpdateModule, kMaxModules> modules;
+        std::array<ParticleCurveKey, kMaxKeys> colorKeys;
+        std::array<ParticleCurveKey, kMaxKeys> scaleKeys;
+    };
+    static_assert(sizeof(ParticleUpdateProgram) == 376);
 
     ///=====================================================/// 
     /// パーティクル物理設定

@@ -15,7 +15,7 @@ namespace MiiEngine {
 		/// 状態を保存する
 		/// </summary>
 		/// <param name="state">状態</param>
-		void PushState(const ParticleDefinition& state);
+		void PushState(const ParticleEffectDefinition& state);
 
 		/// <summary>
 		/// Undoが可能か
@@ -30,12 +30,12 @@ namespace MiiEngine {
 		/// <summary>
 		/// Undoした後の状態を返す
 		/// </summary>
-		ParticleDefinition Undo();
+		ParticleEffectDefinition Undo();
 
 		/// <summary>
 		/// Redoした後の状態を返す
 		/// </summary>
-		ParticleDefinition Redo();
+		ParticleEffectDefinition Redo();
 
 		/// <summary>
 		/// 履歴をリセット
@@ -44,7 +44,7 @@ namespace MiiEngine {
 
 	private:
 		// 履歴のリスト
-		std::vector<ParticleDefinition> history_; 
+		std::vector<ParticleEffectDefinition> history_;
 		// 現在の履歴のインデックス
 		int currentIndex_ = -1;	
 	};

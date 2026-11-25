@@ -16,6 +16,7 @@ namespace MiiEngine {
 			RandomRotation = 1u << 3,
 			Swirl = 1u << 4,
 			RotationInfluence = 1u << 5,
+			OrderedUpdate = 1u << 6,
 		};
 
 		uint32_t count;
@@ -51,6 +52,7 @@ namespace MiiEngine {
 		// 生存粒子は前回のインデックス、新規粒子は kSpawn を立てた新規データのインデックス。
 		std::vector<uint32_t> sources;
 		std::vector<ParticleData> spawns;
+		ParticleUpdateProgram program{};
 	};
 
 	class ParticleCommon {
@@ -69,6 +71,6 @@ namespace MiiEngine {
 		uint64_t uploadFrame_ = 0;
 		size_t nextUpload_ = 0;
 		UINT64 spawnOffset_ = 0;
-		UINT64 particleBytes_ = 0;
+		UINT64 programOffset_ = 0;
 	};
 }

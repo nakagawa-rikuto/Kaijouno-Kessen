@@ -13,13 +13,7 @@ namespace MiiEngine {
 	///-------------------------------------------/// 
 	/// デストラクタ
 	///-------------------------------------------///
-	ParticleEditorScene::~ParticleEditorScene() {
-#ifdef USE_IMGUI
-		particleEditor_.reset();
-		// ISceneのデストラクタ
-		IScene::~IScene();
-#endif // USE_IMGUI
-	}
+	ParticleEditorScene::~ParticleEditorScene() = default;
 
 	///-------------------------------------------/// 
 	/// 初期化

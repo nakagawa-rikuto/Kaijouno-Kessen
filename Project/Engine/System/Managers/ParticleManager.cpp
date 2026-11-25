@@ -1,6 +1,7 @@
 #include "ParticleManager.h"
 // c++
 #include <fstream>
+#include <filesystem>
 #include <cassert>
 
 namespace MiiEngine {
@@ -18,7 +19,7 @@ namespace MiiEngine {
 	void ParticleManager::LoadParticleDefinition(const std::string& jsonPath) {
 		try {
 			// ファイルを開く
-			std::ifstream file(jsonPath);
+			std::ifstream file(std::filesystem::path(std::u8string(jsonPath.begin(), jsonPath.end())));
 			// ファイルが開けなかった場合のエラーチェック
 			if (!file.is_open()) {
 				assert(false && "Failed to open particle definition file");
@@ -31,13 +32,15 @@ namespace MiiEngine {
 			file.close();
 
 			// JSONからParticleDefinitionを生成
-			ParticleDefinition def = ParticleDefinition::FromJson(j);
-			// すでに定義が存在していたらreturn
-			if (definitions_.find(def.name) != definitions_.end()) {
-				return;
+			auto def = ParticleEffectDefinition::FromJson(j);
+			const auto existing = definitions_.find(def.name);
+			if (existing == definitions_.end()) {
+				const auto name = def.name;
+				definitions_.emplace(name, std::move(def));
+			} else if (!existing->second.legacy && !def.legacy) {
+				// Editor での保存後に再ロードした定義を次の発生に使う。
+				existing->second = std::move(def);
 			}
-			// 定義を追加
-			definitions_[def.name] = def;
 
 		} catch (const std::exception& e) {
 			// エラーハンドリング（ログ出力など）
@@ -50,7 +53,9 @@ namespace MiiEngine {
 	/// パーティクル定義の追加（直接指定）
 	///-------------------------------------------///
 	void ParticleManager::AddParticleDefinition(const std::string& name, const ParticleDefinition& definition) {
-		definitions_[name] = definition;
+		auto effect = ParticleEffectDefinition::FromLegacy(definition);
+		effect.name = name;
+		definitions_[name] = std::move(effect);
 	}
 
 	///-------------------------------------------/// 
@@ -145,7 +150,7 @@ namespace MiiEngine {
 		// 定義を更新
 		auto defIt = definitions_.find(name);
 		if (defIt != definitions_.end()) {
-			defIt->second.appearance.texturePath = textureName;
+			for (auto& emitter : defIt->second.emitters) emitter.settings.appearance.texturePath = textureName;
 		}
 
 		// アクティブなパーティクルにも適用
@@ -163,108 +168,7 @@ namespace MiiEngine {
 		// 定義を更新
 		auto defIt = definitions_.find(name);
 		if (defIt != definitions_.end()) {
-			// 定義内のパラメータを更新（次回発生時に反映）
-			switch (param) {
-				// 物理パラメータ
-			case ParticleParameter::Gravity:
-				defIt->second.physics.gravity = value;
-				break;
-			case ParticleParameter::ExplosionRadiusX:
-				defIt->second.physics.explosionRange.x = value;
-				break;
-			case ParticleParameter::ExplosionRadiusY:
-				defIt->second.physics.explosionRange.y = value;
-				break;
-			case ParticleParameter::ExplosionRadiusZ:
-				defIt->second.physics.explosionRange.z = value;
-				break;
-			case ParticleParameter::UpwardForce:
-				defIt->second.physics.upwardForce = value;
-				break;
-			case ParticleParameter::AccelerationX:
-				defIt->second.physics.acceleration.x = value;
-				break;
-			case ParticleParameter::AccelerationY:
-				defIt->second.physics.acceleration.y = value;
-				break;
-			case ParticleParameter::AccelerationZ:
-				defIt->second.physics.acceleration.z = value;
-				break;
-
-				// 発生パラメータ
-			case ParticleParameter::EmissionRate:
-				defIt->second.emission.emissionRate = value;
-				break;
-			case ParticleParameter::Frequency:
-				defIt->second.emission.frequency = value;
-				break;
-			case ParticleParameter::LifetimeMin:
-				defIt->second.emission.lifetimeMin = value;
-				break;
-			case ParticleParameter::LifetimeMax:
-				defIt->second.emission.lifetimeMax = value;
-				break;
-			case ParticleParameter::BurstCount:
-				defIt->second.emission.burstCount = static_cast<uint32_t>(value);
-				break;
-
-				// 見た目パラメータ
-			case ParticleParameter::StartColorR:
-				defIt->second.appearance.startColor.x = value;
-				break;
-			case ParticleParameter::StartColorG:
-				defIt->second.appearance.startColor.y = value;
-				break;
-			case ParticleParameter::StartColorB:
-				defIt->second.appearance.startColor.z = value;
-				break;
-			case ParticleParameter::StartColorA:
-				defIt->second.appearance.startColor.w = value;
-				break;
-			case ParticleParameter::EndColorR:
-				defIt->second.appearance.endColor.x = value;
-				break;
-			case ParticleParameter::EndColorG:
-				defIt->second.appearance.endColor.y = value;
-				break;
-			case ParticleParameter::EndColorB:
-				defIt->second.appearance.endColor.z = value;
-				break;
-			case ParticleParameter::EndColorA:
-				defIt->second.appearance.endColor.w = value;
-				break;
-
-				// 回転パラメータ
-			case ParticleParameter::RotationSpeedX:
-				defIt->second.rotation.rotationSpeedMin.x = value;
-				break;
-			case ParticleParameter::RotationSpeedY:
-				defIt->second.rotation.rotationSpeedMin.y = value;
-				break;
-			case ParticleParameter::RotationSpeedZ:
-				defIt->second.rotation.rotationSpeedMin.z = value;
-				break;
-
-				// 速度パラメータ
-			case ParticleParameter::VelocityMinX:
-				defIt->second.physics.velocityMin.x = value;
-				break;
-			case ParticleParameter::VelocityMinY:
-				defIt->second.physics.velocityMin.y = value;
-				break;
-			case ParticleParameter::VelocityMinZ:
-				defIt->second.physics.velocityMin.z = value;
-				break;
-			case ParticleParameter::VelocityMaxX:
-				defIt->second.physics.velocityMax.x = value;
-				break;
-			case ParticleParameter::VelocityMaxY:
-				defIt->second.physics.velocityMax.y = value;
-				break;
-			case ParticleParameter::VelocityMaxZ:
-				defIt->second.physics.velocityMax.z = value;
-				break;
-			}
+			for (auto& emitter : defIt->second.emitters) emitter.SetParameter(param, value);
 		}
 
 		// アクティブなパーティクルにも適用
@@ -281,7 +185,7 @@ namespace MiiEngine {
 	const ParticleDefinition* ParticleManager::GetDefinition(const std::string& name) const {
 		auto it = definitions_.find(name);
 		if (it != definitions_.end()) {
-			return &it->second;
+			return &it->second.emitters.front().settings;
 		}
 		return nullptr;
 	}

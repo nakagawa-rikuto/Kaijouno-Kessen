@@ -157,7 +157,7 @@ namespace MiiEngine {
 		}
 
 		ComPtr<ID3D12RootSignature> TypeParticle(ID3D12Device* device) {
-			D3D12_ROOT_PARAMETER params[5]{};
+			D3D12_ROOT_PARAMETER params[6]{};
 			params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
 			params[0].Constants.Num32BitValues = sizeof(ParticleStepConstants) / sizeof(uint32_t);
 			for (UINT index = 1; index < 4; ++index) {
@@ -165,6 +165,8 @@ namespace MiiEngine {
 				params[index].Descriptor.ShaderRegister = index - 1;
 			}
 			params[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_UAV;
+			params[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
+			params[5].Descriptor.ShaderRegister = 3;
 
 			D3D12_ROOT_SIGNATURE_DESC desc{};
 			desc.NumParameters = _countof(params);

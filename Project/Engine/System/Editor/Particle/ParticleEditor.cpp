@@ -1,1360 +1,717 @@
 #include "ParticleEditor.h"
-// Particle
-#include "Engine/Graphics/Particle/ParticleFactory.h"
-#include "Engine/Graphics/Particle/ParticleGroup.h"
-// Service
-#include "Service/Locator.h"
-#include "Service/DeltaTime.h"
-// TextureManager
-#include "Engine/System/Managers/TextureManager.h"
-// c++
-#include <fstream>
-#include <filesystem>
-
 #ifdef USE_IMGUI
+#include "Engine/Graphics/Particle/ParticleGroup.h"
+#include "Engine/System/Managers/ModelManager.h"
+#include "Engine/System/Managers/TextureManager.h"
+#include "Service/DeltaTime.h"
+#include "Service/Locator.h"
+#include <imgui.h>
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <stdexcept>
+#include <string_view>
+#include <windows.h>
+
 namespace MiiEngine {
-	///-------------------------------------------/// 
-	/// コンストラクタ・デストラクタ
-	///-------------------------------------------///
-	ParticleEditor::ParticleEditor() {
-		// デフォルトのファイルパスを設定
-		strcpy_s(filePathBuffer_, kDefaultSavePath);
-	}
+	namespace {
+		using Module = ParticleUpdateModule;
+		constexpr const char* kModuleLabels[]{
+			"重力", "加速度", "速度から位置を更新", "回転", "寿命に沿った色",
+			"寿命に沿ったサイズ", "エミッター追従", "速度減衰", "渦巻き", "回転の影響", "Z軸スピン"
+		};
+		static_assert(std::size(kModuleLabels) == ParticleUpdateProgram::kMaxModules);
 
-	ParticleEditor::~ParticleEditor() {
-		previewParticle_.reset();
-	}
+		std::string Utf8(const std::filesystem::path& path) {
+			const auto text = path.u8string();
+			return std::string(text.begin(), text.end());
+		}
 
-	///-------------------------------------------/// 
-	/// 初期化
-	///-------------------------------------------///
-	void ParticleEditor::Initialize() {
-		// テクスチャマネージャーの取得
-		textureManager_ = Service::Locator::GetTextureManager();
+		std::filesystem::path Utf8Path(std::string_view text) {
+			return std::filesystem::path(std::u8string(text.begin(), text.end()));
+		}
 
-		// 利用可能なリソースを更新
-		UpdateAvailableModels();
-		UpdateAvailableTextures();
-		UpdateAvailablePresets();
+		bool EditText(const char* label, std::string& value) {
+			char buffer[256]{};
+			std::snprintf(buffer, sizeof(buffer), "%s", value.c_str());
+			if (!ImGui::InputText(label, buffer, sizeof(buffer))) return false;
+			value = buffer;
+			return true;
+		}
 
-		// デフォルトの定義を設定
-		currentDefinition_ = ParticleDefinition();
-		historyManager_ = std::make_unique<ParticleHistory>();
-		historyManager_->ClearHistory();
-		historyManager_->PushState(currentDefinition_); // 初期状態を履歴に追加
-	}
-
-	///-------------------------------------------/// 
-	/// 更新
-	///-------------------------------------------///
-	void ParticleEditor::Update() {
-		if (!isVisible_) return;
-
-		// エディターウィンドウがフォーカスされている時だけUndo/Redoを受け付ける（誤爆防止）
-		if (ImGui::IsWindowFocused(ImGuiFocusedFlags_AnyWindow)) {
-			// Ctrl + Z (Undo)
-			if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z, false)) {
-				if (historyManager_->CanUndo()) {
-					currentDefinition_ = historyManager_->Undo();
-					// 定義が巻き戻ったのでプレビューにも反映する
-					if (previewParticle_) {
-						previewParticle_->SetDefinition(currentDefinition_);
+		bool SelectAsset(const char* label, std::string& value, const auto& choices) {
+			bool changed = false;
+			if (ImGui::BeginCombo(label, value.empty() ? "モデル既定" : value.c_str())) {
+				for (const char* choice : choices) {
+					if (ImGui::Selectable(*choice ? choice : "モデル既定", value == choice)) {
+						value = choice;
+						changed = true;
 					}
 				}
+				ImGui::EndCombo();
 			}
-			// Ctrl + Y (Redo)
-			if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Y, false)) {
-				if (historyManager_->CanRedo()) {
-					currentDefinition_ = historyManager_->Redo();
-					if (previewParticle_) {
-						previewParticle_->SetDefinition(currentDefinition_);
+			return changed;
+		}
+
+		bool DrawTextureThumbnail(TextureManager& textures, const std::string& key, ImVec2 origin, float side) {
+			const auto handle = textures.GetSRVHandleGPU(key);
+			if (handle.ptr == 0) return false;
+
+			const auto& metadata = textures.GetMetaData(key);
+			if (metadata.width == 0 || metadata.height == 0) return false;
+
+			auto* draw = ImGui::GetWindowDrawList();
+			const ImVec2 end{ origin.x + side, origin.y + side };
+			draw->AddRectFilled(origin, end, IM_COL32(53, 53, 53, 255));
+			constexpr int cells = 6;
+			const float cell = side / cells;
+			for (int y = 0; y < cells; ++y) {
+				for (int x = y % 2; x < cells; x += 2) {
+					const ImVec2 corner{ origin.x + static_cast<float>(x) * cell,
+						origin.y + static_cast<float>(y) * cell };
+					draw->AddRectFilled(corner, { corner.x + cell, corner.y + cell }, IM_COL32(89, 89, 89, 255));
+				}
+			}
+
+			const float width = static_cast<float>(metadata.width);
+			const float height = static_cast<float>(metadata.height);
+			const float scale = side / (std::max)(width, height);
+			const ImVec2 imageSize{ width * scale, height * scale };
+			const ImVec2 topLeft{ origin.x + (side - imageSize.x) * 0.5f,
+				origin.y + (side - imageSize.y) * 0.5f };
+			draw->AddImage(static_cast<ImTextureID>(handle.ptr), topLeft,
+				{ topLeft.x + imageSize.x, topLeft.y + imageSize.y });
+			return true;
+		}
+
+		bool SelectTexture(const std::string& modelName, std::string& selected) {
+			constexpr const char* choices[]{ "", "White", "Particle", "circle", "circle2", "Solar", "Corona",
+				"Cloud", "Smoke", "gradationLine", "Spark", "Fire", "Flame", "FlameEye" };
+			auto& textures = *Service::Locator::GetTextureManager();
+			const auto defaultKey = Service::Locator::GetModelManager()->GetDefaultTextureKey(modelName);
+			bool changed = false;
+			if (ImGui::BeginCombo("テクスチャ", selected.empty() ? "モデル既定" : selected.c_str(), ImGuiComboFlags_HeightLargest)) {
+				constexpr float thumbnail = 34.0f;
+				for (const char* choice : choices) {
+					const bool useDefault = *choice == '\0';
+					const bool active = selected == choice;
+					ImGui::PushID(choice);
+					if (ImGui::Selectable("##Texture", active, 0, { 0.0f, thumbnail + 4.0f })) {
+						selected = choice;
+						changed = true;
 					}
+					if (active) ImGui::SetItemDefaultFocus();
+					if (ImGui::IsItemVisible()) {
+						const auto row = ImGui::GetItemRectMin();
+						const ImVec2 image{ row.x + 3.0f, row.y + 2.0f };
+						DrawTextureThumbnail(textures, useDefault ? defaultKey : std::string(choice), image, thumbnail);
+						ImGui::GetWindowDrawList()->AddText(
+							{ image.x + thumbnail + 7.0f, image.y + (thumbnail - ImGui::GetTextLineHeight()) * 0.5f },
+							ImGui::GetColorU32(ImGuiCol_Text), useDefault ? "モデル既定" : choice);
+					}
+					ImGui::PopID();
 				}
+				ImGui::EndCombo();
 			}
+
+			constexpr float previewSide = 112.0f;
+			const auto& key = selected.empty() ? defaultKey : selected;
+			const auto origin = ImGui::GetCursorScreenPos();
+			if (DrawTextureThumbnail(textures, key, origin, previewSide)) {
+				ImGui::Dummy({ previewSide, previewSide });
+			} else {
+				ImGui::TextDisabled("%s", key.empty() ? "テクスチャなし" : "テクスチャをプレビューできません");
+			}
+			return changed;
 		}
 
-
-		// プレビューパーティクルの更新
-		if (isPlaying_ && previewParticle_) {
-			// 軌跡プレビューモードの場合
-			if (trajectoryPreviewMode_ && currentDefinition_.advanced.isTrajectoryParticle) {
-				UpdateTrajectoryPreview();
-			}
-
-			previewParticle_->Update();
-
-			// 終了したら自動リプレイ
-			if (autoReplay_ && previewParticle_->IsFinish()) {
-				ResetPreview();
-				PlayPreview();
-			}
-		}
-	}
-
-	///-------------------------------------------/// 
-	/// ImGui描画
-	///-------------------------------------------///
-	void ParticleEditor::Render() {
-		if (!isVisible_) return;
-
-		ImGui::Begin("パーティクルエディター", &isVisible_, ImGuiWindowFlags_MenuBar);
-
-		// メニューバー
-		RenderMenuBar();
-
-		// タブで分割
-		if (ImGui::BeginTabBar("ParticleEditorTabs")) {
-
-			// 基本設定タブ
-			if (ImGui::BeginTabItem("基本設定")) {
-				RenderBasicSettings();
-				ImGui::EndTabItem();
-			}
-
-			// 物理設定タブ
-			if (ImGui::BeginTabItem("物理設定")) {
-				RenderPhysicsSettings();
-				ImGui::EndTabItem();
-			}
-
-			// 見た目設定タブ
-			if (ImGui::BeginTabItem("見た目設定")) {
-				RenderAppearanceSettings();
-				ImGui::EndTabItem();
-			}
-
-			// 回転設定タブ
-			if (ImGui::BeginTabItem("回転設定")) {
-				RenderRotationSettings();
-				ImGui::EndTabItem();
-			}
-
-			// 発生設定タブ
-			if (ImGui::BeginTabItem("発生設定")) {
-				RenderEmissionSettings();
-				ImGui::EndTabItem();
-			}
-
-			// 高度設定タブ
-			if (ImGui::BeginTabItem("動作設定")) {
-				RenderAdvancedSettings();
-				ImGui::EndTabItem();
-			}
-
-			ImGui::EndTabBar();
-		}
-
-		ImGui::Separator();
-
-		// プレビューコントロール
-		RenderPreviewControls();
-
-		// ファイル操作
-		RenderFileOperations();
-
-		ImGui::End();
-	}
-
-	///-------------------------------------------/// 
-	/// プレビュー描画
-	///-------------------------------------------///
-	void ParticleEditor::DrawPreview() {
-		if (isPlaying_ && previewParticle_) {
-			previewParticle_->Draw(previewBlendMode_);
-		}
-	}
-
-	///-------------------------------------------/// 
-	/// 表示切り替え
-	///-------------------------------------------///
-	void ParticleEditor::ToggleVisibility() {
-		isVisible_ = !isVisible_;
-	}
-
-	void ParticleEditor::SetVisible(bool visible) {
-		isVisible_ = visible;
-	}
-
-	bool ParticleEditor::IsVisible() const {
-		return isVisible_;
-	}
-
-	///-------------------------------------------/// 
-	/// JSON保存
-	///-------------------------------------------///
-	void ParticleEditor::SaveToJson() {
-		try {
-			// 編集中の定義を保存
-			nlohmann::json j = currentDefinition_.ToJson();
-
-			std::string filepath = filePathBuffer_;
-			if (filepath.find(kFileExtension) == std::string::npos) {
-				filepath += kFileExtension;
-			}
-
-			std::ofstream file(filepath);
-			file << j.dump(4); // インデント4でフォーマット
-			file.close();
-
-			currentFilePath_ = filepath;
-
-			// プリセット一覧を更新
-			UpdateAvailablePresets();
-
-		} catch (const std::exception& e) {
-			// エラーハンドリング（コンソールに出力など）
-			e;
-		}
-	}
-
-	///-------------------------------------------/// 
-	/// JSON読み込み
-	///-------------------------------------------///
-	void ParticleEditor::LoadFromJson() {
-		try {
-			std::string filepath = filePathBuffer_;
-			if (filepath.find(kFileExtension) == std::string::npos) {
-				filepath += kFileExtension;
-			}
-
-			std::ifstream file(filepath);
-			nlohmann::json j;
-			file >> j;
-			file.close();
-
-			currentDefinition_ = ParticleDefinition::FromJson(j);
-			currentFilePath_ = filepath;
-
-			// プレビューを更新
-			if (isPlaying_) {
-				ResetPreview();
-				CreatePreviewParticle();
-				PlayPreview();
-			}
-
-			historyManager_->ClearHistory();
-			historyManager_->PushState(currentDefinition_); // 読み込んだ状態を履歴に追加
-
-		} catch (const std::exception& e) {
-			// エラーハンドリング
-			e;
-		}
-	}
-
-	///-------------------------------------------/// 
-	/// 新規作成
-	///-------------------------------------------///
-	void ParticleEditor::CreateNew() {
-		currentDefinition_ = ParticleDefinition();
-		currentFilePath_.clear();
-		strcpy_s(filePathBuffer_, kDefaultSavePath);
-
-		if (isPlaying_) {
-			StopPreview();
-		}
-	}
-
-	///-------------------------------------------/// 
-	/// プレビュー再生
-	///-------------------------------------------///
-	void ParticleEditor::PlayPreview() {
-		if (!previewParticle_) {
-			CreatePreviewParticle();
-		}
-		isPlaying_ = true;
-	}
-
-	///-------------------------------------------/// 
-	/// プレビュー停止
-	///-------------------------------------------///
-	void ParticleEditor::StopPreview() {
-		isPlaying_ = false;
-	}
-
-	///-------------------------------------------/// 
-	/// プレビューリセット
-	///-------------------------------------------///
-	void ParticleEditor::ResetPreview() {
-		previewParticle_.reset();
-		isPlaying_ = false;
-	}
-
-	///-------------------------------------------/// 
-	/// プレビューパーティクル生成
-	///-------------------------------------------///
-	void ParticleEditor::CreatePreviewParticle() {
-		// ParticleGroupを生成してDefinitionを適用
-		previewParticle_ = std::make_unique<ParticleGroup>();
-		previewParticle_->Initialize(previewPosition_, currentDefinition_);
-
-		// テクスチャが指定されていれば明示的に設定（二重適用になるが安全のため）
-		if (!currentDefinition_.appearance.texturePath.empty()) {
-			previewParticle_->SetTexture(currentDefinition_.appearance.texturePath);
-		}
-	}
-
-	///-------------------------------------------/// 
-	/// メニューバー描画
-	///-------------------------------------------///
-	void ParticleEditor::RenderMenuBar() {
-		if (ImGui::BeginMenuBar()) {
-			if (ImGui::BeginMenu("ファイル")) {
-				if (ImGui::MenuItem("新規作成", "Ctrl+N")) {
-					CreateNew();
+		void DrawCurve(const std::vector<ParticleCurveKey>& keys, bool color) {
+			const ImVec2 origin = ImGui::GetCursorScreenPos();
+			const ImVec2 size{ (std::max)(ImGui::GetContentRegionAvail().x, 1.0f), 64.0f };
+			auto* draw = ImGui::GetWindowDrawList();
+			draw->AddRectFilled(origin, { origin.x + size.x, origin.y + size.y }, ImGui::GetColorU32(ImGuiCol_FrameBg));
+			constexpr ImU32 colors[]{ IM_COL32(255, 115, 106, 255), IM_COL32(131, 230, 156, 255),
+				IM_COL32(111, 186, 255, 255), IM_COL32(245, 245, 245, 255) };
+			for (int channel = 0; channel < (color ? 4 : 3); ++channel) {
+				const auto value = [channel](const Vector4& v) {
+					const float components[]{ v.x, v.y, v.z, v.w };
+					return components[channel];
+				};
+				float lower = 0.0f;
+				float upper = 1.0f;
+				for (const auto& key : keys) {
+					lower = (std::min)(lower, value(key.value));
+					upper = (std::max)(upper, value(key.value));
 				}
-				if (ImGui::MenuItem("開く", "Ctrl+O")) {
-					showLoadDialog_ = true;
+				const auto point = [&](float time, const Vector4& v) {
+					return ImVec2{ origin.x + size.x * time,
+						origin.y + size.y * (1.0f - (value(v) - lower) / (upper - lower)) };
+				};
+				auto previous = point(0.0f, keys.front().value);
+				for (const auto& key : keys) {
+					const auto next = point(key.time, key.value);
+					draw->AddLine(previous, next, colors[channel], 1.5f);
+					draw->AddCircleFilled(next, 2.5f, colors[channel]);
+					previous = next;
 				}
-				if (ImGui::MenuItem("保存", "Ctrl+S")) {
-					SaveToJson();
-				}
-				if (ImGui::MenuItem("名前を付けて保存...")) {
-					showSaveDialog_ = true;
-				}
-				ImGui::Separator();
-				if (ImGui::MenuItem("閉じる")) {
-					isVisible_ = false;
-				}
-				ImGui::EndMenu();
+				draw->AddLine(previous, point(1.0f, keys.back().value), colors[channel], 1.5f);
 			}
-
-			if (ImGui::BeginMenu("ヘルプ")) {
-				if (ImGui::MenuItem("使い方")) {
-					// TODO: ヘルプダイアログ表示
-				}
-				ImGui::EndMenu();
-			}
-
-			if (ImGui::BeginMenu("編集")) {
-				if (ImGui::MenuItem("元に戻す (Undo)", "Ctrl+Z", false, historyManager_->CanUndo())) {
-					currentDefinition_ = historyManager_->Undo();
-					if (previewParticle_) previewParticle_->SetDefinition(currentDefinition_);
-				}
-				if (ImGui::MenuItem("やり直す (Redo)", "Ctrl+Y", false, historyManager_->CanRedo())) {
-					currentDefinition_ = historyManager_->Redo();
-					if (previewParticle_) previewParticle_->SetDefinition(currentDefinition_);
-				}
-				ImGui::EndMenu();
-			}
-
-			ImGui::EndMenuBar();
+			ImGui::Dummy(size);
 		}
-	}
 
-	///-------------------------------------------/// 
-	/// 基本設定UI
-	///-------------------------------------------///
-	void ParticleEditor::RenderBasicSettings() {
-		ImGui::SeparatorText("基本設定");
-
-		/// ===名前=== ///
-		char nameBuffer[256];
-		strcpy_s(nameBuffer, currentDefinition_.name.c_str());
-		if (ImGui::InputText("パーティクル", nameBuffer, sizeof(nameBuffer))) {
-			currentDefinition_.name = nameBuffer;
-		}
-		ImGui::TextDisabled("エミッター登録時に使用する識別名");
-		ImGui::Spacing();
-
-		/// ===モデル選択=== ///
-		if (!availableModels_.empty()) {
-			if (ImGui::Combo("モデル", &selectedModelIndex_,
-				[](void* data, int idx, const char** out_text) {
-					auto& models = *static_cast<std::vector<std::string>*>(data);
-					*out_text = models[idx].c_str();
+		bool EditCurve(std::vector<ParticleCurveKey>& keys, bool color) {
+			DrawCurve(keys, color);
+			bool changed = false;
+			ImGui::TextUnformatted("時刻は寿命の 0〜1");
+			for (size_t index = 0; index < keys.size(); ++index) {
+				auto& key = keys[index];
+				ImGui::PushID(static_cast<int>(index));
+				const float lower = index == 0 ? 0.0f : keys[index - 1].time + 0.001f;
+				const float upper = index + 1 == keys.size() ? 1.0f : keys[index + 1].time - 0.001f;
+				ImGui::BeginDisabled(lower >= upper);
+				if (ImGui::DragFloat("時刻", &key.time, 0.005f, lower, upper, "%.3f", ImGuiSliderFlags_AlwaysClamp)) {
+					key.time = std::clamp(key.time, lower, upper);
+					changed = true;
+				}
+				ImGui::EndDisabled();
+				if (color) {
+					changed |= ImGui::ColorEdit4("色", &key.value.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
+				} else {
+					changed |= ImGui::DragFloat3("XYZ", &key.value.x, 0.02f, 0.0f, 1000.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+				}
+				ImGui::BeginDisabled(keys.size() == 1);
+				const bool remove = ImGui::SmallButton("キーを削除");
+				ImGui::EndDisabled();
+				ImGui::PopID();
+				if (remove) {
+					keys.erase(keys.begin() + static_cast<std::ptrdiff_t>(index));
 					return true;
-				}, &availableModels_, static_cast<int>(availableModels_.size()))) {
-				currentDefinition_.modelName = availableModels_[selectedModelIndex_];
-
-				// モデル変更時はプレビューを再生成
-				if (isPlaying_) {
-					ResetPreview();
-					CreatePreviewParticle();
-					PlayPreview();
 				}
 			}
-		} else {
-			char modelBuffer[256];
-			strcpy_s(modelBuffer, currentDefinition_.modelName.c_str());
-			if (ImGui::InputText("モデル名", modelBuffer, sizeof(modelBuffer))) {
-				currentDefinition_.modelName = modelBuffer;
+
+			ImGui::BeginDisabled(keys.size() == ParticleUpdateProgram::kMaxKeys);
+			if (ImGui::Button("キーを追加")) {
+				// 最大の間隔に線形補間したキーを挿入する。
+				size_t slot = 0;
+				float gap = keys.front().time;
+				for (size_t index = 1; index < keys.size(); ++index) {
+					const float distance = keys[index].time - keys[index - 1].time;
+					if (distance > gap) {
+						gap = distance;
+						slot = index;
+					}
+				}
+				if (1.0f - keys.back().time > gap) slot = keys.size();
+				const float before = slot == 0 ? 0.0f : keys[slot - 1].time;
+				const float after = slot == keys.size() ? 1.0f : keys[slot].time;
+				const auto first = keys[slot == 0 ? 0 : slot - 1].value;
+				const auto last = keys[(std::min)(slot, keys.size() - 1)].value;
+				keys.insert(keys.begin() + static_cast<std::ptrdiff_t>(slot),
+					{ (before + after) * 0.5f, (first + last) * 0.5f });
+				changed = true;
 			}
+			ImGui::EndDisabled();
+			return changed;
 		}
 
-		/// ===形状選択=== ///
-		if (currentDefinition_.modelName == "plane") {
-			const char* shapes[] = { "円", "円柱", "なし" };
-			int currentShape = static_cast<int>(currentDefinition_.shape);
-			if (ImGui::Combo("形状タイプ", &currentShape, shapes, IM_ARRAYSIZE(shapes))) {
-				currentDefinition_.shape = static_cast<shapeType>(currentShape);
+		bool EditUpdateModule(Module module, ParticleEmitterDefinition& emitter) {
+			auto& settings = emitter.settings;
+			auto& motion = settings.advanced.motion;
+			switch (module) {
+			case Module::Gravity:
+				return ImGui::DragFloat("Y 加速度", &settings.physics.gravity, 0.1f);
+			case Module::Acceleration:
+				return ImGui::DragFloat3("加速度 XYZ", &settings.physics.acceleration.x, 0.1f);
+			case Module::Integrate:
+				ImGui::TextUnformatted("現在の速度で位置を進めます。");
+				return false;
+			case Module::Rotation: {
+				bool changed = ImGui::Checkbox("回転速度をランダム化", &settings.rotation.randomRotation);
+				changed |= ImGui::DragFloat3("回転速度（最小）", &settings.rotation.rotationSpeedMin.x, 0.05f);
+				if (settings.rotation.randomRotation) {
+					changed |= ImGui::DragFloat3("回転速度（最大）", &settings.rotation.rotationSpeedMax.x, 0.05f);
+				}
+				return changed;
 			}
-			ImGui::TextDisabled("カスタム頂点バッファを使用する形状");
-			ImGui::Spacing();
-		}
-
-		/// ===最大インスタンス数=== ///
-		int maxInstance = static_cast<int>(currentDefinition_.maxInstance);
-		if (ImGui::DragInt("最大パーティクル数", &maxInstance, 1, 1, 10000)) {
-			currentDefinition_.maxInstance = static_cast<uint32_t>(maxInstance);
-
-			// 最大数変更時もプレビューを再生成
-			if (isPlaying_) {
-				ResetPreview();
-				CreatePreviewParticle();
-				PlayPreview();
+			case Module::ColorCurve: return EditCurve(emitter.colorKeys, true);
+			case Module::ScaleCurve: return EditCurve(emitter.scaleKeys, false);
+			case Module::Follow:
+				return ImGui::SliderFloat("追従率", &motion.followStrength, 0.0f, 1.0f);
+			case Module::Damping:
+				return ImGui::SliderFloat("速度の残存率 / フレーム", &motion.velocityDamping, 0.0f, 1.0f);
+			case Module::Swirl: {
+				bool changed = ImGui::DragFloat("角速度", &motion.swirlingSpeed, 0.05f);
+				changed |= ImGui::DragFloat("拡散速度", &motion.expansionRate, 0.05f);
+				return changed;
+			}
+			case Module::RotationInfluence:
+				return ImGui::DragFloat("回転の影響", &motion.rotationInfluence, 0.05f);
+			case Module::BillboardSpin:
+				return ImGui::DragFloat("Z 回転速度", &motion.billboardRotationSpeed, 0.05f);
+			default: return false;
 			}
 		}
-		ImGui::TextDisabled("同時に表示できる最大数");
-		ImGui::Spacing();
-		ImGui::Separator();
+	}
 
-		/// ===プレビュー位置設定=== ///
-		ImGui::SeparatorText("プレビュー設定");
+	ParticleEditor::ParticleEditor() = default;
+	ParticleEditor::~ParticleEditor() = default;
 
-		bool positionChanged = false;
+	void ParticleEditor::Initialize() {
+		NewEffect();
+		SetStatus({});
+	}
 
-		/// ===XYZ個別スライダー=== ///
-		positionChanged |= DragFloatWithHistory("発生位置 X", &previewPosition_.x, 0.1f, -100.0f, 100.0f);
-		positionChanged |= DragFloatWithHistory("発生位置 Y", &previewPosition_.y, 0.1f, -100.0f, 100.0f);
-		positionChanged |= DragFloatWithHistory("発生位置 Z", &previewPosition_.z, 0.1f, -100.0f, 100.0f);
+	void ParticleEditor::ToggleVisibility() { visible_ = !visible_; }
+	void ParticleEditor::SetVisible(bool visible) { visible_ = visible; }
+	bool ParticleEditor::IsVisible() const { return visible_; }
 
-		/// ===まとめてリセット=== ///
-		if (ImGui::Button("位置をリセット", ImVec2(150, 25))) {
-			previewPosition_ = { 0.0f, 0.0f, 0.0f };
-			positionChanged = true;
+	void ParticleEditor::Update() {
+		if (!visible_ || !preview_ || paused_) return;
+		previewTime_ += Service::DeltaTime::GetDeltaTime();
+		auto position = previewPosition_;
+		if (movingPreview_) position.x += 4.0f * std::sin(previewTime_ * 2.0f);
+		preview_->SetEmitterPosition(position);
+		preview_->Update();
+		const auto& source = compareOriginal_ && original_ ? *original_ : effect_;
+		if (preview_->IsFinish() && loop_ &&
+			std::ranges::any_of(source.emitters, [](const auto& emitter) {
+				return emitter.enabled && (!emitter.settings.emission.isBurst || emitter.settings.emission.burstCount > 0);
+			})) {
+			RestartPreview();
+		}
+	}
+
+	void ParticleEditor::DrawPreview() {
+		if (visible_ && preview_) preview_->Draw();
+	}
+
+	void ParticleEditor::RestartPreview() {
+		const auto& source = compareOriginal_ && original_ ? *original_ : effect_;
+		previewTime_ = 0.0f;
+		try {
+			auto preview = std::make_unique<ParticleGroup>();
+			preview->Initialize(previewPosition_, source, 42u);
+			preview_ = std::move(preview);
+		} catch (const std::exception& e) {
+			preview_.reset();
+			SetStatus(e.what(), true);
+		}
+	}
+
+	void ParticleEditor::SetStatus(std::string text, bool error) {
+		status_ = std::move(text);
+		error_ = error;
+	}
+
+	void ParticleEditor::ResetHistory() {
+		history_.ClearHistory();
+		history_.PushState(effect_);
+		pendingEdit_ = false;
+		selectedEmitter_ = 0;
+	}
+
+	void ParticleEditor::NewEffect() {
+		effect_ = {};
+		original_.reset();
+		openedPath_.clear();
+		compareOriginal_ = false;
+		std::snprintf(saveName_.data(), saveName_.size(), "%s.json", effect_.name.c_str());
+		ResetHistory();
+		if (preview_) RestartPreview();
+		SetStatus({});
+	}
+
+	void ParticleEditor::RefreshFiles() {
+		files_.clear();
+		std::error_code error;
+		for (std::filesystem::directory_iterator entry(kSaveDirectory, error), end;
+			entry != end && !error; entry.increment(error)) {
+			if (entry->is_regular_file(error) &&
+				(entry->path().extension() == ".json" || entry->path().filename() == ".json")) {
+				files_.push_back(entry->path());
+			}
+		}
+		std::ranges::sort(files_);
+		if (error) SetStatus("保存フォルダーを読み込めません。", true);
+	}
+
+	void ParticleEditor::Load(const std::filesystem::path& path) {
+		try {
+			std::ifstream file(path);
+			if (!file) throw std::runtime_error("JSON を開けません。");
+			auto effect = ParticleEffectDefinition::FromJson(nlohmann::json::parse(file));
+			original_.reset();
+			openedPath_ = path;
+			auto name = Utf8(path.filename());
+			const bool imported = effect.legacy;
+			if (imported) {
+				original_ = effect;
+				effect.legacy = false;
+				effect.name += "_system";
+				openedPath_.clear();
+				name = (path.filename() == ".json" ? original_->name : Utf8(path.stem())) + "_system.json";
+			}
+			effect_ = std::move(effect);
+			compareOriginal_ = false;
+			std::snprintf(saveName_.data(), saveName_.size(), "%s", name.c_str());
+			ResetHistory();
+			SetStatus(imported ? "旧形式を取り込みました。別名で保存できます。" : "エフェクトを開きました。");
+			RestartPreview();
+		} catch (const std::exception& e) {
+			SetStatus(e.what(), true);
+		}
+	}
+
+	void ParticleEditor::Save(bool overwrite) {
+		try {
+			std::string filename = saveName_.data();
+			if (effect_.name.empty()) throw std::invalid_argument("エフェクト名を入力してください。");
+			if (original_ && effect_.name == original_->name) {
+				throw std::invalid_argument("Game で区別できるよう、旧版と異なるエフェクト名を入力してください。");
+			}
+			if (filename.empty() || filename == "." || filename == ".." || filename.front() == ' ' ||
+				filename.back() == ' ' || filename.back() == '.' || filename.find_first_of("\\/:*?\x22<>|") != std::string::npos) {
+				throw std::invalid_argument("保存フォルダー内のファイル名を入力してください。");
+			}
+			if (!filename.ends_with(".json")) filename += ".json";
+			const auto path = std::filesystem::path(kSaveDirectory) / Utf8Path(filename);
+			if (std::filesystem::exists(path)) {
+				std::ifstream existing(path);
+				if (!existing || ParticleEffectDefinition::FromJson(nlohmann::json::parse(existing)).legacy) {
+					throw std::invalid_argument("旧形式のファイルには別のファイル名を使用してください。");
+				}
+				if (!overwrite && path != openedPath_) {
+					ImGui::OpenPopup("同名ファイルを置き換えますか？");
+					return;
+				}
+			}
+			const auto json = effect_.ToJson();
+			ParticleEffectDefinition::FromJson(json);
+			std::filesystem::create_directories(kSaveDirectory);
+			auto temporary = path;
+			temporary += L".tmp";
+			for (unsigned index = 1; std::filesystem::exists(temporary); ++index) {
+				temporary = path;
+				temporary += L".tmp" + std::to_wstring(index);
+			}
+			try {
+				std::ofstream file(temporary, std::ios::binary);
+				file.exceptions(std::ios::badbit | std::ios::failbit);
+				file << json.dump(2) << '\n';
+				file.close();
+				const DWORD flags = MOVEFILE_WRITE_THROUGH |
+					(overwrite || path == openedPath_ ? MOVEFILE_REPLACE_EXISTING : 0);
+				if (!MoveFileExW(temporary.c_str(), path.c_str(), flags)) {
+					throw std::runtime_error("JSON を保存できません。");
+				}
+			} catch (...) {
+				std::error_code error;
+				std::filesystem::remove(temporary, error);
+				throw;
+			}
+			openedPath_ = path;
+			std::snprintf(saveName_.data(), saveName_.size(), "%s", filename.c_str());
+			SetStatus("保存しました。 " + Utf8(path));
+			RefreshFiles();
+		} catch (const std::exception& e) {
+			SetStatus(e.what(), true);
+		}
+	}
+
+	void ParticleEditor::RenderFileMenu() {
+		if (!ImGui::BeginMenuBar()) return;
+		bool newEffect = false;
+		bool openFile = false;
+		if (ImGui::BeginMenu("ファイル")) {
+			newEffect = ImGui::MenuItem("新規エフェクト");
+			if (ImGui::MenuItem("JSON を開く")) {
+				RefreshFiles();
+				openFile = true;
+			}
+			ImGui::EndMenu();
+		}
+		if (ImGui::BeginMenu("編集")) {
+			if (ImGui::MenuItem("元に戻す", "Ctrl+Z", false, history_.CanUndo())) {
+				effect_ = history_.Undo();
+				if (preview_) RestartPreview();
+			}
+			if (ImGui::MenuItem("やり直す", "Ctrl+Y", false, history_.CanRedo())) {
+				effect_ = history_.Redo();
+				if (preview_) RestartPreview();
+			}
+			ImGui::EndMenu();
+		}
+		ImGui::EndMenuBar();
+		if (newEffect) ImGui::OpenPopup("新規エフェクト");
+		if (openFile) ImGui::OpenPopup("JSON を開く");
+	}
+
+	void ParticleEditor::RenderPreviewControls() {
+		if (ImGui::Button(preview_ && !paused_ ? "一時停止" : "再生")) {
+			if (preview_ && !paused_) paused_ = true;
+			else {
+				paused_ = false;
+				if (!preview_ || preview_->IsFinish()) RestartPreview();
+			}
 		}
 		ImGui::SameLine();
-
-		// 位置変更時にプレビューパーティクルの位置も更新
-		if (positionChanged && previewParticle_) {
-			previewParticle_->SetEmitterPosition(previewPosition_);
+		if (ImGui::Button("最初から再生")) {
+			paused_ = false;
+			RestartPreview();
 		}
-
-		ImGui::Spacing();
-		ImGui::TextDisabled("Tips: プレビュー再生中でも位置を変更できます");
+		ImGui::SameLine();
+		if (ImGui::Button("停止")) preview_.reset();
+		ImGui::SameLine();
+		ImGui::Checkbox("ループ", &loop_);
+		if (preview_) {
+			ImGui::SameLine();
+			ImGui::Text("%u 粒子", preview_->GetActiveParticleCount());
+		}
+		if (ImGui::DragFloat3("プレビュー位置", &previewPosition_.x, 0.1f) && preview_) {
+			preview_->SetEmitterPosition(previewPosition_);
+		}
+		ImGui::Checkbox("エミッターを移動（軌跡の確認）", &movingPreview_);
+		if (original_ && ImGui::Checkbox("旧形式をプレビュー", &compareOriginal_)) RestartPreview();
 	}
 
-	///-------------------------------------------/// 
-	/// 物理設定UI
-	///-------------------------------------------///
-	void ParticleEditor::RenderPhysicsSettings() {
-		ImGui::SeparatorText("物理設定");
-
-		/// ===速度設定=== ///
-		if (ImGui::Checkbox("ランダム速度を使用", &currentDefinition_.physics.useRandomVelocity)) {
-			// チェックボックス変更時にプレビューパーティクルに適用
-			if (previewParticle_) {
-				previewParticle_->SetDefinition(currentDefinition_);
-			}
+	bool ParticleEditor::RenderEmitters() {
+		bool changed = false;
+		ImGui::TextUnformatted("エミッター");
+		for (size_t index = 0; index < effect_.emitters.size(); ++index) {
+			auto& emitter = effect_.emitters[index];
+			ImGui::PushID(static_cast<int>(index));
+			changed |= ImGui::Checkbox("##Enabled", &emitter.enabled);
+			ImGui::SameLine();
+			if (ImGui::Selectable((emitter.name + "###Select").c_str(), index == selectedEmitter_)) selectedEmitter_ = index;
+			ImGui::PopID();
 		}
-		ImGui::TextDisabled("オフの場合はランダム速度になります");
-		ImGui::Spacing();
-
-		bool velocityChanged = false;
-
-		/// ===速度の設定=== ///
-		if (currentDefinition_.physics.useRandomVelocity) {
-			ImGui::Text("速度範囲");
-			velocityChanged |= DragFloat3WithHistory("最小速度", &currentDefinition_.physics.velocityMin, 0.1f, -100.0f, 100.0f);
-			velocityChanged |= DragFloat3WithHistory("最大速度", &currentDefinition_.physics.velocityMax, 0.1f, -100.0f, 100.0f);
-		} else {
-			velocityChanged |= DragFloat3WithHistory("初期速度", &currentDefinition_.physics.velocityMin, 0.1f, -100.0f, 100.0f);
+		ImGui::BeginDisabled(effect_.emitters.size() >= ParticleEffectDefinition::kMaxEmitters);
+		if (ImGui::Button("追加")) {
+			effect_.emitters.emplace_back();
+			selectedEmitter_ = effect_.emitters.size() - 1;
+			effect_.emitters.back().name = "Emitter " + std::to_string(selectedEmitter_ + 1);
+			changed = true;
 		}
-
-		// 速度変更時にプレビューに適用
-		if (velocityChanged && previewParticle_) {
-			previewParticle_->SetParameter(ParticleParameter::VelocityMinX, currentDefinition_.physics.velocityMin.x);
-			previewParticle_->SetParameter(ParticleParameter::VelocityMinY, currentDefinition_.physics.velocityMin.y);
-			previewParticle_->SetParameter(ParticleParameter::VelocityMinZ, currentDefinition_.physics.velocityMin.z);
-			previewParticle_->SetParameter(ParticleParameter::VelocityMaxX, currentDefinition_.physics.velocityMax.x);
-			previewParticle_->SetParameter(ParticleParameter::VelocityMaxY, currentDefinition_.physics.velocityMax.y);
-			previewParticle_->SetParameter(ParticleParameter::VelocityMaxZ, currentDefinition_.physics.velocityMax.z);
+		ImGui::SameLine();
+		if (ImGui::Button("複製")) {
+			auto copy = effect_.emitters[selectedEmitter_];
+			copy.name += " Copy";
+			effect_.emitters.push_back(std::move(copy));
+			selectedEmitter_ = effect_.emitters.size() - 1;
+			changed = true;
 		}
-		ImGui::Spacing();
-		ImGui::Separator();
-
-		/// ===加速度の設定=== ///
-		ImGui::Text("加速度");
-		if (DragFloat3WithHistory("加速度ベクトル", &currentDefinition_.physics.acceleration, 0.1f, -50.0f, 50.0f)) {
-			if (previewParticle_) {
-				previewParticle_->SetParameter(ParticleParameter::AccelerationX, currentDefinition_.physics.acceleration.x);
-				previewParticle_->SetParameter(ParticleParameter::AccelerationY, currentDefinition_.physics.acceleration.y);
-				previewParticle_->SetParameter(ParticleParameter::AccelerationZ, currentDefinition_.physics.acceleration.z);
-			}
+		ImGui::EndDisabled();
+		ImGui::BeginDisabled(effect_.emitters.size() <= 1);
+		if (ImGui::Button("削除")) {
+			effect_.emitters.erase(effect_.emitters.begin() + static_cast<std::ptrdiff_t>(selectedEmitter_));
+			selectedEmitter_ = (std::min)(selectedEmitter_, effect_.emitters.size() - 1);
+			changed = true;
 		}
-		ImGui::TextDisabled("毎フレーム速度に加算される量");
-		ImGui::Spacing();
-
-		/// ===重力の設定=== ///
-		if (DragFloatWithHistory("重力", &currentDefinition_.physics.gravity, 0.1f, -50.0f, 50.0f)) {
-			if (previewParticle_) {
-				previewParticle_->SetParameter(ParticleParameter::Gravity, currentDefinition_.physics.gravity);
-			}
-		}
-		ImGui::TextDisabled("Y軸方向の加速度");
-
-		if (DragFloatWithHistory("上方向の初期加速", &currentDefinition_.physics.upwardForce, 0.1f, 0.0f, 50.0f)) {
-			if (previewParticle_) {
-				previewParticle_->SetParameter(ParticleParameter::UpwardForce, currentDefinition_.physics.upwardForce);
-			}
-		}
-		ImGui::TextDisabled("発生時にY軸速度に加算される値");
-		ImGui::Spacing();
-		ImGui::Separator();
+		ImGui::EndDisabled();
+		return changed;
 	}
 
-	///-------------------------------------------/// 
-	/// 見た目設定UI
-	///-------------------------------------------///
-	void ParticleEditor::RenderAppearanceSettings() {
-		ImGui::SeparatorText("見た目設定");
+	bool ParticleEditor::RenderStack(ParticleEmitterDefinition& emitter) {
+		auto& settings = emitter.settings;
+		auto& emission = settings.emission;
+		auto& physics = settings.physics;
+		auto& appearance = settings.appearance;
+		bool changed = EditText("エミッター名", emitter.name);
 
-		/// ===色設定=== ///
-		ImGui::Text("色設定");
-		if (ImGui::Checkbox("色のグラデーション", &currentDefinition_.appearance.useColorGradient)) {
-			if (previewParticle_) {
-				previewParticle_->SetDefinition(currentDefinition_);
+		if (ImGui::CollapsingHeader("発生", ImGuiTreeNodeFlags_DefaultOpen)) {
+			int capacity = static_cast<int>(settings.maxInstance);
+			if (ImGui::DragInt("最大粒子数", &capacity, 1.0f, 1, 10000, "%d", ImGuiSliderFlags_AlwaysClamp)) {
+				settings.maxInstance = static_cast<uint32_t>(capacity);
+				changed = true;
 			}
-		}
-		if (ImGui::ColorEdit4("開始色", &currentDefinition_.appearance.startColor.x)) {
-			if (previewParticle_) {
-				previewParticle_->SetParameter(ParticleParameter::StartColorR, currentDefinition_.appearance.startColor.x);
-				previewParticle_->SetParameter(ParticleParameter::StartColorG, currentDefinition_.appearance.startColor.y);
-				previewParticle_->SetParameter(ParticleParameter::StartColorB, currentDefinition_.appearance.startColor.z);
-				previewParticle_->SetParameter(ParticleParameter::StartColorA, currentDefinition_.appearance.startColor.w);
+			int mode = settings.advanced.isTrajectoryParticle ? 2 : emission.isBurst ? 1 : 0;
+			if (ImGui::Combo("発生方法", &mode, "連続\0バースト\0軌跡\0")) {
+				settings.advanced.isTrajectoryParticle = mode == 2;
+				emission.isBurst = mode == 1;
+				if (emission.isBurst && emission.burstCount == 0) emission.burstCount = 10;
+				changed = true;
 			}
-		}
-		// ドラッグが終わった瞬間に履歴を保存
-		if (ImGui::IsItemDeactivatedAfterEdit()) {
-			RecordHistory();
-		}
-		if (currentDefinition_.appearance.useColorGradient) {
-			if (ImGui::ColorEdit4("終了色", &currentDefinition_.appearance.endColor.x)) {
-				if (previewParticle_) {
-					previewParticle_->SetParameter(ParticleParameter::EndColorR, currentDefinition_.appearance.endColor.x);
-					previewParticle_->SetParameter(ParticleParameter::EndColorG, currentDefinition_.appearance.endColor.y);
-					previewParticle_->SetParameter(ParticleParameter::EndColorB, currentDefinition_.appearance.endColor.z);
-					previewParticle_->SetParameter(ParticleParameter::EndColorA, currentDefinition_.appearance.endColor.w);
+			if (mode == 0) {
+				changed |= ImGui::DragFloat("秒あたりの発生数", &emission.emissionRate, 0.5f, 0.0f, 10000.0f, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+				changed |= ImGui::DragFloat("発生間隔（秒）", &emission.frequency, 0.01f, 0.001f, 60.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+			}
+			if (mode == 1) {
+				int count = static_cast<int>(emission.burstCount);
+				if (ImGui::DragInt("バースト数", &count, 1.0f, 0, 10000, "%d", ImGuiSliderFlags_AlwaysClamp)) {
+					emission.burstCount = static_cast<uint32_t>(count);
+					changed = true;
 				}
 			}
-			// ドラッグが終わった瞬間に履歴を保存
-			if (ImGui::IsItemDeactivatedAfterEdit()) {
-				RecordHistory();
-			}
-			ImGui::TextDisabled("寿命に応じて開始色→終了色へ変化");
-		}
-		ImGui::Spacing();
-		ImGui::Separator();
-
-		/// ===スケール設定=== ///
-		ImGui::Text("スケール設定");
-		if (ImGui::Checkbox("スケールアニメーション", &currentDefinition_.appearance.useScaleAnimation)) {
-			if (previewParticle_) {
-				previewParticle_->SetDefinition(currentDefinition_);
+			if (mode == 2) {
+				changed |= ImGui::DragFloat("軌跡の発生間隔", &settings.advanced.trailSpacing, 0.002f, 0.001f, 10.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+				changed |= ImGui::DragInt("1回の発生数", &settings.advanced.emissionPattern.particlesPerEmit, 1.0f, 1, 10000, "%d", ImGuiSliderFlags_AlwaysClamp);
 			}
 		}
 
-		ImGui::Text("開始スケール範囲");
-		bool scaleChanged = false;
-		scaleChanged |= DragFloat3WithHistory("最小スケール", &currentDefinition_.appearance.startScaleMin, 0.01f, 0.0f, 10.0f);
-		scaleChanged |= DragFloat3WithHistory("最大スケール", &currentDefinition_.appearance.startScaleMax, 0.01f, 0.0f, 10.0f);
-		if (currentDefinition_.appearance.useScaleAnimation) {
-			scaleChanged |= DragFloat3WithHistory("終了スケール", &currentDefinition_.appearance.endScale, 0.01f, 0.0f, 10.0f);
-			ImGui::TextDisabled("寿命に応じて縮小・拡大します");
+		if (ImGui::CollapsingHeader("粒子の初期化")) {
+			changed |= ImGui::DragFloatRange2("寿命（秒）", &emission.lifetimeMin, &emission.lifetimeMax, 0.02f, 0.001f, 120.0f);
+			changed |= ImGui::DragFloat3("発生位置のばらつき", &physics.explosionRange.x, 0.05f, 0.0f, 1000.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+			changed |= ImGui::Checkbox("初速をランダム化", &physics.useRandomVelocity);
+			changed |= ImGui::DragFloat3("初速（最小）", &physics.velocityMin.x, 0.05f);
+			changed |= ImGui::DragFloat3("初速（最大）", &physics.velocityMax.x, 0.05f);
+			changed |= ImGui::DragFloat("上方向の初速加算", &physics.upwardForce, 0.05f);
+			changed |= ImGui::ColorEdit4("初期色", &appearance.startColor.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
+			changed |= ImGui::DragFloat3("初期サイズ（最小）", &appearance.startScaleMin.x, 0.02f);
+			changed |= ImGui::DragFloat3("初期サイズ（最大）", &appearance.startScaleMax.x, 0.02f);
+			changed |= ImGui::Checkbox("初期回転をランダム化", &settings.rotation.randomInitialRotation);
+			changed |= ImGui::DragFloat3("初期回転（最小）", &settings.rotation.initialRotationMin.x, 0.02f);
+			if (settings.rotation.randomInitialRotation) {
+				changed |= ImGui::DragFloat3("初期回転（最大）", &settings.rotation.initialRotationMax.x, 0.02f);
+			}
 		}
-		if (scaleChanged && previewParticle_) {
-			previewParticle_->SetDefinition(currentDefinition_);
-		}
-		ImGui::Spacing();
-		ImGui::Separator();
 
-		/// ===テクスチャ設定=== ///
-		ImGui::Text("テクスチャ");
-		// 現在選択中のテクスチャを大きめに表示
-		if (!currentDefinition_.appearance.texturePath.empty()) {
-			auto it = textureThumbCache_.find(currentDefinition_.appearance.texturePath);
-			if (it != textureThumbCache_.end() && it->second) {
-				// チェッカー背景風の枠（透明テクスチャが見やすくなる）
-				ImDrawList* drawList = ImGui::GetWindowDrawList();
-				ImVec2 pos = ImGui::GetCursorScreenPos();
-				drawList->AddRectFilled(pos, ImVec2(pos.x + 72, pos.y + 72), IM_COL32(80, 80, 80, 255));
-
-				ImGui::Image(it->second, ImVec2(70, 70));
+		if (ImGui::CollapsingHeader("粒子の更新", ImGuiTreeNodeFlags_DefaultOpen)) {
+			if (ImGui::Button("更新モジュールを追加")) ImGui::OpenPopup("更新モジュール");
+			if (ImGui::BeginPopup("更新モジュール")) {
+				for (size_t index = 0; index < std::size(kModuleLabels); ++index) {
+					const auto module = static_cast<Module>(index);
+					if (std::ranges::find(emitter.modules, module) == emitter.modules.end() &&
+						ImGui::MenuItem(kModuleLabels[index])) {
+						emitter.modules.push_back(module);
+						changed = true;
+					}
+				}
+				ImGui::EndPopup();
+			}
+			for (size_t index = 0; index < emitter.modules.size(); ++index) {
+				const auto module = emitter.modules[index];
+				ImGui::PushID(static_cast<int>(module));
+				const bool open = ImGui::TreeNodeEx(kModuleLabels[static_cast<size_t>(module)], ImGuiTreeNodeFlags_AllowOverlap);
+				ImGui::PushID("order");
+				ImGui::BeginDisabled(index == 0);
 				ImGui::SameLine();
+				const bool up = ImGui::SmallButton("上へ");
+				ImGui::EndDisabled();
+				ImGui::BeginDisabled(index + 1 == emitter.modules.size());
+				ImGui::SameLine();
+				const bool down = ImGui::SmallButton("下へ");
+				ImGui::EndDisabled();
+				ImGui::SameLine();
+				const bool remove = ImGui::SmallButton("削除");
+				ImGui::PopID();
+				if (open) {
+					changed |= EditUpdateModule(module, emitter);
+					ImGui::TreePop();
+				}
+				ImGui::PopID();
+				if (remove) {
+					emitter.modules.erase(emitter.modules.begin() + static_cast<std::ptrdiff_t>(index));
+					changed = true;
+					break;
+				}
+				if (up || down) {
+					std::swap(emitter.modules[index], emitter.modules[up ? index - 1 : index + 1]);
+					changed = true;
+					break;
+				}
 			}
-			ImGui::BeginGroup();
-			ImGui::Text("選択中");
-			ImGui::TextColored(ImVec4(0.6f, 0.9f, 1.0f, 1.0f), "%s", currentDefinition_.appearance.texturePath.c_str());
-			ImGui::EndGroup();
 		}
 
-		ImGui::Spacing();
-
-		// グリッド形式でサムネイルを並べる
-		constexpr float kThumbSize = 60.0f;
-		constexpr float kPadding = 4.0f;
-		const float panelWidth = ImGui::GetContentRegionAvail().x;
-		const int   columns = (std::max)(1, static_cast<int>(panelWidth / (kThumbSize + kPadding)));
-
-		// スクロール可能な領域
-		if (ImGui::BeginChild("TexturePicker", ImVec2(0, 180), ImGuiChildFlags_Border)) {
-			for (int i = 0; i < static_cast<int>(availableTextures_.size()); i++) {
-				const std::string& texName = availableTextures_[i];
-				bool isSelected = (selectedTextureIndex_ == i);
-
-				ImGui::PushID(i);
-
-				// 選択中の強調色
-				if (isSelected) {
-					ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.5f, 1.0f, 0.9f));
-					ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.3f, 0.6f, 1.0f, 1.0f));
-				}
-
-				// サムネイルがキャッシュにあればImageButton、なければテキストボタン
-				auto it = textureThumbCache_.find(texName);
-				bool clicked = false;
-
-				if (it != textureThumbCache_.end() && it->second) {
-					clicked = ImGui::ImageButton("##t", it->second, ImVec2(kThumbSize, kThumbSize));
-				} else {
-					// フォールバック：テクスチャ未ロード時はテキストボタン
-					clicked = ImGui::Button(texName.c_str(), ImVec2(kThumbSize, kThumbSize));
-				}
-
-				if (isSelected) {
-					ImGui::PopStyleColor(2);
-
-					// 選択枠を描画（ImageButtonの上から重ねる）
-					ImVec2 btnMin = ImGui::GetItemRectMin();
-					ImVec2 btnMax = ImGui::GetItemRectMax();
-					ImGui::GetWindowDrawList()->AddRect(
-						btnMin, btnMax, IM_COL32(80, 160, 255, 255), 3.0f, 0, 2.5f);
-				}
-
-				if (clicked) {
-					selectedTextureIndex_ = i;
-					currentDefinition_.appearance.texturePath = texName;
-					if (previewParticle_) {
-						previewParticle_->SetTexture(texName);
-					}
-					RecordHistory();  // ★Undo対応
-				}
-
-				// Tooltip（ファイル名とロード状態）
-				if (ImGui::IsItemHovered()) {
-					ImGui::BeginTooltip();
-					ImGui::Text("%s", texName.c_str());
-					if (it == textureThumbCache_.end() || !it->second) {
-						ImGui::TextColored(ImVec4(1, 0.5f, 0.5f, 1), "未ロード");
-					}
-					ImGui::EndTooltip();
-				}
-
-				// グリッド折り返し
-				if ((i + 1) % columns != 0) {
-					ImGui::SameLine(0.0f, kPadding);
-				}
-
-				ImGui::PopID();
+		if (ImGui::CollapsingHeader("描画")) {
+			constexpr const char* models[]{ "plane", "sphere", "cube", "triangle" };
+			int shape = static_cast<int>(settings.shape);
+			if (ImGui::Combo("形状", &shape, "リング\0円柱\0モデル\0")) {
+				settings.shape = static_cast<shapeType>(shape);
+				changed = true;
 			}
+			changed |= SelectAsset("モデル", settings.modelName, models);
+			changed |= SelectTexture(settings.modelName, appearance.texturePath);
+			changed |= ImGui::Checkbox("カメラに正対", &emitter.billboard);
+			int blend = static_cast<int>(emitter.blend);
+			if (ImGui::Combo("ブレンド", &blend, "なし\0通常\0加算\0減算\0乗算\0スクリーン\0")) {
+				emitter.blend = static_cast<BlendMode>(blend);
+				changed = true;
+			}
+		}
+		return changed;
+	}
+
+	void ParticleEditor::Render() {
+		if (!visible_) return;
+		const auto* viewport = ImGui::GetMainViewport();
+		ImGui::SetNextWindowPos({ viewport->WorkPos.x + 14.0f, viewport->WorkPos.y + 18.0f }, ImGuiCond_FirstUseEver);
+		ImGui::SetNextWindowSize({
+			(std::min)(658.0f, viewport->WorkSize.x * 0.49f),
+			(std::min)(650.0f, viewport->WorkSize.y - 30.0f)
+		}, ImGuiCond_FirstUseEver);
+		if (!ImGui::Begin("パーティクルエディター###ParticleEffectEditor", &visible_, ImGuiWindowFlags_MenuBar)) {
+			ImGui::End();
+			return;
+		}
+		RenderFileMenu();
+		if (ImGui::BeginPopup("新規エフェクト")) {
+			ImGui::TextUnformatted("現在の編集を閉じて新規作成します。");
+			if (ImGui::Button("新規作成")) {
+				NewEffect();
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::EndPopup();
+		}
+		if (ImGui::BeginPopup("JSON を開く")) {
+			ImGui::TextUnformatted("開くと現在の編集を置き換えます。");
+			if (files_.empty()) ImGui::TextUnformatted("保存済みの JSON はありません。");
+			for (const auto& file : files_) {
+				if (ImGui::Selectable(Utf8(file.filename()).c_str())) {
+					Load(file);
+					ImGui::CloseCurrentPopup();
+				}
+			}
+			ImGui::EndPopup();
+		}
+
+		bool changed = EditText("エフェクト名", effect_.name);
+		ImGui::InputText("JSON ファイル名", saveName_.data(), saveName_.size());
+		ImGui::SameLine();
+		if (ImGui::Button("保存")) Save();
+		if (ImGui::BeginPopup("同名ファイルを置き換えますか？")) {
+			ImGui::TextUnformatted(saveName_.data());
+			if (ImGui::Button("置き換える")) {
+				Save(true);
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::SameLine();
+			if (ImGui::Button("キャンセル")) ImGui::CloseCurrentPopup();
+			ImGui::EndPopup();
+		}
+		RenderPreviewControls();
+		if (!status_.empty()) {
+			if (error_) ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.46f, 0.4f, 1.0f));
+			ImGui::TextWrapped("%s", status_.c_str());
+			if (error_) ImGui::PopStyleColor();
+		}
+
+		selectedEmitter_ = (std::min)(selectedEmitter_, effect_.emitters.size() - 1);
+		if (ImGui::BeginChild("Emitters", ImVec2(168.0f, 0.0f), ImGuiChildFlags_Borders)) changed |= RenderEmitters();
+		ImGui::EndChild();
+		ImGui::SameLine();
+		if (ImGui::BeginChild("Module stack", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders)) {
+			changed |= RenderStack(effect_.emitters[selectedEmitter_]);
 		}
 		ImGui::EndChild();
-	}
 
-	///-------------------------------------------/// 
-	/// 回転設定UI
-	///-------------------------------------------///
-	void ParticleEditor::RenderRotationSettings() {
-		ImGui::SeparatorText("回転設定");
-
-		/// ===回転の設定=== ///
-		if (ImGui::Checkbox("回転を有効化", &currentDefinition_.rotation.enableRotation)) {
-			if (previewParticle_) {
-				previewParticle_->SetDefinition(currentDefinition_);
+		pendingEdit_ |= changed;
+		if (pendingEdit_ && !ImGui::IsAnyItemActive()) {
+			history_.PushState(effect_);
+			pendingEdit_ = false;
+			if (preview_ && !compareOriginal_) RestartPreview();
+		}
+		if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::GetIO().WantTextInput) {
+			if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z) && history_.CanUndo()) {
+				effect_ = history_.Undo();
+				if (preview_) RestartPreview();
+			}
+			if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Y) && history_.CanRedo()) {
+				effect_ = history_.Redo();
+				if (preview_) RestartPreview();
 			}
 		}
-
-		if (currentDefinition_.rotation.enableRotation) {
-			ImGui::Spacing();
-
-			// ===初期回転設定=== ///
-			ImGui::SeparatorText("初期回転");
-
-			if (ImGui::Checkbox("初期回転をランダム化", &currentDefinition_.rotation.randomInitialRotation)) {
-				if (previewParticle_) {
-					previewParticle_->SetDefinition(currentDefinition_);
-				}
-			}
-
-			bool initialRotationChanged = false;
-			if (currentDefinition_.rotation.randomInitialRotation) {
-				ImGui::Text("初期回転範囲（ラジアン）");
-				initialRotationChanged |= DragFloat3WithHistory("最小初期回転", &currentDefinition_.rotation.initialRotationMin, 0.01f, -6.28f, 6.28f);
-				initialRotationChanged |= DragFloat3WithHistory("最大初期回転", &currentDefinition_.rotation.initialRotationMax, 0.01f, -6.28f, 6.28f);
-			} else {
-				ImGui::Text("固定初期回転（ラジアン）");
-				initialRotationChanged |= DragFloat3WithHistory("初期回転", &currentDefinition_.rotation.initialRotationMin, 0.01f, -6.28f, 6.28f);
-			}
-
-			if (initialRotationChanged && previewParticle_) {
-				previewParticle_->SetDefinition(currentDefinition_);
-			}
-
-			ImGui::Spacing();
-			ImGui::Separator();
-
-			/// ===回転速度設定=== ///
-			ImGui::SeparatorText("回転速度");
-
-			if (ImGui::Checkbox("ランダム回転速度", &currentDefinition_.rotation.randomRotation)) {
-				if (previewParticle_) {
-					previewParticle_->SetDefinition(currentDefinition_);
-				}
-			}
-			ImGui::TextDisabled("オフの場合は固定速度で回転");
-
-			ImGui::Spacing();
-
-			bool rotationChanged = false;
-
-			if (currentDefinition_.rotation.randomRotation) {
-				ImGui::Text("回転速度範囲（ラジアン/秒)");
-				rotationChanged |= DragFloat3WithHistory("最小回転速度", &currentDefinition_.rotation.rotationSpeedMin, 0.1f, -10.0f, 10.0f);
-				rotationChanged |= DragFloat3WithHistory("最大回転速度", &currentDefinition_.rotation.rotationSpeedMax, 0.1f, -10.0f, 10.0f);
-			} else {
-				ImGui::Text("固定回転速度（ラジアン/秒)");
-				rotationChanged |= DragFloat3WithHistory("回転速度", &currentDefinition_.rotation.rotationSpeedMin, 0.1f, -10.0f, 10.0f);
-			}
-
-			if (rotationChanged && previewParticle_) {
-				previewParticle_->SetParameter(ParticleParameter::RotationSpeedX, currentDefinition_.rotation.rotationSpeedMin.x);
-				previewParticle_->SetParameter(ParticleParameter::RotationSpeedY, currentDefinition_.rotation.rotationSpeedMin.y);
-				previewParticle_->SetParameter(ParticleParameter::RotationSpeedZ, currentDefinition_.rotation.rotationSpeedMin.z);
-			}
-
-			ImGui::Spacing();
-		} else {
-			ImGui::Spacing();
-			ImGui::TextDisabled("回転が無効化されています");
-		}
-	}
-
-	///-------------------------------------------/// 
-	/// 発生設定UI
-	///-------------------------------------------///
-	void ParticleEditor::RenderEmissionSettings() {
-		ImGui::SeparatorText("発生設定");
-
-		/// ===寿命の設定=== ///
-		ImGui::Text("パーティクル寿命 (秒)");
-		bool lifetimeChanged = false;
-		lifetimeChanged |= DragFloatWithHistory("最小寿命", &currentDefinition_.emission.lifetimeMin, 0.1f, 0.1f, 100.0f);
-		lifetimeChanged |= DragFloatWithHistory("最大寿命", &currentDefinition_.emission.lifetimeMax, 0.1f, 0.1f, 100.0f);
-		ImGui::TextDisabled("各パーティクルの寿命はこの範囲でランダム");
-
-		if (lifetimeChanged && previewParticle_) {
-			previewParticle_->SetParameter(ParticleParameter::LifetimeMin, currentDefinition_.emission.lifetimeMin);
-			previewParticle_->SetParameter(ParticleParameter::LifetimeMax, currentDefinition_.emission.lifetimeMax);
-		}
-
-		ImGui::Spacing();
-		ImGui::Separator();
-
-		/// ===発生範囲の設定=== ///
-		ImGui::Text("発生範囲");
-		bool rangeChanged = false;
-		rangeChanged |= DragFloatWithHistory("X軸範囲", &currentDefinition_.physics.explosionRange.x, 0.1f, 0.0f, 20.0f);
-		rangeChanged |= DragFloatWithHistory("Y軸範囲", &currentDefinition_.physics.explosionRange.y, 0.1f, 0.0f, 20.0f);
-		rangeChanged |= DragFloatWithHistory("Z軸範囲", &currentDefinition_.physics.explosionRange.z, 0.1f, 0.0f, 20.0f);
-		ImGui::TextDisabled("各軸方向の発生範囲（±指定値の範囲内）");
-
-		if (rangeChanged && previewParticle_) {
-			previewParticle_->SetDefinition(currentDefinition_);
-		}
-
-		ImGui::Spacing();
-		ImGui::Separator();
-
-		/// ===発生モード=== ///
-		ImGui::Text("発生モード");
-		if (ImGui::Checkbox("一度に大量", &currentDefinition_.emission.isBurst)) {
-			if (previewParticle_) {
-				// バーストモード切り替え時は再生成
-				ResetPreview();
-				CreatePreviewParticle();
-				if (isPlaying_) {
-					PlayPreview();
-				}
-			}
-		}
-		ImGui::TextDisabled("一度に大量発生するか、継続的に発生するか");
-		ImGui::Spacing();
-
-		if (currentDefinition_.emission.isBurst) {
-			// バーストモード設定
-			int burstCount = static_cast<int>(currentDefinition_.emission.burstCount);
-			if (ImGui::DragInt("パーティクル数", &burstCount, 1, 1, 10000)) {
-				currentDefinition_.emission.burstCount = static_cast<uint32_t>(burstCount);
-
-				if (previewParticle_) {
-					previewParticle_->SetParameter(ParticleParameter::BurstCount, static_cast<float>(currentDefinition_.emission.burstCount));
-				}
-			}
-			ImGui::TextDisabled("一度に発生するパーティクルの数");
-		} else {
-			// 連続発生モード設定
-			bool emissionChanged = false;
-			emissionChanged |= DragFloatWithHistory("発生レート（個/秒）", &currentDefinition_.emission.emissionRate, 0.1f, 0.1f, 1000.0f);
-			ImGui::TextDisabled("1秒あたりに発生するパーティクル数");
-
-			emissionChanged |= DragFloatWithHistory("発生頻度（秒）", &currentDefinition_.emission.frequency, 0.01f, 0.01f, 10.0f);
-			ImGui::TextDisabled("パーティクルを発生させる間隔");
-
-			if (emissionChanged && previewParticle_) {
-				previewParticle_->SetParameter(ParticleParameter::EmissionRate, currentDefinition_.emission.emissionRate);
-				previewParticle_->SetParameter(ParticleParameter::Frequency, currentDefinition_.emission.frequency);
-			}
-
-			ImGui::Spacing();
-			ImGui::Text("実際の発生数");
-			uint32_t actualCount = static_cast<uint32_t>(currentDefinition_.emission.emissionRate * currentDefinition_.emission.frequency);
-			ImGui::TextColored(ImVec4(0.4f, 1.0f, 0.4f, 1.0f), "%u 個ずつ発生", actualCount);
-		}
-
-		ImGui::TextDisabled("1回の発生で生成される粒子数");
-		ImGui::Spacing();
-		ImGui::Separator();
-	}
-
-	///-------------------------------------------/// 
-	/// 高度設定UI
-	///-------------------------------------------///
-	void ParticleEditor::RenderAdvancedSettings() {
-		ImGui::SeparatorText("動作設定");
-
-		// ===軌跡パーティクル設定=== ///
-		ImGui::SeparatorText("軌跡パーティクル");
-		if (ImGui::Checkbox("軌跡パーティクルモード", &currentDefinition_.advanced.isTrajectoryParticle)) {
-			if (previewParticle_) {
-				previewParticle_->SetDefinition(currentDefinition_);
-			}
-			// 軌跡モードをオフにした場合、プレビューモードも自動でオフ
-			if (!currentDefinition_.advanced.isTrajectoryParticle) {
-				trajectoryPreviewMode_ = false;
-			}
-		}
-		ImGui::TextDisabled("攻撃の軌道などに使用する連続発生モード");
-
-		if (currentDefinition_.advanced.isTrajectoryParticle) {
-			ImGui::Indent();
-
-			// 軌跡間隔設定
-			if (DragFloatWithHistory("軌跡間隔 (秒)", &currentDefinition_.advanced.trailSpacing, 0.001f, 0.001f, 0.1f)) {
-				if (previewParticle_) {
-					previewParticle_->SetDefinition(currentDefinition_);
-				}
-			}
-			ImGui::TextDisabled("パーティクルを発生させる間隔");
-
-			ImGui::Checkbox("停止時にクリア", &currentDefinition_.advanced.clearOnStop);
-			ImGui::TextDisabled("発生停止時に既存のパーティクルをクリア");
-
-			ImGui::Spacing();
-			ImGui::Separator();
-
-			// 軌跡プレビュー設定
-			ImGui::Text("プレビュー設定");
-			ImGui::Checkbox("軌跡プレビューモード", &trajectoryPreviewMode_);
-			ImGui::TextDisabled("エミッタを自動で移動させて軌跡を確認");
-
-			if (trajectoryPreviewMode_) {
-				ImGui::Spacing();
-				ImGui::Text("軌跡経路設定");
-				DragFloat3WithHistory("開始位置", &trajectoryStartPos_, 0.1f, -20.0f, 20.0f);
-				DragFloat3WithHistory("終了位置", &trajectoryEndPos_, 0.1f, -20.0f, 20.0f);
-				DragFloatWithHistory("移動速度", &trajectorySpeed_, 0.1f, 0.1f, 5.0f);
-				DragFloat3WithHistory("基本回転", &trajectoryRotation_, 0.1f, -6.28f, 6.28f);
-
-				ImGui::Spacing();
-
-				// 進行状況表示
-				ImGui::ProgressBar(trajectoryProgress_, ImVec2(-1, 0));
-				ImGui::TextColored(ImVec4(0.4f, 1.0f, 0.4f, 1.0f),
-					"進行度: %.1f%% | 位置: (%.1f, %.1f, %.1f)",
-					trajectoryProgress_ * 100.0f,
-					previewPosition_.x,
-					previewPosition_.y,
-					previewPosition_.z
-				);
-			}
-
-			ImGui::Unindent();
-		}
-		ImGui::Spacing();
-		ImGui::Separator();
-
-		// ===渦巻=== ///
-		ImGui::SeparatorText("渦巻動作");
-		auto& motion = currentDefinition_.advanced.motion;
-
-		/// ===渦巻き運動=== ///
-		if (ImGui::Checkbox("渦巻き運動", &motion.enableSwirling)) {
-			if (previewParticle_) {
-				previewParticle_->SetDefinition(currentDefinition_);
-			}
-		}
-		// 渦巻運動パラメータの設定
-		if (motion.enableSwirling) {
-			ImGui::Indent();
-			// 渦巻き速度
-			if (DragFloatWithHistory("渦巻き速度", &motion.swirlingSpeed, 0.1f, 0.0f, 20.0f)) {
-				if (previewParticle_) {
-					previewParticle_->SetDefinition(currentDefinition_);
-				}
-			}
-			// 拡散速度
-			if (DragFloatWithHistory("拡散速度", &motion.expansionRate, 0.1f, 0.0f, 5.0f)) {
-				if (previewParticle_) {
-					previewParticle_->SetDefinition(currentDefinition_);
-				}
-			}
-			ImGui::Unindent();
-		}
-		ImGui::Spacing();
-
-		// エミッタ追従
-		if (ImGui::Checkbox("エミッタに追従", &motion.followEmitter)) {
-			if (previewParticle_) {
-				previewParticle_->SetDefinition(currentDefinition_);
-			}
-		}
-		// 追従パラメータの設定
-		ImGui::TextDisabled("エミッタの移動に追従する");
-		if (motion.followEmitter) {
-			ImGui::Indent();
-			// 追従強度
-			if (ImGui::SliderFloat("追従強度", &motion.followStrength, 0.0f, 1.0f)) {
-				if (previewParticle_) {
-					previewParticle_->SetDefinition(currentDefinition_);
-				}
-			}
-			ImGui::TextDisabled("0.0 = 追従しない、1.0 = 完全追従");
-			ImGui::Unindent();
-		}
-		ImGui::Spacing();
-
-		// 回転影響
-		if (ImGui::Checkbox("回転影響を受ける", &motion.useRotationInfluence)) {
-			if (previewParticle_) {
-				previewParticle_->SetDefinition(currentDefinition_);
-			}
-		}
-		ImGui::TextDisabled("エミッタの回転がパーティクルに影響");
-		// 回転影響パラメータの設定
-		if (motion.useRotationInfluence) {
-			ImGui::Indent();
-			// 回転影響係数
-			if (DragFloatWithHistory("回転影響係数", &motion.rotationInfluence, 0.1f, 0.0f, 5.0f)) {
-				if (previewParticle_) {
-					previewParticle_->SetDefinition(currentDefinition_);
-				}
-			}
-			ImGui::Unindent();
-		}
-		ImGui::Spacing();
-
-		// 速度減衰
-		if (ImGui::Checkbox("速度減衰を有効化", &motion.enableVelocityDamping)) {
-			if (previewParticle_) {
-				previewParticle_->SetDefinition(currentDefinition_);
-			}
-		}
-		if (motion.enableVelocityDamping) {
-			ImGui::Indent();
-			if (ImGui::SliderFloat("速度減衰率", &motion.velocityDamping, 0.0f, 1.0f)) {
-				if (previewParticle_) {
-					previewParticle_->SetDefinition(currentDefinition_);
-				}
-			}
-		}
-		ImGui::TextDisabled("毎フレーム速度に掛ける係数 (1.0 = 減衰なし)");
-		ImGui::Spacing();
-
-		// ビルボード回転
-		ImGui::Checkbox("ビルボード回転", &motion.enableBillboardRotation);
-		// ビルボード回転パラメータの設定
-		if (motion.enableBillboardRotation) {
-			ImGui::Indent();
-			// 回転速度
-			if (DragFloatWithHistory("回転速度", &motion.billboardRotationSpeed, 0.1f, 0.0f, 10.0f)) {
-				if (previewParticle_) {
-					previewParticle_->SetDefinition(currentDefinition_);
-				}
-			}
-			ImGui::Unindent();
-		}
-		ImGui::Spacing();
-		ImGui::Separator();
-
-		// プリセットボタン
-		ImGui::SeparatorText("プリセット");
-		if (ImGui::Button("攻撃軌跡プリセット", ImVec2(200, 30))) {
-			ApplyTrajectoryPreset();
-		}
-		ImGui::SameLine();
-		if (ImGui::Button("爆発プリセット", ImVec2(200, 30))) {
-			ApplyExplosionPreset();
-		}
-		ImGui::SameLine();
-		if (ImGui::Button("煙プリセット", ImVec2(200, 30))) {
-			ApplySmokePreset();
-		}
-	}
-
-	///-------------------------------------------/// 
-	/// プレビューコントロールUI
-	///-------------------------------------------///
-	void ParticleEditor::RenderPreviewControls() {
-		ImGui::SeparatorText("プレビュー");
-
-		// 再生/停止ボタン
-		if (isPlaying_) {
-			if (ImGui::Button("停止", ImVec2(100, 30))) {
-				StopPreview();
-			}
-		} else {
-			if (ImGui::Button("再生", ImVec2(100, 30))) {
-				PlayPreview();
-			}
-		}
-
-		ImGui::SameLine();
-
-		// リセットボタン
-		if (ImGui::Button("リセット", ImVec2(100, 30))) {
-			ResetPreview();
-		}
-
-		ImGui::SameLine();
-
-		// 自動リプレイチェックボックス
-		ImGui::Checkbox("自動リプレイ", &autoReplay_);
-		ImGui::Spacing();
-		ImGui::Separator();
-
-		// ブレンドモード選択
-		ImGui::Text("ブレンドモード");
-		const char* blendModes[] = {
-			"なし",
-			"通常",
-			"加算",
-			"減算",
-			"乗算",
-			"スクリーン"
-		};
-		int currentBlendMode = static_cast<int>(previewBlendMode_);
-		if (ImGui::Combo("##BlendMode", &currentBlendMode, blendModes, IM_ARRAYSIZE(blendModes))) {
-			previewBlendMode_ = static_cast<BlendMode>(currentBlendMode);
-		}
-		ImGui::TextDisabled("プレビュー描画時の合成モード");
-
-		// プレビュー状態表示
-		if (isPlaying_ && previewParticle_) {
-			ImGui::Spacing();
-			ImGui::Text("アクティブパーティクル数: %u", previewParticle_->GetActiveParticleCount());
-		}
-	}
-
-	///-------------------------------------------/// 
-	/// ファイル操作UI
-	///-------------------------------------------///
-	void ParticleEditor::RenderFileOperations() {
-		ImGui::Separator();
-		ImGui::SeparatorText("ファイル操作");
-
-		// ファイルパス入力
-		ImGui::InputText("保存先パス", filePathBuffer_, sizeof(filePathBuffer_));
-		ImGui::TextDisabled(".json拡張子は自動で付加されます");
-
-		ImGui::Spacing();
-
-		// 保存・読み込みボタン
-		if (ImGui::Button("保存", ImVec2(120, 30))) {
-			SaveToJson();
-		}
-
-		ImGui::SameLine();
-
-		if (ImGui::Button("読み込み", ImVec2(120, 30))) {
-			LoadFromJson();
-		}
-
-		// 現在のファイルパスを表示
-		if (!currentFilePath_.empty()) {
-			ImGui::Spacing();
-			ImGui::TextColored(ImVec4(0.4f, 1.0f, 0.4f, 1.0f), "現在のファイル:");
-			ImGui::TextWrapped("%s", currentFilePath_.c_str());
-		}
-
-		// プリセット選択
-		if (!availablePresets_.empty()) {
-			ImGui::Spacing();
-			ImGui::Separator();
-			ImGui::Text("プリセット読み込み:");
-			if (ImGui::Combo("##Presets", &selectedPresetIndex_,
-				[](void* data, int idx, const char** out_text) {
-					auto& presets = *static_cast<std::vector<std::string>*>(data);
-					*out_text = presets[idx].c_str();
-					return true;
-				}, &availablePresets_, static_cast<int>(availablePresets_.size()))) {
-				strcpy_s(filePathBuffer_, availablePresets_[selectedPresetIndex_].c_str());
-				LoadFromJson();
-			}
-		}
-
-	}
-
-	///-------------------------------------------/// 
-	/// 利用可能なモデル更新
-	///-------------------------------------------///
-	void ParticleEditor::UpdateAvailableModels() {
-		availableModels_.clear();
-		// 実際の実装では、Assets/Modelsディレクトリをスキャンする
-		availableModels_.push_back("plane");
-		availableModels_.push_back("sphere");
-		availableModels_.push_back("cube");
-		availableModels_.push_back("triangle");
-	}
-
-	///-------------------------------------------/// 
-	/// 利用可能なテクスチャ更新
-	///-------------------------------------------///
-	void ParticleEditor::UpdateAvailableTextures() {
-		availableTextures_.clear();
-		textureThumbCache_.clear();
-
-		// テクスチャの種類
-		availableTextures_ = {
-		"Particle", "circle", "circle2", "Solar", "Corona",
-		"Cloud", "Smoke", "gradationLine", "Spark", "Fire", "Flame", "FlameEye"
-		};
-
-		// サムネイルキャッシュを構築
-		if (textureManager_) {
-			for (const auto& name : availableTextures_){
-				D3D12_GPU_DESCRIPTOR_HANDLE handle = textureManager_->GetSRVHandleGPU(name);
-				// ハンドルが有れば登録
-				if (handle.ptr != 0) {
-					textureThumbCache_[name] = (ImTextureID)handle.ptr;
-				}
-			}
-		}  
-	}
-
-	///-------------------------------------------/// 
-	/// 利用可能なプリセット更新
-	///-------------------------------------------///
-	void ParticleEditor::UpdateAvailablePresets() {
-		availablePresets_.clear();
-
-		// Assets/Particlesディレクトリをスキャン
-		std::string path = kDefaultSavePath;
-		if (std::filesystem::exists(path)) {
-			for (const auto& entry : std::filesystem::directory_iterator(path)) {
-				if (entry.path().extension() == kFileExtension) {
-					availablePresets_.push_back(entry.path().string());
-				}
-			}
-		}
-	}
-
-	///-------------------------------------------/// 
-	/// 軌跡プレビューの更新
-	///-------------------------------------------///
-	void ParticleEditor::UpdateTrajectoryPreview() {
-		float deltaTime = Service::DeltaTime::GetDeltaTime();
-
-		// 進行度を更新
-		trajectoryProgress_ += deltaTime * trajectorySpeed_;
-
-		// ループ
-		if (trajectoryProgress_ >= 1.0f) {
-			trajectoryProgress_ = 0.0f;
-		}
-
-		// 現在位置を補間（線形補間）
-		Vector3 currentPos;
-		currentPos.x = trajectoryStartPos_.x + (trajectoryEndPos_.x - trajectoryStartPos_.x) * trajectoryProgress_;
-		currentPos.y = trajectoryStartPos_.y + (trajectoryEndPos_.y - trajectoryStartPos_.y) * trajectoryProgress_;
-		currentPos.z = trajectoryStartPos_.z + (trajectoryEndPos_.z - trajectoryStartPos_.z) * trajectoryProgress_;
-
-		// 回転も補間（オプション：螺旋運動など）
-		Vector3 currentRot = trajectoryRotation_;
-		currentRot.y += trajectoryProgress_ * 3.14159f * 2.0f; // 1周回転
-
-		// エミッタ位置と回転を更新
-		previewParticle_->SetEmitterPosition(currentPos);
-		previewParticle_->SetEmitterRotate(currentRot);
-	}
-
-	///-------------------------------------------/// 
-	/// プリセット適用関数
-	///-------------------------------------------///
-	void ParticleEditor::ApplyTrajectoryPreset() {
-		// 攻撃軌跡用のプリセット
-		currentDefinition_.advanced.isTrajectoryParticle = true;
-		currentDefinition_.advanced.trailSpacing = 0.008f;
-		currentDefinition_.advanced.clearOnStop = true;
-
-		currentDefinition_.advanced.emissionPattern.pattern = ParticleEmissionPattern::Pattern::Sphere;
-		currentDefinition_.advanced.emissionPattern.patternRadius = 0.25f;
-		currentDefinition_.advanced.emissionPattern.particlesPerEmit = 6;
-
-		currentDefinition_.advanced.motion.enableSwirling = true;
-		currentDefinition_.advanced.motion.swirlingSpeed = 3.0f;
-		currentDefinition_.advanced.motion.expansionRate = 0.8f;
-		currentDefinition_.advanced.motion.useRotationInfluence = true;
-		currentDefinition_.advanced.motion.rotationInfluence = 1.2f;
-		currentDefinition_.advanced.motion.velocityDamping = 0.95f;
-		currentDefinition_.advanced.motion.enableBillboardRotation = true;
-		currentDefinition_.advanced.motion.billboardRotationSpeed = 3.0f;
-
-		currentDefinition_.advanced.colorGradient.useGradient = true;
-		currentDefinition_.advanced.colorGradient.primaryColor = { 0.2f, 0.8f, 1.0f, 1.0f };
-		currentDefinition_.advanced.colorGradient.secondaryColor = { 1.0f, 0.9f, 0.3f, 1.0f };
-		currentDefinition_.advanced.colorGradient.oscillateColor = true;
-
-		currentDefinition_.advanced.scaleAnimation.type = ParticleScaleAnimation::AnimationType::Bounce;
-		currentDefinition_.advanced.scaleAnimation.startScale = 0.3f;
-		currentDefinition_.advanced.scaleAnimation.maxScale = 1.5f;
-		currentDefinition_.advanced.scaleAnimation.endScale = 0.1f;
-
-		currentDefinition_.emission.lifetimeMin = 0.4f;
-		currentDefinition_.emission.lifetimeMax = 0.8f;
-
-		if (previewParticle_) {
-			ResetPreview();
-			CreatePreviewParticle();
-			PlayPreview();
-		}
-	}
-	void ParticleEditor::ApplyExplosionPreset() {
-		// 爆発用のプリセット
-		currentDefinition_.advanced.isTrajectoryParticle = false;
-		currentDefinition_.advanced.emissionPattern.pattern = ParticleEmissionPattern::Pattern::Burst;
-		currentDefinition_.advanced.emissionPattern.patternRadius = 2.0f;
-		currentDefinition_.advanced.emissionPattern.particlesPerEmit = 30;
-
-		currentDefinition_.advanced.motion.enableSwirling = false;
-		currentDefinition_.advanced.motion.velocityDamping = 0.92f;
-
-		currentDefinition_.advanced.colorGradient.useGradient = true;
-		currentDefinition_.advanced.colorGradient.primaryColor = { 1.0f, 0.5f, 0.0f, 1.0f };
-		currentDefinition_.advanced.colorGradient.secondaryColor = { 1.0f, 0.0f, 0.0f, 1.0f };
-
-		currentDefinition_.advanced.scaleAnimation.type = ParticleScaleAnimation::AnimationType::EaseOut;
-		currentDefinition_.emission.isBurst = true;
-		currentDefinition_.emission.burstCount = 50;
-
-		if (previewParticle_) {
-			ResetPreview();
-			CreatePreviewParticle();
-			PlayPreview();
-		}
-	}
-	void ParticleEditor::ApplyMagicCirclePreset() {
-		// 魔法陣用のプリセット
-		currentDefinition_.advanced.emissionPattern.pattern = ParticleEmissionPattern::Pattern::Ring;
-		currentDefinition_.advanced.emissionPattern.patternRadius = 3.0f;
-		currentDefinition_.advanced.emissionPattern.particlesPerEmit = 12;
-
-		currentDefinition_.advanced.motion.enableSwirling = true;
-		currentDefinition_.advanced.motion.swirlingSpeed = 2.0f;
-		currentDefinition_.advanced.motion.followEmitter = true;
-		currentDefinition_.advanced.motion.followStrength = 0.8f;
-
-		currentDefinition_.advanced.colorGradient.useGradient = true;
-		currentDefinition_.advanced.colorGradient.primaryColor = { 0.5f, 0.2f, 1.0f, 1.0f };
-		currentDefinition_.advanced.colorGradient.secondaryColor = { 0.8f, 0.8f, 1.0f, 1.0f };
-		currentDefinition_.advanced.colorGradient.oscillateColor = true;
-
-		currentDefinition_.advanced.scaleAnimation.type = ParticleScaleAnimation::AnimationType::Pulse;
-		currentDefinition_.emission.isBurst = false;
-		currentDefinition_.emission.emissionRate = 20.0f;
-		currentDefinition_.emission.frequency = 0.05f;
-
-		if (previewParticle_) {
-			ResetPreview();
-			CreatePreviewParticle();
-			PlayPreview();
-		}
-	}
-	void ParticleEditor::ApplySmokePreset() {
-		// 煙用のプリセット
-		currentDefinition_.advanced.emissionPattern.pattern = ParticleEmissionPattern::Pattern::Cone;
-		currentDefinition_.advanced.emissionPattern.patternRadius = 0.5f;
-		currentDefinition_.advanced.emissionPattern.patternAngle = 30.0f;
-		currentDefinition_.advanced.emissionPattern.particlesPerEmit = 3;
-
-		currentDefinition_.advanced.motion.enableSwirling = true;
-		currentDefinition_.advanced.motion.swirlingSpeed = 0.5f;
-		currentDefinition_.advanced.motion.expansionRate = 1.5f;
-		currentDefinition_.advanced.motion.velocityDamping = 0.98f;
-
-		currentDefinition_.advanced.colorGradient.useGradient = true;
-		currentDefinition_.advanced.colorGradient.primaryColor = { 0.3f, 0.3f, 0.3f, 0.8f };
-		currentDefinition_.advanced.colorGradient.secondaryColor = { 0.6f, 0.6f, 0.6f, 0.2f };
-
-		currentDefinition_.advanced.scaleAnimation.type = ParticleScaleAnimation::AnimationType::Linear;
-		currentDefinition_.advanced.scaleAnimation.startScale = 0.5f;
-		currentDefinition_.advanced.scaleAnimation.endScale = 3.0f;
-
-		currentDefinition_.emission.lifetimeMin = 2.0f;
-		currentDefinition_.emission.lifetimeMax = 3.0f;
-		currentDefinition_.physics.upwardForce = 2.0f;
-
-		if (previewParticle_) {
-			ResetPreview();
-			CreatePreviewParticle();
-			PlayPreview();
-		}
-	}
-
-	///-------------------------------------------/// 
-	/// 履歴管理
-	///-------------------------------------------///
-	void ParticleEditor::RecordHistory() {
-		historyManager_->PushState(currentDefinition_);
-	}
-	///-------------------------------------------/// 
-	/// 履歴管理付きドラッグフロートUI
-	///-------------------------------------------///
-	bool ParticleEditor::DragFloatWithHistory(const char* label, float* v, float v_speed, float v_min, float v_max) {
-
-		v_max;
-		bool changed = ImGui::DragFloat(label, v, v_speed, v_min, v_max);
-
-		// ドラッグが終わった瞬間に履歴を保存
-		if (ImGui::IsItemDeactivatedAfterEdit()) {
-			RecordHistory();
-		}
-
-		return changed; // ドラッグ中かどうかを返す
-	}
-
-	///-------------------------------------------/// 
-	/// 履歴管理付きドラッグフロートUI(Vector3)
-	///-------------------------------------------///
-	bool ParticleEditor::DragFloat3WithHistory(const char* label, Vector3* v, float v_speed, float v_min, float v_max) {
-		bool changed = ImGui::DragFloat3(label, &v->x, v_speed, v_min, v_max);
-
-		// ドラッグが終わった瞬間に履歴を保存
-		if (ImGui::IsItemDeactivatedAfterEdit()) {
-			RecordHistory();
-		}
-
-		return changed; // ドラッグ中かどうかを返す
-
+		ImGui::End();
 	}
 }
-#endif // USE_IMGUI
+#endif

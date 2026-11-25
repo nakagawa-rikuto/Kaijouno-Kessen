@@ -2,9 +2,15 @@
 // Math
 #include "Math/sMath.h"
 // c++
-#include <numbers>
+#include <algorithm>
 
 namespace MiiEngine {
+    namespace {
+        std::uniform_real_distribution<float> Range(float a, float b) {
+            return std::uniform_real_distribution<float>((std::min)(a, b), (std::max)(a, b));
+        }
+    }
+
     ///-------------------------------------------/// 
     /// 単一パーティクル生成
     ///-------------------------------------------///
@@ -31,9 +37,9 @@ namespace MiiEngine {
             definition.physics.explosionRange.y > 0.0f ||
             definition.physics.explosionRange.z > 0.0f) {
 
-            std::uniform_real_distribution<float> distX(-definition.physics.explosionRange.x, definition.physics.explosionRange.x);
-            std::uniform_real_distribution<float> distY(-definition.physics.explosionRange.y, definition.physics.explosionRange.y);
-            std::uniform_real_distribution<float> distZ(-definition.physics.explosionRange.z, definition.physics.explosionRange.z);
+            auto distX = Range(-definition.physics.explosionRange.x, definition.physics.explosionRange.x);
+            auto distY = Range(-definition.physics.explosionRange.y, definition.physics.explosionRange.y);
+            auto distZ = Range(-definition.physics.explosionRange.z, definition.physics.explosionRange.z);
 
             offset = {
                 distX(randomEngine),
@@ -68,13 +74,13 @@ namespace MiiEngine {
 
         if (definition.physics.useRandomVelocity) {
             // ランダム範囲内で速度を生成
-            std::uniform_real_distribution<float> distX(
+            auto distX = Range(
                 definition.physics.velocityMin.x,
                 definition.physics.velocityMax.x);
-            std::uniform_real_distribution<float> distY(
+            auto distY = Range(
                 definition.physics.velocityMin.y,
                 definition.physics.velocityMax.y);
-            std::uniform_real_distribution<float> distZ(
+            auto distZ = Range(
                 definition.physics.velocityMin.z,
                 definition.physics.velocityMax.z);
 
@@ -117,13 +123,13 @@ namespace MiiEngine {
         const ParticleDefinition& definition,
         std::mt19937& randomEngine) {
 
-        std::uniform_real_distribution<float> distX(
+        auto distX = Range(
             definition.rotation.initialRotationMin.x,
             definition.rotation.initialRotationMax.x);
-        std::uniform_real_distribution<float> distY(
+        auto distY = Range(
             definition.rotation.initialRotationMin.y,
             definition.rotation.initialRotationMax.y);
-        std::uniform_real_distribution<float> distZ(
+        auto distZ = Range(
             definition.rotation.initialRotationMin.z,
             definition.rotation.initialRotationMax.z);
 
@@ -141,13 +147,13 @@ namespace MiiEngine {
         const ParticleDefinition& definition,
         std::mt19937& randomEngine) {
 
-        std::uniform_real_distribution<float> distX(
+        auto distX = Range(
             definition.appearance.startScaleMin.x,
             definition.appearance.startScaleMax.x);
-        std::uniform_real_distribution<float> distY(
+        auto distY = Range(
             definition.appearance.startScaleMin.y,
             definition.appearance.startScaleMax.y);
-        std::uniform_real_distribution<float> distZ(
+        auto distZ = Range(
             definition.appearance.startScaleMin.z,
             definition.appearance.startScaleMax.z);
 
@@ -165,7 +171,7 @@ namespace MiiEngine {
         const ParticleDefinition& definition,
         std::mt19937& randomEngine) {
 
-        std::uniform_real_distribution<float> dist(
+        auto dist = Range(
             definition.emission.lifetimeMin,
             definition.emission.lifetimeMax);
 

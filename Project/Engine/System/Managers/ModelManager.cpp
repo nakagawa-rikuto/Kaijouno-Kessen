@@ -56,6 +56,11 @@ namespace MiiEngine {
 		return modelDates_.at(directorPath);
 	}
 
+	std::string ModelManager::GetDefaultTextureKey(const std::string& modelName) const {
+		const auto model = modelDates_.find(modelName);
+		return model == modelDates_.end() ? std::string{} : model->second.material.textureFilePath;
+	}
+
 	///-------------------------------------------/// 
 	/// .mltファイルの読み込み
 	///-------------------------------------------///

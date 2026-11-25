@@ -5,7 +5,7 @@ namespace MiiEngine {
 	///-------------------------------------------/// 
 	/// 状態の保存
 	///-------------------------------------------///
-	void ParticleHistory::PushState(const ParticleDefinition& state) {
+	void ParticleHistory::PushState(const ParticleEffectDefinition& state) {
 		// もし過去の状態に戻っている途中で新しい操作をしたら、それ以降の未来（Redo履歴）を消す
 		if (currentIndex_ < static_cast<int>(history_.size()) - 1) {
 			history_.erase(history_.begin() + currentIndex_ + 1, history_.end());
@@ -35,7 +35,7 @@ namespace MiiEngine {
 	///-------------------------------------------/// 
 	/// Undoした後の状態を返す
 	///-------------------------------------------///
-	ParticleDefinition ParticleHistory::Undo() {
+	ParticleEffectDefinition ParticleHistory::Undo() {
 		if (CanUndo()) {
 			currentIndex_--;
 		}
@@ -45,7 +45,7 @@ namespace MiiEngine {
 	///-------------------------------------------/// 
 	/// Redoした後の状態を返す
 	///-------------------------------------------///
-	ParticleDefinition ParticleHistory::Redo() {
+	ParticleEffectDefinition ParticleHistory::Redo() {
 		if (CanRedo()) {
 			currentIndex_++;
 		}

@@ -124,7 +124,7 @@ namespace MiiEngine {
 
 	private:
 		// 定義ベース
-		std::map<std::string, ParticleDefinition> definitions_;
+		std::map<std::string, ParticleEffectDefinition> definitions_;
 
 		// アクティブなパーティクル
 		std::vector<std::unique_ptr<ParticleGroup>> activeParticles_;
