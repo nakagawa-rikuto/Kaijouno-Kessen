@@ -1,14 +1,10 @@
 #include "ParticleSetUp.h"
 // c++
-#include <cassert>
-#include <fstream>
+#include <cstring>
 #include <numbers>
 // Service
-#include "Service/Locator.h"
 #include "Service/GraphicsResourceGetter.h"
 #include "Service/Render.h"
-// Managers
-#include "Engine/System/Managers/SRVManager.h"
 // Math
 #include "Math/sMath.h"
 
@@ -16,15 +12,7 @@ namespace MiiEngine {
 	///-------------------------------------------/// 
 	/// コンストラクタ・デストラクタ
 	///-------------------------------------------///
-	ParticleSetUp::~ParticleSetUp() {
-		// SRVインデックスを解放
-		if (srvData_.srvManager_ != nullptr) {
-			srvData_.srvManager_->Free(srvData_.srvIndex);
-		}
-		vertex_.reset();
-		index_.reset();
-		common_.reset();
-	}
+	ParticleSetUp::~ParticleSetUp() = default;
 
 
 	///-------------------------------------------/// 
@@ -32,12 +20,6 @@ namespace MiiEngine {
 	///-------------------------------------------///
 	// Texture
 	void ParticleSetUp::SetTexture(const std::string& fileName) { modelData_.material.textureFilePath = fileName; }
-	// Material
-	void ParticleSetUp::SetMaterialData(const Vector4& color, const Matrix4x4& uvTransform) { common_->SetMaterialData(color, uvTransform); }
-	// instancing
-	void ParticleSetUp::SetInstancingData(size_t index, const Vector4& color, const Matrix4x4& WVP, const Matrix4x4& World) { common_->SetInstancingData(index, color, WVP, World); }
-
-
 	///-------------------------------------------/// 
 	/// 初期化
 	///-------------------------------------------///
@@ -46,11 +28,8 @@ namespace MiiEngine {
 		/// ===コマンドリストのポインタの取得=== ///
 		ID3D12Device* device = Service::GraphicsResourceGetter::GetDXDevice();
 
-		// 引数の値を代入
-		kNumMaxInstance_ = kNumMaxInstance;
-
 		/// ===モデル読み込み=== ///
-		modelData_ = Service::GraphicsResourceGetter::GetModelData(filename); // ファイルパス
+		modelData_ = Service::GraphicsResourceGetter::GetModelData(filename);
 
 		/// ===生成=== ///
 		vertex_ = std::make_unique<VertexBuffer3D>();
@@ -75,8 +54,6 @@ namespace MiiEngine {
 		// Buffer
 		vertex_->Create(device, sizeof(VertexData3D) * vertexCount);
 		vertex_->GetBuffer()->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
-		// メモリコピー
-		std::memcpy(vertexData_, modelData_.vertices.data(), sizeof(VertexData3D) * modelData_.vertices.size());
 		// view
 		vertexBufferView_.BufferLocation = vertex_->GetBuffer()->GetGPUVirtualAddress();
 		vertexBufferView_.SizeInBytes = UINT(sizeof(VertexData3D) * vertexCount);
@@ -85,12 +62,16 @@ namespace MiiEngine {
 		/// ===index=== ///
 		index_->Create(device, sizeof(uint32_t) * indexCount);
 		index_->GetBuffer()->Map(0, nullptr, reinterpret_cast<void**>(&indexData_));
-		// メモリコピー
-		std::memcpy(indexData_, modelData_.indices.data(), sizeof(uint32_t) * modelData_.indices.size());
 		// view
 		indexBufferView_.BufferLocation = index_->GetBuffer()->GetGPUVirtualAddress();
 		indexBufferView_.SizeInBytes = UINT(sizeof(uint32_t) * indexCount);
 		indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
+
+		// 形状生成を行う場合はモデル頂点をコピーしない。
+		if (type != shapeType::kCircle && type != shapeType::kCylinder) {
+			std::memcpy(vertexData_, modelData_.vertices.data(), sizeof(VertexData3D) * vertexCount);
+			std::memcpy(indexData_, modelData_.indices.data(), sizeof(uint32_t) * indexCount);
+		}
 
 		// タイプ次第でVertexBufferを変更する
 		if (type == shapeType::kCircle) {
@@ -106,24 +87,18 @@ namespace MiiEngine {
 		modelData_.indices.resize(indexCount);
 
 		/// ===SetUp=== ///
-		common_->Initialize(device, kNumMaxInstance_);
-
-		/// ===SRV=== ///
-		srvData_.srvManager_ = Service::Locator::GetSRVManager(); // SRVManagerの取得
-		// SRVを作成するDescriptorHeapの場所設定
-		srvData_.srvIndex = srvData_.srvManager_->Allocate();
-		srvData_.srvHandleCPU = srvData_.srvManager_->GetCPUDescriptorHandle(srvData_.srvIndex);
-		srvData_.srvHandleGPU = srvData_.srvManager_->GetGPUDescriptorHandle(srvData_.srvIndex);
-		// SRVの生成
-		srvData_.srvManager_->CreateSRVForStructuredBuffer(
-			srvData_.srvIndex, common_->GetInstancing(), kNumMaxInstance_, sizeof(ParticleForGPU));
+		common_->Initialize(device, kNumMaxInstance);
 	}
 
 
 	///-------------------------------------------/// 
 	/// 描画
 	///-------------------------------------------///
-	void ParticleSetUp::Draw(const uint32_t instance, BlendMode mode) {
+	void ParticleSetUp::Simulate(const ParticleStep& step) {
+		common_->Simulate(Service::GraphicsResourceGetter::GetDXCommandList(), step);
+	}
+
+	void ParticleSetUp::Draw(uint32_t instance, BlendMode mode, const Matrix4x4& viewProjection, const Vector3& cameraRotation) {
 
 		/// ===コマンドリストのポインタの取得=== ///
 		ID3D12GraphicsCommandList* commandList = Service::GraphicsResourceGetter::GetDXCommandList();
@@ -138,7 +113,13 @@ namespace MiiEngine {
 		// materialの設定
 		common_->Bind(commandList);
 		// Instancingの設定
-		commandList->SetGraphicsRootDescriptorTable(1, srvData_.srvHandleGPU);
+		struct ViewConstants {
+			Matrix4x4 viewProjection;
+			Vector3 cameraRotation;
+		};
+		static_assert(sizeof(ViewConstants) == 19 * sizeof(uint32_t));
+		const ViewConstants constants{ viewProjection, cameraRotation };
+		commandList->SetGraphicsRoot32BitConstants(3, sizeof(ViewConstants) / sizeof(uint32_t), &constants, 0);
 		// テクスチャの設定
 		Service::Render::SetGraphicsRootDescriptorTable(commandList, 2, modelData_.material.textureFilePath);
 		// 描画（Drawコール）

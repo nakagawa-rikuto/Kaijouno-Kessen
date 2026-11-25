@@ -10,9 +10,6 @@
 #include <memory>
 
 namespace MiiEngine {
-	/// ===前方宣言=== ///
-	class SRVManager;
-
 	///=====================================================/// 
 	/// Particle共通描画設定
 	///=====================================================///
@@ -35,27 +32,15 @@ namespace MiiEngine {
 		/// </summary>
 		/// <param name="instance">描画対象を示す uint32_t 型の識別子。関数内で変更されない（const）。</param>
 		/// <param name="mode">描画時に使用するブレンドモードを指定する（BlendMode 型の値）。</param>
-		void Draw(const uint32_t instance, BlendMode mode);
+		void Draw(uint32_t instance, BlendMode mode, const Matrix4x4& viewProjection, const Vector3& cameraRotation);
+		void Simulate(const ParticleStep& step);
 
 	public: /// ===Setter=== ///
 
 		// テクスチャ
 		void SetTexture(const std::string& fileName);
-		// Material
-		void SetMaterialData(const Vector4& color, const Matrix4x4& uvTransform);
-		// Instancing
-		void SetInstancingData(size_t index, const Vector4& color, const Matrix4x4& WVP, const Matrix4x4& World);
 
 	private:
-		/// ===SRV=== ///
-		struct ParticleSRV {
-			SRVManager* srvManager_ = nullptr;
-			uint32_t srvIndex;
-			D3D12_CPU_DESCRIPTOR_HANDLE srvHandleCPU;
-			D3D12_GPU_DESCRIPTOR_HANDLE srvHandleGPU;
-		};
-		ParticleSRV srvData_;
-
 		/// ===バッファリソース=== ///
 		std::unique_ptr<VertexBuffer3D> vertex_;
 		std::unique_ptr<IndexBuffer3D> index_;
@@ -71,9 +56,6 @@ namespace MiiEngine {
 
 		/// ===モデルデータ=== ///
 		ModelData modelData_;
-
-		/// ===モデル情報=== ///
-		uint32_t kNumMaxInstance_;
 
 	private:
 

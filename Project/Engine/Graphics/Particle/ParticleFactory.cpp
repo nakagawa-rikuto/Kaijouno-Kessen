@@ -16,13 +16,13 @@ namespace MiiEngine {
         ParticleData particle;
 
         // スケールの設定
-        particle.transform.scale = GenerateRandomScale(definition, randomEngine);
+        particle.scale = GenerateRandomScale(definition, randomEngine);
 
         // 回転の初期化
         if (definition.rotation.randomInitialRotation) {
-            particle.transform.rotate = GenerateRandomInitialRotation(definition, randomEngine);
+            particle.rotation = GenerateRandomInitialRotation(definition, randomEngine);
         } else {
-            particle.transform.rotate = definition.rotation.initialRotationMin;
+            particle.rotation = definition.rotation.initialRotationMin;
         }
 
         // 位置の設定（爆発範囲を考慮）
@@ -41,7 +41,7 @@ namespace MiiEngine {
                 distZ(randomEngine)
             };
         }
-        particle.transform.translate = position + offset;
+        particle.position = position + offset;
 
         // 速度の設定
         particle.velocity = GenerateRandomVelocity(definition, randomEngine, offset);
@@ -53,83 +53,7 @@ namespace MiiEngine {
         particle.lifeTime = GenerateRandomLifetime(definition, randomEngine);
         particle.currentTime = 0.0f;
 
-        // 回転速度の保存（カスタムデータとして）
-        // 注: ParticleDataに rotationSpeed メンバーがない場合は追加が必要
-
         return particle;
-    }
-
-    ///-------------------------------------------/// 
-    /// バースト生成
-    ///-------------------------------------------///
-    std::list<ParticleData> ParticleFactory::CreateParticleBurst(
-        const ParticleDefinition& definition,
-        std::mt19937& randomEngine,
-        const Vector3& position,
-        uint32_t count) {
-
-        std::list<ParticleData> particles;
-
-        for (uint32_t i = 0; i < count; ++i) {
-            particles.push_back(CreateParticle(definition, randomEngine, position));
-        }
-
-        return particles;
-    }
-
-    ///-------------------------------------------/// 
-    /// パーティクル更新
-    ///-------------------------------------------///
-    void ParticleFactory::UpdateParticle(
-        ParticleData& particle,
-        const ParticleDefinition& definition,
-        float deltaTime,
-        std::mt19937& randomEngine) {
-
-        // 重力の適用
-        if (definition.physics.gravity != 0.0f) {
-            particle.velocity.y += definition.physics.gravity * deltaTime;
-        }
-
-        // 加速度の適用
-        particle.velocity += definition.physics.acceleration * deltaTime;
-
-        // 位置の更新
-        particle.transform.translate += particle.velocity * deltaTime;
-
-        // 回転の更新
-        if (definition.rotation.enableRotation) {
-            Vector3 rotationSpeed = GenerateRandomRotationSpeed(definition, randomEngine);
-            if (definition.rotation.randomRotation) {
-                particle.transform.rotate += rotationSpeed * deltaTime;
-            } else {
-                // 固定速度で回転
-                particle.transform.rotate += definition.rotation.rotationSpeedMin * deltaTime;
-            }
-        }
-
-        // 時間の更新
-        particle.currentTime += deltaTime;
-
-        // 寿命に基づく補間率
-        float t = particle.currentTime / particle.lifeTime;
-
-        // 色のグラデーション
-        if (definition.appearance.useColorGradient) {
-            particle.color = LerpColor(
-                definition.appearance.startColor,
-                definition.appearance.endColor,
-                t);
-        }
-
-        // スケールアニメーション
-        if (definition.appearance.useScaleAnimation) {
-            Vector3 startScale = (definition.appearance.startScaleMin + definition.appearance.startScaleMax) * 0.5f;
-            particle.transform.scale = LerpScale(
-                startScale,
-                definition.appearance.endScale,
-                t);
-        }
     }
 
     ///-------------------------------------------/// 
@@ -235,30 +159,6 @@ namespace MiiEngine {
     }
 
     ///-------------------------------------------/// 
-    /// ランダム回転速度生成
-    ///-------------------------------------------///
-    Vector3 ParticleFactory::GenerateRandomRotationSpeed(
-        const ParticleDefinition& definition,
-        std::mt19937& randomEngine) {
-
-        std::uniform_real_distribution<float> distX(
-            definition.rotation.rotationSpeedMin.x,
-            definition.rotation.rotationSpeedMax.x);
-        std::uniform_real_distribution<float> distY(
-            definition.rotation.rotationSpeedMin.y,
-            definition.rotation.rotationSpeedMax.y);
-        std::uniform_real_distribution<float> distZ(
-            definition.rotation.rotationSpeedMin.z,
-            definition.rotation.rotationSpeedMax.z);
-
-        return {
-            distX(randomEngine),
-            distY(randomEngine),
-            distZ(randomEngine)
-        };
-    }
-
-    ///-------------------------------------------/// 
     /// ランダム寿命生成
     ///-------------------------------------------///
     float ParticleFactory::GenerateRandomLifetime(
@@ -272,28 +172,4 @@ namespace MiiEngine {
         return dist(randomEngine);
     }
 
-    ///-------------------------------------------/// 
-    /// 色の補間
-    ///-------------------------------------------///
-    Vector4 ParticleFactory::LerpColor(const Vector4& start, const Vector4& end, float t) {
-        t = std::clamp(t, 0.0f, 1.0f);
-        return {
-            start.x + (end.x - start.x) * t,
-            start.y + (end.y - start.y) * t,
-            start.z + (end.z - start.z) * t,
-            start.w + (end.w - start.w) * t
-        };
-    }
-
-    ///-------------------------------------------/// 
-    /// スケールの補間
-    ///-------------------------------------------///
-    Vector3 ParticleFactory::LerpScale(const Vector3& start, const Vector3& end, float t) {
-        t = std::clamp(t, 0.0f, 1.0f);
-        return {
-            start.x + (end.x - start.x) * t,
-            start.y + (end.y - start.y) * t,
-            start.z + (end.z - start.z) * t
-        };
-    }
 }

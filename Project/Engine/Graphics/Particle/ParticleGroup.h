@@ -5,14 +5,11 @@
 #include "ParticleParameter.h"
 #include "Engine/DataInfo/ParticleData.h"
 // c++
-#include <list>
+#include <vector>
 #include <random>
 #include <memory>
 
 namespace MiiEngine {
-	/// ===前方宣言=== ///
-	class CameraCommon;
-
 	///=====================================================/// 
 	/// パーティクルのグループ
 	///=====================================================///
@@ -113,66 +110,29 @@ namespace MiiEngine {
 
 	private:
 
-		/// ===内部構造体=== ///
-		struct Group {
-			std::unique_ptr<ParticleSetUp> particle;     // パーティクル描画セットアップ
-			std::list<ParticleData> particles;           // パーティクルのリスト
-			EulerTransform transform;                    // エミッタのTransform
-			EulerTransform cameraTransform;              // カメラのTransform（フォールバック用）
-			uint32_t maxInstance;                        // パーティクルの最大数
-			uint32_t numInstance;                        // 現在のインスタンス数
-			float frequencyTimer;                        // 発生頻度タイマー
-			CameraCommon* camera = nullptr;
-			bool hasEmitted;                             // 初回発生済みフラグ（バースト用）
-
-			// 軌跡パーティクル用
-			float trajectoryTimer = 0.0f;                // 軌跡タイマー
-			Vector3 previousEmitterPosition = { 0.0f, 0.0f, 0.0f }; // 前回のエミッタ位置
-			Vector3 previousEmitterRotation = { 0.0f, 0.0f, 0.0f }; // 前回のエミッタ回転
+		struct Lifetime {
+			float age;
+			float duration;
 		};
 
-		Group group_{};
-		ParticleDefinition definition_;     // パーティクル定義
-		float kDeltaTime_ = 1.0f / 60.0f;   // デルタタイム
-		std::mt19937 randomEngine_;         // 乱数生成器
+		std::unique_ptr<ParticleSetUp> renderer_;
+		std::vector<Lifetime> lifetimes_;
+		std::vector<ParticleStep> pendingSteps_;
+		size_t pendingStepCount_ = 0;
+		ParticleDefinition definition_;
+		std::mt19937 randomEngine_;
+		Vector3 emitterPosition_{};
+		Vector3 emitterRotation_{};
+		Vector3 previousEmitterPosition_{};
+		Vector3 previousEmitterRotation_{};
+		uint32_t capacity_ = 0;
+		float frequencyTimer_ = 0.0f;
+		float trajectoryTimer_ = 0.0f;
+		bool hasEmitted_ = false;
+		bool isStopped_ = false;
 
-		bool isStopped_ = false;		// 停止フラグ
-
-	private:
-
-		/// <summary>
-		/// モデルのインスタンシングに対する初期化処理
-		/// </summary>
-		void InstancingInit(const std::string& modelName, const Vector3& translate, const uint32_t maxInstance, shapeType type);
-
-		/// <summary>
-		/// モデルのインスタンシングに対する更新処理
-		/// </summary>
-		void InstancingUpdate(std::list<ParticleData>::iterator it);
-
-		/// <summary>
-		/// パーティクル生成（パラメータ駆動型）
-		/// </summary>
-		ParticleData MakeParticle(const Vector3& translate);
-
-		/// <summary>
-		/// パーティクル発生処理
-		/// </summary>
-		void Emit();
-
-		/// <summary>
-		/// パーティクルの更新処理
-		/// </summary>
-		void UpdateParticles();
-
-		/// <summary>
-		/// 渦巻き運動を適用
-		/// </summary>
-		void ApplySwirlMotion(ParticleData& particle, float progress);
-
-		/// <summary>
-		/// エミッタの回転影響を適用
-		/// </summary>
-		void ApplyRotationInfluence(ParticleData& particle, float progress);
+		ParticleData MakeParticle();
+		uint32_t GetEmissionCount(float deltaTime);
+		ParticleStepConstants MakeStepConstants(float deltaTime);
 	};
 }

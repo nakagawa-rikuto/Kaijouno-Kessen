@@ -76,6 +76,9 @@ namespace MiiEngine {
 		/// </summary>
 		void PostDraw();
 
+		// PostDraw waits for the fence before the next frame starts.
+		uint64_t GetCompletedFrame() const { return fenceValue_; }
+
 		/// <summary>
 		/// ディスクリプタヒープの生成
 		/// </summary>

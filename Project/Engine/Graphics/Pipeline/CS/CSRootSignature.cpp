@@ -1,4 +1,5 @@
 #include "CSRootSignature.h"
+#include "Engine/Graphics/Particle/ParticleCommon.h"
 // Engine
 #include "Engine/Core/Logger.h"
 #include "Engine/Core/DXCommon.h"
@@ -155,9 +156,40 @@ namespace MiiEngine {
 			return rootSignature;
 		}
 
+		ComPtr<ID3D12RootSignature> TypeParticle(ID3D12Device* device) {
+			D3D12_ROOT_PARAMETER params[5]{};
+			params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+			params[0].Constants.Num32BitValues = sizeof(ParticleStepConstants) / sizeof(uint32_t);
+			for (UINT index = 1; index < 4; ++index) {
+				params[index].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
+				params[index].Descriptor.ShaderRegister = index - 1;
+			}
+			params[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_UAV;
+
+			D3D12_ROOT_SIGNATURE_DESC desc{};
+			desc.NumParameters = _countof(params);
+			desc.pParameters = params;
+			ComPtr<ID3DBlob> signature;
+			ComPtr<ID3DBlob> errors;
+			HRESULT hr = D3D12SerializeRootSignature(&desc, D3D_ROOT_SIGNATURE_VERSION_1, &signature, &errors);
+			if (FAILED(hr)) {
+				if (errors) {
+					OutputDebugStringA(static_cast<const char*>(errors->GetBufferPointer()));
+				}
+				assert(false);
+				return nullptr;
+			}
+			ComPtr<ID3D12RootSignature> rootSignature;
+			hr = device->CreateRootSignature(0, signature->GetBufferPointer(), signature->GetBufferSize(),
+				IID_PPV_ARGS(&rootSignature));
+			assert(SUCCEEDED(hr));
+			return rootSignature;
+		}
+
 		/// ===マップに登録=== ///
 		using RootSigGenerator = std::function<ComPtr<ID3D12RootSignature>(ID3D12Device*)>;
 		const std::unordered_map<CSPipelineType, RootSigGenerator> kRootSignatureTable_ = {
+			{CSPipelineType::Particle, TypeParticle},
 			{CSPipelineType::FFTOcean,  TypeFFTOcean},
 			{CSPipelineType::Ripples,	TypeRipples},
 		};

@@ -37,6 +37,9 @@
     <FxCompile Include="Resource\Shaders\3D\Skybox.VS.hlsl">
       <Filter>Resource\Shaders\3D</Filter>
     </FxCompile>
+    <FxCompile Include="Resource\Shaders\Particle\Particle.CS.hlsl">
+      <Filter>Resource\Shaders\Particle</Filter>
+    </FxCompile>
     <FxCompile Include="Resource\Shaders\Particle\Particle.PS.hlsl">
       <Filter>Resource\Shaders\Particle</Filter>
     </FxCompile>
@@ -1311,6 +1314,9 @@
     </None>
     <None Include="Resource\Shaders\3D\Skybox.hlsli">
       <Filter>Resource\Shaders\3D</Filter>
+    </None>
+    <None Include="Resource\Shaders\Particle\ParticleState.hlsli">
+      <Filter>Resource\Shaders\Particle</Filter>
     </None>
     <None Include="Resource\Shaders\Particle\Particle.hlsli">
       <Filter>Resource\Shaders\Particle</Filter>

@@ -1,67 +1,74 @@
 #pragma once
-/// ===Include=== ///
-// Engine
-#include "Engine/DataInfo/CData.h"
-#include "Engine/DataInfo/ParticleData.h"
 #include "Engine/Core/ComPtr.h"
-#include "Engine/Graphics/3d/base/Material3D.h"
-// c++
+#include "Engine/DataInfo/ParticleData.h"
+#include "Engine/Graphics/3d/Base/Material3D.h"
+#include <array>
 #include <memory>
-#include <list>
+#include <vector>
 
 namespace MiiEngine {
-	///=====================================================/// 
-	/// ParticleSetUp
-	///=====================================================///
+	// Particle.CS.hlsl の b0 と同じ定数レイアウト。
+	struct ParticleStepConstants {
+		enum Flag : uint32_t {
+			ColorGradient = 1u << 0,
+			ScaleAnimation = 1u << 1,
+			Rotation = 1u << 2,
+			RandomRotation = 1u << 3,
+			Swirl = 1u << 4,
+			RotationInfluence = 1u << 5,
+		};
+
+		uint32_t count;
+		float deltaTime;
+		uint32_t flags;
+		uint32_t seed;
+		Vector3 acceleration;
+		float damping;
+		Vector3 followOffset;
+		float billboardSpeed;
+		Quaternion emitterRotation;
+		Quaternion rotationDelta;
+		float swirlingSpeed;
+		float expansionRate;
+		float rotationInfluence;
+		float gravity;
+		Vector3 rotationMin;
+		float paddingMin;
+		Vector3 rotationMax;
+		float paddingMax;
+		Vector4 startColor;
+		Vector4 endColor;
+		Vector3 startScale;
+		float paddingStart;
+		Vector3 endScale;
+		float paddingEnd;
+	};
+	static_assert(sizeof(ParticleStepConstants) == 48 * sizeof(uint32_t));
+
+	struct ParticleStep {
+		static constexpr uint32_t kSpawn = 0x80000000u;
+		ParticleStepConstants constants{};
+		// 生存粒子は前回のインデックス、新規粒子は kSpawn を立てた新規データのインデックス。
+		std::vector<uint32_t> sources;
+		std::vector<ParticleData> spawns;
+	};
+
 	class ParticleCommon {
 	public:
-
-		ParticleCommon();
-		~ParticleCommon();
-
-		/// <summary>
-		/// 初期化処理
-		/// </summary>
-		/// <param name="device">初期化に使用する ID3D12Device へのポインタ。</param>
-		/// <param name="kNumMaxInstance">初期化時に確保または許容する最大インスタンス数（uint32_t）。</param>
-		void Initialize(ID3D12Device* device, const uint32_t kNumMaxInstance);
-
-		/// <summary>
-		/// 描画準備処理
-		/// </summary>
-		/// <param name="commandList">バインド先のID3D12GraphicsCommandListへのポインター。コマンドの記録に使用されます。</param>
+		void Initialize(ID3D12Device* device, uint32_t capacity);
+		void Simulate(ID3D12GraphicsCommandList* commandList, const ParticleStep& step);
 		void Bind(ID3D12GraphicsCommandList* commandList);
 
-	public: /// ===Getter=== ///
-
-		// Instancingの取得
-		ID3D12Resource* GetInstancing();
-
-	public: /// ===Setter=== ///
-
-		// Material
-		void SetMaterialData(const Vector4& color, const Matrix4x4& uvTransform);
-		// Instancing
-		void SetInstancingData(size_t index, const Vector4& color, const Matrix4x4& WVP, const Matrix4x4& World);
-
 	private:
-
-		/// ===バッファリソース=== ///
 		std::unique_ptr<Material3D> material_;
-		ComPtr<ID3D12Resource> instancing_;
+		std::array<ComPtr<ID3D12Resource>, 2> particleBuffers_;
+		size_t readBuffer_ = 0;
 
-		/// ===バッファリソース内のデータを指すポインタ=== ///
-		MaterialData3D* materialData_ = nullptr;
-		ParticleForGPU* instancingData_ = nullptr;
-
-	private:
-
-		/// <summary>
-		/// Bufferの生成処理
-		/// </summary>
-		/// <param name="device">リソース作成に使用する ID3D12Device へのポインタ。</param>
-		/// <param name="sizeInBytes">作成するリソースのサイズ（バイト単位）。</param>
-		void Create(ID3D12Device* device, size_t sizeInBytes);
+		// フレーム内の各 Dispatch は別のアップロード領域を参照する。
+		std::vector<ComPtr<ID3D12Resource>> uploads_;
+		uint64_t uploadFrame_ = 0;
+		size_t nextUpload_ = 0;
+		UINT64 spawnOffset_ = 0;
+		UINT64 particleBytes_ = 0;
 	};
 }
-

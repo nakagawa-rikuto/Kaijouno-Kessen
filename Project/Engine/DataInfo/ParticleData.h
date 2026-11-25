@@ -22,28 +22,17 @@ namespace MiiEngine {
         kMultiply,  // 乗算
     };
 
-    ///=====================================================/// 
-    /// パーティクルデータ（実行時）
-    ///=====================================================///
+    // ParticleState.hlsli と同じ StructuredBuffer レイアウト。
     struct ParticleData {
-        EulerTransform transform;  // トランスフォーム
-        Vector3 velocity;          // 速度
-        Vector4 color;             // 色
-        float lifeTime;            // 寿命
-        float currentTime;         // 経過時間
-        Vector3 rotationSpeed;     // 回転速度
-        Vector3 initialScale;      // 初期スケール
-        Vector4 initialColor;      // 初期色
+        Vector4 color;
+        Vector3 position;
+        float currentTime;
+        Vector3 velocity;
+        float lifeTime;
+        Vector3 scale;
+        Vector3 rotation;
     };
-
-    ///=====================================================/// 
-    /// パーティクルGPU送信用データ
-    ///=====================================================///
-    struct ParticleForGPU {
-        Matrix4x4 WVP;    // ワールドビュープロジェクション行列
-        Matrix4x4 World;  // ワールド行列
-        Vector4 color;    // 色
-    };
+    static_assert(sizeof(ParticleData) == 72);
 
     ///=====================================================/// 
     /// パーティクル物理設定
