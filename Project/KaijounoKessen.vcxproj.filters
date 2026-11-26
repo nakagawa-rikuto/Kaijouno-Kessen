@@ -532,9 +532,6 @@
     <ClCompile Include="application\Game\UI\Option\OptionUI.cpp">
       <Filter>application\Game\UI\Option</Filter>
     </ClCompile>
-    <ClCompile Include="application\Game\Entity\Player\Hand\PlayerHand.cpp">
-      <Filter>application\Game\Entity\Player\Hand</Filter>
-    </ClCompile>
     <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\BossEnemy.cpp">
       <Filter>application\Game\Entity\Enemy\BossEnemy</Filter>
     </ClCompile>
@@ -1153,9 +1150,6 @@
     <ClInclude Include="application\Game\UI\Option\OptionUI.h">
       <Filter>application\Game\UI\Option</Filter>
     </ClInclude>
-    <ClInclude Include="application\Game\Entity\Player\Hand\PlayerHand.h">
-      <Filter>application\Game\Entity\Player\Hand</Filter>
-    </ClInclude>
     <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\BossEnemy.h">
       <Filter>application\Game\Entity\Enemy\BossEnemy</Filter>
     </ClInclude>
@@ -1544,9 +1538,6 @@
     </Filter>
     <Filter Include="application\Game\UI\Option">
       <UniqueIdentifier>{99f9a55d-539f-45b1-9770-1c1487a2ece7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="application\Game\Entity\Player\Hand">
-      <UniqueIdentifier>{9a77ee97-049d-4e63-a362-2a27182dd571}</UniqueIdentifier>
     </Filter>
     <Filter Include="application\Game\Entity\Enemy\BossEnemy">
       <UniqueIdentifier>{a94a7827-caa4-4b35-b14c-1d27475220f1}</UniqueIdentifier>

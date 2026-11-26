@@ -64,29 +64,29 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":2361,
+			"count":2373,
 			"max":[
-				46.013694763183594,
+				398.55181884765625,
 				2.42574405670166,
-				39.910614013671875
+				398.2640380859375
 			],
 			"min":[
-				-46.013694763183594,
+				-398.812255859375,
 				-0.20065373182296753,
-				-39.910614013671875
+				-398.46527099609375
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":2361,
+			"count":2373,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":2361,
+			"count":2373,
 			"type":"VEC2"
 		},
 		{
@@ -99,26 +99,26 @@
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":28332,
+			"byteLength":28476,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":28332,
-			"byteOffset":28332,
+			"byteLength":28476,
+			"byteOffset":28476,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":18888,
-			"byteOffset":56664,
+			"byteLength":18984,
+			"byteOffset":56952,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":7944,
-			"byteOffset":75552,
+			"byteOffset":75936,
 			"target":34963
 		}
 	],
@@ -130,7 +130,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":83496,
+			"byteLength":83880,
 			"uri":"RockSebed.bin"
 		}
 	]

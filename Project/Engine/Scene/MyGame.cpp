@@ -59,7 +59,7 @@ namespace MiiEngine {
 		// シーンマネージャの初期化
 		sceneManager_ = std::make_unique<SceneManager>();
 		sceneManager_->Initialize(sceneFactory_.get(), spriteManager_.get());
-		sceneManager_->ChangeScene(SceneType::ParticleEditor);   //　スタートシーンの設定
+		sceneManager_->ChangeScene(SceneType::Game);   //　スタートシーンの設定
 	}
 
 	///-------------------------------------------/// 
@@ -169,7 +169,7 @@ namespace MiiEngine {
 
 	///-------------------------------------------/// 
 	/// モデルの読み込み処理
-	///-------------------------------------------///
+	///-------------------------------------------///w
 	void MyGame::LoadModel() {
 		/// ===Particle=== ///
 		Loader::LoadModel("plane", "Particle/Plane/ParticlePlane.gltf");					// Particle用の平面モデル
@@ -179,28 +179,26 @@ namespace MiiEngine {
 		Loader::LoadModel("triangle", "Particle/Triangle/ParticleTriangle.gltf");			// Particle用の三角形モデル
 
 		/// ===Entity=== ///
-		Loader::LoadModel("Player", "Entity/Player/Player.gltf");							// プレイヤー
-		Loader::LoadModel("PlayerHand", "Entity/Player/PlayerHand/PlayerHand.gltf");		// プレイヤー手
 		Loader::LoadModel("PlayerWeapon", "Entity/Player/PlayerWeapon/PlayerWeapon.gltf");	// プレイヤー武器
 		Loader::LoadModel("CloseEnemy", "Entity/Enemy/CloseEnemy/CloseEnemy.gltf");			// 近距離敵
-		Loader::LoadModel("Boss", "Entity/Enemy/Boss/Boss.gltf");							// ボス
 		Loader::LoadModel("BossWeapon", "Entity/Enemy/Boss/Weapon/BossWeapon.gltf");		// ボス武器
 
 		/// ===Object=== ///
-		Loader::LoadModel("desert", "Object/Ground/desert.gltf");							// 地面（砂漠）
-		Loader::LoadModel("RockSebed", "Object/Ground/RockSebed.gltf");							// 地面（岩）
-		Loader::LoadModel("Object", "Object/Object/Wall/BossStageWall.gltf");				// 壁
+		Loader::LoadModel("RockSebed", "Object/Ground/RockSebed.gltf");						// 地面（岩）
+		Loader::LoadModel("Object", "Object/Wall/BossStageWall.gltf");						// 壁
 	}
 
 	///-------------------------------------------/// 
 	/// アニメーションモデルの読み込み処理
 	///-------------------------------------------///
 	void MyGame::LoadAnimation() {
+#ifdef _DEBUG
 		/// ===Engine=== ///
 		Loader::LoadAnimation("simpleSkin", "simpleSkin/simpleSkin.gltf");
 		Loader::LoadAnimation("human", "human/sneakWalk.gltf");
+#endif // _DEBUG
 
-		/// ====== ///
+		/// ===Player=== ///
 		Loader::LoadAnimation("AnimationPlayer", "Player/Player.gltf");
 	}
 

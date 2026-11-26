@@ -432,29 +432,6 @@
                     2.0
                 ]
             }
-        },
-        {
-            "type": "MESH",
-            "name": "desert",
-            "transform": {
-                "translation": [
-                    0.0,
-                    0.0,
-                    -2.0
-                ],
-                "rotation": [
-                    0.0,
-                    -0.0,
-                    0.0
-                ],
-                "scaling": [
-                    1.0,
-                    1.0,
-                    1.0
-                ]
-            },
-            "class_name": "Ground",
-            "file_name": "desert"
         }
     ]
 }

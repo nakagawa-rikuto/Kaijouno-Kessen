@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <stdexcept>
 
 namespace MiiEngine {
 
@@ -100,8 +101,10 @@ namespace MiiEngine {
 		clearHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
 		clearHeapDesc.NumDescriptors = 2;
 		clearHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
-		HRESULT clearHeapResult = device->CreateDescriptorHeap(&clearHeapDesc, IID_PPV_ARGS(&clearUavHeap_));
-		assert(SUCCEEDED(clearHeapResult));
+		const HRESULT clearHeapResult = device->CreateDescriptorHeap(&clearHeapDesc, IID_PPV_ARGS(&clearUavHeap_));
+		if (FAILED(clearHeapResult)) {
+			throw std::runtime_error("Failed to create a UAV descriptor heap for clearing ripple textures");
+		}
 		clearUavDescriptorSize_ = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 		D3D12_UNORDERED_ACCESS_VIEW_DESC clearUavDesc{};
 		clearUavDesc.Format = DXGI_FORMAT_R32G32_FLOAT;

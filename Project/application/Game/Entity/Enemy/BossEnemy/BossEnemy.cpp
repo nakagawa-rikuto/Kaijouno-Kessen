@@ -134,6 +134,9 @@ void BossEnemy::Draw(MiiEngine::BlendMode mode) {
 	BaseEnemy::Draw(mode);
 }
 
+///-------------------------------------------/// 
+/// 地上戦の放物線弾の予告表示
+///-------------------------------------------///
 void BossEnemy::ShowGroundWarning(const Vector3& position, float radius) {
 	if (!groundWarning_) return;
 	Vector3 warningPosition = position;
@@ -144,6 +147,9 @@ void BossEnemy::ShowGroundWarning(const Vector3& position, float radius) {
 	isGroundWarningVisible_ = true;
 }
 
+///-------------------------------------------/// 
+/// 地上戦の放物線弾の予告表示を消す
+///-------------------------------------------///
 void BossEnemy::HideGroundWarning() {
 	isGroundWarningVisible_ = false;
 }
