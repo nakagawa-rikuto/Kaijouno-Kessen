@@ -27,6 +27,7 @@ void BossDangerAreaAttackState::Enter(BossEnemy* boss) {
 		auto& area = areas_.emplace_back();
 		area.SetRadius(component.radius);
 		area.SetPosition({ position(random), boss_->GetGroundYPos(), position(random) });
+		area.Show();
 	}
 	warningTimer_ = component.warningDuration;
 	hasResolved_ = false;

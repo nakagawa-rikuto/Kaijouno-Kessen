@@ -40,6 +40,7 @@ namespace MiiEngine {
 		/// <param name="translate">発生させる場所</param>
 		/// <returns>生成されたParticleGroupへのポインタ（nullptrの場合は失敗）</returns>
 		ParticleGroup* Emit(const std::string& name, const Vector3& translate);
+		std::weak_ptr<ParticleGroup> Emit(const std::string& name, const Vector3& translate, const Vector3& scale);
 
 		/// <summary>
 		/// パーティクル全体の更新処理
@@ -127,6 +128,7 @@ namespace MiiEngine {
 		std::map<std::string, ParticleEffectDefinition> definitions_;
 
 		// アクティブなパーティクル
-		std::vector<std::unique_ptr<ParticleGroup>> activeParticles_;
+		std::vector<std::shared_ptr<ParticleGroup>> activeParticles_;
+		std::shared_ptr<ParticleGroup> Emit(const ParticleEffectDefinition& effect, const Vector3& translate);
 	};
 }

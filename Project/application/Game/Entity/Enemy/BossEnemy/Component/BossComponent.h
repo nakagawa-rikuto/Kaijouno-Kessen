@@ -101,11 +101,11 @@ namespace BossComponent {
 	};
 
 	struct MissileAttackComponent {
-		int bulletCount = 5;
+		int bulletCount = 30;
+		float fireDuration = 5.0f;
 		float flightDuration = 1.6f;
 		float landingSpreadRadius = 12.0f;
 		float impactRadius = 6.0f;
-		float impactDuration = 1.2f;
 	};
 
 	/// ===遠距離攻撃=== ///

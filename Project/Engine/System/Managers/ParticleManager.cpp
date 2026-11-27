@@ -68,15 +68,28 @@ namespace MiiEngine {
 			return nullptr; // 定義が見つからない
 		}
 
-		// 新しいParticleGroupを作成
-		auto particleGroup = std::make_unique<ParticleGroup>();
-		particleGroup->Initialize(translate, it->second);
+		return Emit(it->second, translate).get();
+	}
 
-		// ポインタを保存してから返す
-		ParticleGroup* ptr = particleGroup.get();
-		activeParticles_.push_back(std::move(particleGroup));
+	std::weak_ptr<ParticleGroup> ParticleManager::Emit(const std::string& name, const Vector3& translate, const Vector3& scale) {
+		const auto it = definitions_.find(name);
+		if (it == definitions_.end()) return {};
 
-		return ptr;
+		auto effect = it->second;
+		for (auto& emitter : effect.emitters) {
+			auto& appearance = emitter.settings.appearance;
+			appearance.startScaleMin = appearance.startScaleMin * scale;
+			appearance.startScaleMax = appearance.startScaleMax * scale;
+			appearance.endScale = appearance.endScale * scale;
+		}
+		return Emit(effect, translate);
+	}
+
+	std::shared_ptr<ParticleGroup> ParticleManager::Emit(const ParticleEffectDefinition& effect, const Vector3& translate) {
+		auto particleGroup = std::make_shared<ParticleGroup>();
+		particleGroup->Initialize(translate, effect);
+		activeParticles_.push_back(particleGroup);
+		return particleGroup;
 	}
 
 	///-------------------------------------------/// 
@@ -86,7 +99,7 @@ namespace MiiEngine {
 		// 完了したパーティクルを削除
 		activeParticles_.erase(
 			std::remove_if(activeParticles_.begin(), activeParticles_.end(),
-				[](const std::unique_ptr<ParticleGroup>& particle) {
+				[](const auto& particle) {
 					return particle->IsFinish();
 				}),
 			activeParticles_.end()
@@ -129,7 +142,7 @@ namespace MiiEngine {
 		// アクティブなパーティクルからも該当するものを削除
 		activeParticles_.erase(
 			std::remove_if(activeParticles_.begin(), activeParticles_.end(),
-				[&name](const std::unique_ptr<ParticleGroup>& particle) {
+				[&name](const auto& particle) {
 					return particle->GetDefinition().name == name;
 				}),
 			activeParticles_.end()

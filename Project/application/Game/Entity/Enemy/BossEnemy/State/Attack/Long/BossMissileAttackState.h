@@ -1,6 +1,7 @@
 #pragma once
 /// ===Include=== ///
 #include "application/Game/Entity/Enemy/BossEnemy/State/Base/BossState.h"
+#include <vector>
 
 ///=====================================================/// 
 /// ボスのミサイル攻撃状態
@@ -25,5 +26,10 @@ public:
 	void Finalize() override;
 
 private:
-	float recoveryTimer_ = 0.0f;
+	void FireDueMissiles();
+
+	std::vector<float> shotAngles_;
+	std::size_t shotsFired_ = 0;
+	double elapsed_ = 0.0;
+	double fireDuration_ = 0.0;
 };

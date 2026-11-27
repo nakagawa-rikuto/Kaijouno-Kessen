@@ -163,11 +163,11 @@ void BossComponent::Information(const Parameters& parameters) {
 			ImGui::TreePop();
 		}
 		if (ImGui::TreeNode("ミサイル攻撃")) {
-			ImGui::Text("弾の数: %d", parameters.missileAttack.bulletCount);
+			ImGui::Text("合計弾数: %d", parameters.missileAttack.bulletCount);
+			ImGui::Text("連射時間: %.2f秒", parameters.missileAttack.fireDuration);
 			ImGui::Text("飛行時間: %.2f秒", parameters.missileAttack.flightDuration);
 			ImGui::Text("着弾点の配置半径: %.2f", parameters.missileAttack.landingSpreadRadius);
 			ImGui::Text("着弾範囲半径: %.2f", parameters.missileAttack.impactRadius);
-			ImGui::Text("着弾範囲の持続時間: %.2f秒", parameters.missileAttack.impactDuration);
 			ImGui::TreePop();
 		}
 		ImGui::TreePop();
@@ -337,10 +337,10 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 	if (j.contains("missileAttack")) {
 		const json& a = j.at("missileAttack");
 		ReadValue(a, "bulletCount", parameters.missileAttack.bulletCount);
+		ReadValue(a, "fireDuration", parameters.missileAttack.fireDuration);
 		ReadValue(a, "flightDuration", parameters.missileAttack.flightDuration);
 		ReadValue(a, "landingSpreadRadius", parameters.missileAttack.landingSpreadRadius);
 		ReadValue(a, "impactRadius", parameters.missileAttack.impactRadius);
-		ReadValue(a, "impactDuration", parameters.missileAttack.impactDuration);
 	}
 
 	/// ===遠距離攻撃=== ///
@@ -471,10 +471,10 @@ bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& pa
 	};
 	j["missileAttack"] = {
 		{ "bulletCount", parameters.missileAttack.bulletCount },
+		{ "fireDuration", parameters.missileAttack.fireDuration },
 		{ "flightDuration", parameters.missileAttack.flightDuration },
 		{ "landingSpreadRadius", parameters.missileAttack.landingSpreadRadius },
 		{ "impactRadius", parameters.missileAttack.impactRadius },
-		{ "impactDuration", parameters.missileAttack.impactDuration },
 	};
 
 	j["orbitingAttack"] = {

@@ -8,6 +8,7 @@
 // C++
 #include <memory>
 #include <array>
+#include <random>
 #include <vector>
 
 /// ===前方宣言=== ///
@@ -52,7 +53,8 @@ public: /// ===Missiles=== ///
 	/// <param name="bossTransform"></param>
 	/// <param name="target"></param>
 	/// <param name="component"></param>
-	void SpawnMissiles(const MiiEngine::QuaternionTransform& bossTransform, const Vector3& target, const BossComponent::MissileAttackComponent& component);
+	void SpawnMissile(const MiiEngine::QuaternionTransform& bossTransform, const Vector3& target,
+		const BossComponent::MissileAttackComponent& component, float landingAngle, bool aimNearPlayer);
 
 	/// <summary>
 	/// ミサイルクリア処理
@@ -125,10 +127,9 @@ private:
 		float flightDuration = 0.0f;
 		float targetTrackingDuration = 0.0f;
 		BossDangerArea impactArea;
-		float impactTimeRemaining = 0.0f;
-		bool hasDamagedPlayer = false;
 	};
 	std::vector<Missile> missiles_;
+	std::mt19937 missileRandom_{ std::random_device{}() };
 
 private:
 

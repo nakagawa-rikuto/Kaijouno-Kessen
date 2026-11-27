@@ -1,13 +1,25 @@
 #pragma once
 /// ===Include=== ///
 #include "Math/Vector3.h"
+#include <memory>
+
+namespace MiiEngine {
+	class ParticleGroup;
+}
 
 ///=====================================================/// 
 /// ボスの危険範囲を表すクラス
 ///=====================================================///
 class BossDangerArea {
 public:
-	 
+	BossDangerArea() = default;
+	~BossDangerArea();
+	BossDangerArea(BossDangerArea&&) noexcept = default;
+	BossDangerArea& operator=(BossDangerArea&& other) noexcept;
+
+	void Show();
+	void Hide();
+
 public:/// ===Setter=== ///
 	// ポジションの設定
 	void SetPosition(const Vector3& position);
@@ -25,4 +37,5 @@ private:
 	Vector3 position_{};
 	// 半径
 	float radius_ = 1.0f;
+	std::weak_ptr<MiiEngine::ParticleGroup> particle_;
 };

@@ -64,6 +64,7 @@ void BossDiveAttackState::Update() {
 /// 終了時に呼び出す
 ///-------------------------------------------///
 void BossDiveAttackState::Finalize() {
+	impactArea_.Hide();
 	// タイマーリセット
 	boss_->SetDiveAttackCooldown();
 
@@ -92,6 +93,7 @@ void BossDiveAttackState::StartAttack() {
 	risePosition_.y += (std::max)(0.0f, component.riseHeight);
 	impactArea_.SetPosition({ targetPosition_.x, boss_->GetGroundYPos(), targetPosition_.z });
 	impactArea_.SetRadius(component.impactRadius);
+	impactArea_.Show();
 	phase_ = Phase::Rise;
 }
 
@@ -171,6 +173,7 @@ void BossDiveAttackState::UpdateFall() {
 		if (impactArea_.Contains(boss_->GetPlayer()->GetTransform().translate)) {
 			boss_->GetPlayer()->ReceiveDamage(1, targetPosition_);
 		}
+		impactArea_.Hide();
 		// 波紋を生成
 		boss_->GetGroundOcean()->AddRipple(targetPosition_, 1.0f, 0.1f);
 		boss_->GetGroundOcean()->AddRipple(boss_->GetWeapon().GetWorldTranslate(), 1.5f, 0.5f);

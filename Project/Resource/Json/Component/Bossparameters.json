@@ -85,11 +85,11 @@
         "stageHalfExtent": 200.0
     },
     "missileAttack": {
-        "bulletCount": 10,
+        "bulletCount": 30,
+        "fireDuration": 5.0,
         "flightDuration": 3.2,
         "landingSpreadRadius": 12.0,
-        "impactRadius": 3.0,
-        "impactDuration": 1.2
+        "impactRadius": 3.0
     },
     "orbitingAttack": {
         "bulletCount": 3,

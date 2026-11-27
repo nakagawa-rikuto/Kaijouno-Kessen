@@ -19,8 +19,10 @@
 ///-------------------------------------------///
 BossEnemy::~BossEnemy() {
 	/// ===状態を解放=== ///
-	currentState_->Finalize();
-	currentState_.reset();
+	if (currentState_) {
+		currentState_->Finalize();
+		currentState_.reset();
+	}
 	/// ==Weapon==== ///
 	weapon_.reset();
 	/// ===Object3Dの解放=== ///
@@ -285,6 +287,10 @@ void BossEnemy::advanceTimer() {
 void BossEnemy::DeathUpdate() {
 
 	if (!isTentativeDeath_) {
+		if (currentState_) {
+			currentState_->Finalize();
+			currentState_.reset();
+		}
 		HideGroundWarning();
 		bulletManager_->ClearMissiles();
 		// ヒットパーティクルを止める

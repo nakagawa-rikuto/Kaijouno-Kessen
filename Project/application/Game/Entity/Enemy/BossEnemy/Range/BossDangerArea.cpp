@@ -1,6 +1,37 @@
 #include "BossDangerArea.h"
+#include "Service/Particle.h"
 // C++
 #include <algorithm>
+#include <utility>
+
+BossDangerArea::~BossDangerArea() {
+	Hide();
+}
+
+BossDangerArea& BossDangerArea::operator=(BossDangerArea&& other) noexcept {
+	if (this != &other) {
+		Hide();
+		position_ = other.position_;
+		radius_ = other.radius_;
+		particle_ = std::move(other.particle_);
+	}
+	return *this;
+}
+
+void BossDangerArea::Show() {
+	if (!particle_.expired() || radius_ <= 0.0f) return;
+	// DiveArea の円柱は半径5を基準に作られている。
+	const float horizontalScale = radius_ / 5.0f;
+	particle_ = Service::Particle::Emit("DiveArea", position_ + Vector3{ 0.0f, 0.05f, 0.0f },
+		{ horizontalScale, 1.0f, horizontalScale });
+}
+
+void BossDangerArea::Hide() {
+	if (const auto particle = particle_.lock()) {
+		particle->Stop();
+	}
+	particle_.reset();
+}
 
 ///-------------------------------------------/// 
 /// 場所の設定

@@ -39,12 +39,12 @@ GameScene::~GameScene() {
 		currentState_->Finalize();
 		currentState_.reset();
 	}
-	// Particle
-	Service::Particle::RemoveAllParticles();
 	// Enemy
 	enemy_.reset();
 	// Player
 	player_.reset();
+	// Entityが参照するパーティクルは、Entityを解放してから削除する。
+	Service::Particle::RemoveAllParticles();
 	// Ground
 	stage_.reset();
 }
@@ -216,6 +216,7 @@ void GameScene::LoadParticle() {
 	// Boss
 	Service::Particle::LoadParticleDefinition("EnemyAttack.json");
 	Service::Particle::LoadParticleDefinition("followflame.json");
+	Service::Particle::LoadParticleDefinition("DiveArea.json");
 	Service::Particle::LoadParticleDefinition("EnemyHitEffect.json");
 	Service::Particle::LoadParticleDefinition("EnemyTeleportParticle.json");
 	Service::Particle::LoadParticleDefinition("EnemyDeathParticle.json");
