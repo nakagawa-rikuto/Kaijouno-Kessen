@@ -190,9 +190,23 @@ namespace BossComponent {
 
 	///-------------------------------------------/// 
 	/// Information
-	/// パラメータの情報を表示する
+	/// 基本パラメータの情報を表示する
 	///-------------------------------------------///
 	void Information(const Parameters& parameters);
+
+#ifdef USE_IMGUI
+	enum class Attack {
+		Dive,
+		DangerArea,
+		Missile,
+		Rotate,
+		DownwardSwing,
+		ParabolicShot,
+		OrbitingOrbs,
+		JumpSmash,
+	};
+	void EditAttackParameters(Attack attack, Parameters& parameters);
+#endif
 
 	/// <summary>
 	/// JSONファイルからパラメータを読み込む

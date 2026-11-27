@@ -33,29 +33,6 @@ Vector3 BossBulletManager::GetParabolicBulletPosition() const {
 }
 
 ///-------------------------------------------///
-/// 初期化処理
-///-------------------------------------------///
-void BossBulletManager::Initialize(const BossComponent::OrbitingAttackComponent& component) {
-	// コンポーネントから値を取得
-	orbitInfo_.bulletCount = component.bulletCount;
-	orbitInfo_.lifeTime = component.lifeTime;
-	orbitInfo_.orbitSpeed = component.orbitSpeed;
-
-	// 途中で再確保が発生しないようにメモリを予約
-	orbitingBullets_.reserve(orbitInfo_.bulletCount);
-
-	// Orbiting弾のインスタンスを生成
-	for (int i = 0; i < orbitInfo_.bulletCount; ++i) {
-		orbitingBullets_.push_back(std::make_unique<BossEnemyBullet>());
-		orbitingBullets_.back()->Initialize();
-	}
-
-	// OrbitBulletの位置と向きを計算するクラスを生成
-	orbitCalculator_ = std::make_unique<BossOrbitingOrbsCalculator>();
-	orbitCalculator_->Initialize(component);
-}
-
-///-------------------------------------------///
 /// 更新処理
 ///-------------------------------------------///
 void BossBulletManager::Update(const Vector3& bossPosition, Player& player, GroundOcean& ground, float deltaTime) {
@@ -114,41 +91,43 @@ void BossBulletManager::ClearMissiles() {
 	missiles_.clear();
 }
 
+#ifdef USE_IMGUI
+void BossBulletManager::ClearProjectiles() {
+	ClearMissiles();
+	parabolicBullets_.clear();
+	StopOrbitingBullets();
+}
+#endif
+
 ///-------------------------------------------///
-/// Orbiting弾を生成（再利用）する
+/// Orbiting弾を生成する
 ///-------------------------------------------///
-void BossBulletManager::SpawnOrbitingBullets(const Vector3& position) {
+void BossBulletManager::SpawnOrbitingBullets(const Vector3& position,
+	const BossComponent::OrbitingAttackComponent& component) {
 
 	// 攻撃開始
-	orbitCalculator_->StartAttack(position);
+	orbitCalculator_.Initialize(component);
+	orbitCalculator_.StartAttack(position);
 
 	// 計算情報の取得
-	const auto& bulletInfos = orbitCalculator_->GetBulletInfo();
+	const auto& bulletInfos = orbitCalculator_.GetBulletInfo();
 
 	// 取得した情報に基づいて実体の弾を生成する
 	orbitingBullets_.clear();
+	orbitingBullets_.reserve(bulletInfos.size());
 	for (const auto& info : bulletInfos) {
 		auto bullet = std::make_unique<BossEnemyBullet>();
 		bullet->Initialize();
-		bullet->Create(info.position, orbitInfo_.lifeTime);
+		bullet->Create(info.position, component.lifeTime);
 		orbitingBullets_.push_back(std::move(bullet));
 	}
-
-	// アクティブ状態にする
-	isOrbitingActive_ = true;
 }
 
 ///-------------------------------------------/// 
 /// Orbiting弾を停止する
 ///-------------------------------------------///
 void BossBulletManager::StopOrbitingBullets() {
-	for (auto& b : orbitingBullets_) {
-		if (b && b->GetIsAlive()) {
-			b->SetAlive(false);
-		}
-	}
-	// アクティブ状態を解除
-	isOrbitingActive_ = false;
+	orbitingBullets_.clear();
 }
 
 ///-------------------------------------------///
@@ -185,26 +164,20 @@ void BossBulletManager::KillLatestParabolicBullets() {
 /// Orbiting弾の更新処理
 ///-------------------------------------------///
 void BossBulletManager::UpdateOrbitingBullets(const Vector3& bossPosition, float deltaTime) {
-	// アクティブ状態のときのみ更新
-	if (isOrbitingActive_) {
-		// OrbitBulletの位置と向きを計算
-		orbitCalculator_->Update(bossPosition, deltaTime);
+	if (orbitingBullets_.empty()) {
+		return;
+	}
+	orbitCalculator_.Update(bossPosition, deltaTime);
+	if (!orbitCalculator_.IsActive()) {
+		StopOrbitingBullets();
+		return;
+	}
 
-		// 計算情報の取得
-		const auto& bulletInfos = orbitCalculator_->GetBulletInfo();
-
-		// ループ回数の設定
-		size_t updateCount = (std::min)(orbitingBullets_.size(), bulletInfos.size());
-
-		for (size_t i = 0; i < updateCount; ++i) {
-			auto& b = orbitingBullets_[i];
-			const auto& info = bulletInfos[i];
-			// bulletが存在していたら
-			if (b && b->GetIsAlive()) {
-				b->SetTranslate(info.position);
-				b->Update();
-			}
-		}
+	const auto& bulletInfos = orbitCalculator_.GetBulletInfo();
+	for (size_t i = 0; i < orbitingBullets_.size(); ++i) {
+		auto& bullet = orbitingBullets_[i];
+		bullet->SetTranslate(bulletInfos[i].position);
+		bullet->Update();
 	}
 }
 

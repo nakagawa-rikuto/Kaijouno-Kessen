@@ -9,6 +9,8 @@
 ///=====================================================///
 class BossMoveState : public BossState {
 public:
+	static constexpr float kHoverHeight = 12.0f;
+
 	~BossMoveState() override = default;
 
 	/// <summary>

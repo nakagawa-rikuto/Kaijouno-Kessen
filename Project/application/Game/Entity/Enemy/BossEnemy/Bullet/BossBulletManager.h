@@ -31,11 +31,6 @@ public:
 	BossBulletManager& operator=(const BossBulletManager&) = delete;
 
 	/// <summary>
-	/// 初期化処理
-	/// </summary>
-	void Initialize(const BossComponent::OrbitingAttackComponent& component);
-
-	/// <summary>
 	/// 更新処理
 	/// </summary>
 	void Update(const Vector3& bossPosition, Player& player, GroundOcean& ground, float deltaTime);
@@ -61,12 +56,16 @@ public: /// ===Missiles=== ///
 	/// </summary>
 	void ClearMissiles();
 
+#ifdef USE_IMGUI
+	void ClearProjectiles();
+#endif
+
 public:/// ===OrbitBullet=== ///
 
 	/// <summary>
     /// OrbitBulletの生成
     /// </summary>
-	void SpawnOrbitingBullets(const Vector3& position);
+	void SpawnOrbitingBullets(const Vector3& position, const BossComponent::OrbitingAttackComponent& component);
 
 	/// <summary>
 	/// OrbitBulletの停止
@@ -100,17 +99,9 @@ public: /// ===Getter=== ///
 private:
 
 	/// ===OrbitBullet=== ///
-	struct OrbitBulletInfo {
-		int bulletCount = 0;	 // OrbitBulletの数
-		float lifeTime = 0.0f;   // OrbitBulletの生存時間
-		float orbitSpeed = 0.0f; // OrbitBulletの公転速度
-	};
 	std::vector<std::unique_ptr<BossEnemyBullet>> orbitingBullets_{};
-	OrbitBulletInfo orbitInfo_{};
-	// OrbitBulletのアクティブ状態
-	bool isOrbitingActive_ = false; 
 	// OrbitBulletの位置と向きを計算するクラス
-	std::unique_ptr<BossOrbitingOrbsCalculator> orbitCalculator_; 
+	BossOrbitingOrbsCalculator orbitCalculator_;
 
 
 	/// ===ParabolicBullet=== ///

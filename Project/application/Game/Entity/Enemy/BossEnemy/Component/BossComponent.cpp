@@ -4,6 +4,8 @@
 
 #ifdef USE_IMGUI
 #include <imgui.h>
+#include <algorithm>
+#include <limits>
 #endif // USE_IMGUI
 
 using json = nlohmann::json;
@@ -38,11 +40,9 @@ namespace {
 		}
 	}
 #ifdef USE_IMGUI
-	///-------------------------------------------/// 
-	/// Vector3をImGui上に1行で表示する
-	///-------------------------------------------///
-	void ShowVector3(const char* label, const Vector3& v) {
-		ImGui::Text("%s: (%.2f, %.2f, %.2f)", label, v.x, v.y, v.z);
+	bool DragPositive(const char* label, float& value, float min = 0.0f, const char* format = "%.2f") {
+		return ImGui::DragFloat(label, &value, 0.05f, min, (std::numeric_limits<float>::max)(),
+			format, ImGuiSliderFlags_AlwaysClamp);
 	}
 #endif // USE_IMGUI
 }
@@ -51,34 +51,7 @@ namespace {
 /// ImGui情報の表示
 ///-------------------------------------------///
 void BossComponent::Information(const Parameters& parameters) {
-	parameters;
 #ifdef USE_IMGUI
-	// ===攻撃の射程=== //
-	if (ImGui::TreeNode("攻撃の射程")) {
-		ImGui::Text("回転攻撃: %.2f", parameters.attackRange.rotateAttack);
-		ImGui::Text("振り下ろし攻撃: %.2f", parameters.attackRange.downwardSwingAttack);
-		ImGui::Text("ジャンプ叩きつけ攻撃(最小): %.2f", parameters.attackRange.jumpSmashMin);
-		ImGui::Text("ジャンプ叩きつけ攻撃(最大): %.2f", parameters.attackRange.jumpSmashMax);
-		ImGui::Text("ダイブ攻撃: %.2f", parameters.attackRange.diveAttack);
-		ImGui::Text("ミサイル攻撃: %.2f", parameters.attackRange.missileAttack);
-		ImGui::Text("周回攻撃: %.2f", parameters.attackRange.orbitingOrbs);
-		ImGui::Text("放物線攻撃: %.2f", parameters.attackRange.parabolicShot);
-		ImGui::TreePop();
-	}
-
-	// ===攻撃のクールダウン=== //
-	if (ImGui::TreeNode("攻撃のクールダウン")) {
-		ImGui::Text("回転攻撃: %.2f秒", parameters.attackCooldown.rotateAttack);
-		ImGui::Text("振り下ろし攻撃: %.2f秒", parameters.attackCooldown.downwardSwingAttack);
-		ImGui::Text("ジャンプ叩きつけ攻撃: %.2f秒", parameters.attackCooldown.jumpSmashAttack);
-		ImGui::Text("ダイブ攻撃: %.2f秒", parameters.attackCooldown.diveAttack);
-		ImGui::Text("危険エリア攻撃: %.2f秒", parameters.attackCooldown.dangerAreaAttack);
-		ImGui::Text("ミサイル攻撃: %.2f秒", parameters.attackCooldown.missileAttack);
-		ImGui::Text("周回攻撃: %.2f秒", parameters.attackCooldown.orbitingOrbs);
-		ImGui::Text("放物線攻撃: %.2f秒", parameters.attackCooldown.parabolicShot);
-		ImGui::TreePop();
-	}
-
 	// ===移動=== //
 	if (ImGui::TreeNode("移動 (Move)")) {
 		ImGui::Text("移動速度: %.2f", parameters.move.moveSpeed);
@@ -106,98 +79,128 @@ void BossComponent::Information(const Parameters& parameters) {
 		ImGui::TreePop();
 	}
 
-	// ===近距離攻撃=== //
-	if (ImGui::TreeNode("近距離攻撃")) {
-		if (ImGui::TreeNode("回転攻撃 (RotateAttack)")) {
-			ImGui::Text("溜め時間: %.2f秒", parameters.rotateAttack.windUpDuration);
-			ImGui::Text("回転角度: %.2f度", parameters.rotateAttack.strikeAngle);
-			ImGui::Text("攻撃時間: %.2f秒", parameters.rotateAttack.strikeDuration);
-			ImGui::Text("戻り時間: %.2f秒", parameters.rotateAttack.recoveryDuration);
-			ShowVector3("武器オフセット", parameters.rotateAttack.weaponOffset);
-			ImGui::TreePop();
-		}
-		if (ImGui::TreeNode("振り下ろし攻撃 (DownwardSwingAttack)")) {
-			ImGui::Text("タメ前傾角度: %.2f度", parameters.downwardSwingAttack.windUpPitch);
-			ImGui::Text("タメ時間: %.2f秒", parameters.downwardSwingAttack.windUpDuration);
-			ImGui::Text("振り下ろし前傾角度: %.2f度", parameters.downwardSwingAttack.strikeForwardPitch);
-			ImGui::Text("振り下ろし時間: %.2f秒", parameters.downwardSwingAttack.strikeDuration);
-			ImGui::Text("叩きつけ後維持時間: %.2f秒", parameters.downwardSwingAttack.holdDownDuration);
-			ImGui::Text("戻り時間: %.2f秒", parameters.downwardSwingAttack.recoveryDuration);
-			ImGui::Text("Strike中の踏み込み距離: %.2f", parameters.downwardSwingAttack.strikeStepForward);
-			ShowVector3("武器オフセット", parameters.downwardSwingAttack.weaponOffset);
-			ImGui::TreePop();
-		}
-		if (ImGui::TreeNode("ジャンプ叩きつけ攻撃 (JumpSmashAttack)")) {
-			ImGui::Text("最小距離: %.2f", parameters.jumpSmashAttack.minDistance);
-			ImGui::Text("最大距離: %.2f", parameters.jumpSmashAttack.maxDistance);
-			ImGui::Text("跳躍前屈み前傾角度: %.2f度", parameters.jumpSmashAttack.leapWindUpCrouchPitch);
-			ImGui::Text("跳躍前溜め時間: %.2f秒", parameters.jumpSmashAttack.leapWindUpDuration);
-			ImGui::Text("飛行時間: %.2f秒", parameters.jumpSmashAttack.leapDuration);
-			ImGui::Text("飛行放物線の頂点高さ: %.2f", parameters.jumpSmashAttack.leapArcHeight);
-			ImGui::Text("上昇時前傾角度: %.2f度", parameters.jumpSmashAttack.leapAscentPitch);
-			ImGui::Text("降下時仰け反り角度: %.2f度", parameters.jumpSmashAttack.leapDescentPitch);
-			ImGui::Text("着地前傾角度: %.2f度", parameters.jumpSmashAttack.strikeForwardPitch);
-			ImGui::Text("着地叩きつけ時間: %.2f秒", parameters.jumpSmashAttack.strikeDuration);
-			ImGui::Text("叩きつけ後維持時間: %.2f秒", parameters.jumpSmashAttack.holdDownDuration);
-			ImGui::Text("戻り時間: %.2f秒", parameters.jumpSmashAttack.recoveryDuration);
-			ShowVector3("武器オフセット", parameters.jumpSmashAttack.weaponOffset);
-			ImGui::TreePop();
-		}
-		if (ImGui::TreeNode("ダイブ攻撃 (DiveAttack)")) {
-			ImGui::Text("上昇時間: %.2f秒", parameters.diveAttack.shakeDuration);
-			ImGui::Text("震えの大きさ: %.2f", parameters.diveAttack.shakeAmplitude);
-			ImGui::Text("上昇量: %.2f", parameters.diveAttack.riseHeight);
-			ImGui::Text("落下時間: %.2f秒", parameters.diveAttack.fallDuration);
-			ImGui::Text("着地範囲半径: %.2f", parameters.diveAttack.impactRadius);
-			ImGui::Text("着地前傾角度: %.2f度", parameters.diveAttack.strikeForwardPitch);
-			ImGui::Text("着地叩きつけ時間: %.2f秒", parameters.diveAttack.strikeDuration);
-			ImGui::Text("叩きつけ後維持時間: %.2f秒", parameters.diveAttack.holdDownDuration);
-			ImGui::Text("戻り時間: %.2f秒", parameters.diveAttack.recoveryDuration);
-			ShowVector3("武器オフセット", parameters.diveAttack.weaponOffset);
-			ImGui::TreePop();
-		}
-		if (ImGui::TreeNode("危険エリア攻撃")) {
-			ImGui::Text("警告時間: %.2f秒", parameters.dangerAreaAttack.warningDuration);
-			ImGui::Text("範囲半径: %.2f", parameters.dangerAreaAttack.radius);
-			ImGui::Text("配置範囲半径: %.2f", parameters.dangerAreaAttack.stageHalfExtent);
-			ImGui::TreePop();
-		}
-		if (ImGui::TreeNode("ミサイル攻撃")) {
-			ImGui::Text("合計弾数: %d", parameters.missileAttack.bulletCount);
-			ImGui::Text("連射時間: %.2f秒", parameters.missileAttack.fireDuration);
-			ImGui::Text("飛行時間: %.2f秒", parameters.missileAttack.flightDuration);
-			ImGui::Text("着弾点の配置半径: %.2f", parameters.missileAttack.landingSpreadRadius);
-			ImGui::Text("着弾範囲半径: %.2f", parameters.missileAttack.impactRadius);
-			ImGui::TreePop();
-		}
-		ImGui::TreePop();
-	}
-
-	// ===遠距離攻撃=== //
-	if (ImGui::TreeNode("遠距離攻撃")) {
-		if (ImGui::TreeNode("周回攻撃 (OrbitingAttack)")) {
-			ImGui::Text("弾の数: %d", parameters.orbitingAttack.bulletCount);
-			ImGui::Text("周回半径: %.2f", parameters.orbitingAttack.orbitRadius);
-			ImGui::Text("周回速度: %.2f", parameters.orbitingAttack.orbitSpeed);
-			ImGui::Text("周回の高さ: %.2f", parameters.orbitingAttack.orbitHeight);
-			ImGui::Text("寿命: %.2f秒", parameters.orbitingAttack.lifeTime);
-			ImGui::Text("開始角度: %.2f度", parameters.orbitingAttack.initialAngle);
-			ImGui::TreePop();
-		}
-		if (ImGui::TreeNode("放物線攻撃 (ParabolicShotAttack)")) {
-			ImGui::Text("発射角度: %.2f度", parameters.parabolicShotAttack.launchAngle);
-			ImGui::Text("重力加速度: %.2f", parameters.parabolicShotAttack.gravity);
-			ImGui::Text("寿命: %.2f秒", parameters.parabolicShotAttack.lifeTime);
-			ImGui::Text("三段階変化時間: %.2f秒", parameters.parabolicShotAttack.trebleDuration);
-			ImGui::Text("Boss回転速度: %.2f", parameters.parabolicShotAttack.rotationSpeed);
-			ImGui::Text("地面ヒット有効: %s", parameters.parabolicShotAttack.enableGroundHit ? "true" : "false");
-			ImGui::Text("水平速度上限: %.2f", parameters.parabolicShotAttack.maxHorizontalSpeed);
-			ImGui::TreePop();
-		}
-		ImGui::TreePop();
-	}
+#else
+	(void)parameters;
 #endif // USE_IMGUI
 }
+
+#ifdef USE_IMGUI
+void BossComponent::EditAttackParameters(Attack selectedAttack, Parameters& parameters) {
+	switch (selectedAttack) {
+	case Attack::Dive: {
+		auto& attack = parameters.diveAttack;
+		DragPositive("射程", parameters.attackRange.diveAttack);
+		DragPositive("クールダウン", parameters.attackCooldown.diveAttack, 0.0f, "%.2f 秒");
+		DragPositive("上昇時間", attack.shakeDuration, 0.0f, "%.2f 秒");
+		DragPositive("震えの大きさ", attack.shakeAmplitude);
+		DragPositive("上昇量", attack.riseHeight);
+		DragPositive("落下時間", attack.fallDuration, 0.0f, "%.2f 秒");
+		DragPositive("着地範囲半径", attack.impactRadius);
+		ImGui::DragFloat("着地前傾角度（度）", &attack.strikeForwardPitch, 0.1f, 0.0f, 0.0f, "%.2f");
+		DragPositive("着地叩きつけ時間", attack.strikeDuration, 0.0f, "%.2f 秒");
+		DragPositive("叩きつけ後維持時間", attack.holdDownDuration, 0.0f, "%.2f 秒");
+		DragPositive("戻り時間", attack.recoveryDuration, 0.0f, "%.2f 秒");
+		ImGui::DragFloat3("武器オフセット", &attack.weaponOffset.x, 0.1f);
+		break;
+	}
+	case Attack::DangerArea: {
+		auto& attack = parameters.dangerAreaAttack;
+		DragPositive("クールダウン", parameters.attackCooldown.dangerAreaAttack, 0.0f, "%.2f 秒");
+		DragPositive("警告時間", attack.warningDuration, 0.0f, "%.2f 秒");
+		DragPositive("範囲半径", attack.radius);
+		DragPositive("配置範囲半径", attack.stageHalfExtent);
+		break;
+	}
+	case Attack::Missile: {
+		auto& attack = parameters.missileAttack;
+		DragPositive("射程", parameters.attackRange.missileAttack);
+		DragPositive("クールダウン", parameters.attackCooldown.missileAttack, 0.0f, "%.2f 秒");
+		ImGui::DragInt("弾数", &attack.bulletCount, 1.0f, 0, 256, "%d", ImGuiSliderFlags_AlwaysClamp);
+		DragPositive("連射時間", attack.fireDuration, 0.1f, "%.2f 秒");
+		DragPositive("飛行時間", attack.flightDuration, 0.1f, "%.2f 秒");
+		DragPositive("着弾点の配置半径", attack.landingSpreadRadius, 0.05f);
+		DragPositive("着弾範囲半径", attack.impactRadius);
+		break;
+	}
+	case Attack::Rotate: {
+		auto& attack = parameters.rotateAttack;
+		DragPositive("射程", parameters.attackRange.rotateAttack);
+		DragPositive("クールダウン", parameters.attackCooldown.rotateAttack, 0.0f, "%.2f 秒");
+		DragPositive("溜め時間", attack.windUpDuration, 0.0f, "%.2f 秒");
+		ImGui::DragFloat("回転角度（度）", &attack.strikeAngle, 0.1f, 0.0f, 0.0f, "%.2f");
+		DragPositive("攻撃時間", attack.strikeDuration, 0.0f, "%.2f 秒");
+		DragPositive("戻り時間", attack.recoveryDuration, 0.0f, "%.2f 秒");
+		ImGui::DragFloat3("武器オフセット", &attack.weaponOffset.x, 0.1f);
+		break;
+	}
+	case Attack::DownwardSwing: {
+		auto& attack = parameters.downwardSwingAttack;
+		DragPositive("射程", parameters.attackRange.downwardSwingAttack);
+		DragPositive("クールダウン", parameters.attackCooldown.downwardSwingAttack, 0.0f, "%.2f 秒");
+		ImGui::DragFloat("溜め前傾角度（度）", &attack.windUpPitch, 0.1f, 0.0f, 0.0f, "%.2f");
+		DragPositive("溜め時間", attack.windUpDuration, 0.0f, "%.2f 秒");
+		ImGui::DragFloat("振り下ろし前傾角度（度）", &attack.strikeForwardPitch, 0.1f, 0.0f, 0.0f, "%.2f");
+		DragPositive("振り下ろし時間", attack.strikeDuration, 0.01f, "%.2f 秒");
+		DragPositive("叩きつけ後維持時間", attack.holdDownDuration, 0.0f, "%.2f 秒");
+		DragPositive("戻り時間", attack.recoveryDuration, 0.0f, "%.2f 秒");
+		DragPositive("踏み込み距離", attack.strikeStepForward);
+		ImGui::DragFloat3("武器オフセット", &attack.weaponOffset.x, 0.1f);
+		break;
+	}
+	case Attack::ParabolicShot: {
+		auto& attack = parameters.parabolicShotAttack;
+		DragPositive("射程", parameters.attackRange.parabolicShot);
+		DragPositive("クールダウン", parameters.attackCooldown.parabolicShot, 0.0f, "%.2f 秒");
+		ImGui::DragFloat("発射角度（度）", &attack.launchAngle, 0.1f, 0.0f, 89.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+		DragPositive("重力加速度", attack.gravity);
+		DragPositive("弾の寿命", attack.lifeTime, 0.01f, "%.2f 秒");
+		DragPositive("ロックオン時間", attack.trebleDuration, 0.0f, "%.2f 秒");
+		DragPositive("ボス回転速度", attack.rotationSpeed);
+		ImGui::Checkbox("地面との着弾判定", &attack.enableGroundHit);
+		DragPositive("水平速度上限", attack.maxHorizontalSpeed);
+		break;
+	}
+	case Attack::OrbitingOrbs: {
+		auto& attack = parameters.orbitingAttack;
+		DragPositive("射程", parameters.attackRange.orbitingOrbs);
+		DragPositive("クールダウン", parameters.attackCooldown.orbitingOrbs, 0.0f, "%.2f 秒");
+		ImGui::DragInt("弾数", &attack.bulletCount, 1.0f, 0, 256, "%d", ImGuiSliderFlags_AlwaysClamp);
+		DragPositive("周回半径", attack.orbitRadius);
+		ImGui::DragFloat("周回速度", &attack.orbitSpeed, 0.1f, 0.0f, 0.0f, "%.2f");
+		ImGui::DragFloat("周回の高さ", &attack.orbitHeight, 0.1f, 0.0f, 0.0f, "%.2f");
+		DragPositive("寿命", attack.lifeTime, 0.01f, "%.2f 秒");
+		ImGui::DragFloat("開始角度（度）", &attack.initialAngle, 0.1f, 0.0f, 0.0f, "%.2f");
+		break;
+	}
+	case Attack::JumpSmash: {
+		auto& attack = parameters.jumpSmashAttack;
+		auto& minRange = parameters.attackRange.jumpSmashMin;
+		auto& maxRange = parameters.attackRange.jumpSmashMax;
+		if (DragPositive("最小射程", minRange, 0.01f)) {
+			maxRange = (std::max)(minRange, maxRange);
+		}
+		if (DragPositive("最大射程", maxRange, 0.01f)) {
+			minRange = (std::min)(minRange, maxRange);
+		}
+		attack.minDistance = minRange;
+		attack.maxDistance = maxRange;
+		ImGui::DragFloat("跳躍前屈み前傾角度（度）", &attack.leapWindUpCrouchPitch, 0.1f, 0.0f, 0.0f, "%.2f");
+		DragPositive("跳躍前溜め時間", attack.leapWindUpDuration, 0.0f, "%.2f 秒");
+		DragPositive("飛行時間", attack.leapDuration, 0.01f, "%.2f 秒");
+		DragPositive("飛行放物線の頂点高さ", attack.leapArcHeight);
+		ImGui::DragFloat("上昇時前傾角度（度）", &attack.leapAscentPitch, 0.1f, 0.0f, 0.0f, "%.2f");
+		ImGui::DragFloat("降下時仰け反り角度（度）", &attack.leapDescentPitch, 0.1f, 0.0f, 0.0f, "%.2f");
+		ImGui::DragFloat("着地前傾角度（度）", &attack.strikeForwardPitch, 0.1f, 0.0f, 0.0f, "%.2f");
+		DragPositive("着地叩きつけ時間", attack.strikeDuration, 0.0f, "%.2f 秒");
+		DragPositive("叩きつけ後維持時間", attack.holdDownDuration, 0.0f, "%.2f 秒");
+		DragPositive("戻り時間", attack.recoveryDuration, 0.0f, "%.2f 秒");
+		ImGui::DragFloat3("武器オフセット", &attack.weaponOffset.x, 0.1f);
+		DragPositive("クールダウン", parameters.attackCooldown.jumpSmashAttack, 0.0f, "%.2f 秒");
+		break;
+	}
+	}
+}
+#endif // USE_IMGUI
 
 ///-------------------------------------------/// 
 /// JSONの読み込み

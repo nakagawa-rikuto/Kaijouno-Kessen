@@ -2,13 +2,9 @@
 /// ===Include=== ///
 // Math
 #include "Math/Vector3.h"
+#include "../../Component/BossComponent.h"
 // C++
 #include <vector>
-
-/// ===前方宣言=== ///
-namespace BossComponent {
-	struct OrbitingAttackComponent;
-}
 
 ///=====================================================/// 
 /// BossOrbitingOrbsCalculator
@@ -49,7 +45,7 @@ public: /// ===Getter=== ///
 	// 攻撃がアクティブかどうか
 	bool IsActive() const { return phase_ == Phase::Orbiting; }
 	// BulletInfoの取得
-	const std::vector<BulletInfo> GetBulletInfo() const { return state_.bullets; }
+	const std::vector<BulletInfo>& GetBulletInfo() const { return state_.bullets; }
 
 private:
 
@@ -68,6 +64,7 @@ private:
 		std::vector<BulletInfo> bullets;
 	};
 	State state_{};
+	BossComponent::OrbitingAttackComponent component_{};
 
 	// 弾ごとの角度のオフセット
 	float orbSpacingRad_ = 0.0f; 

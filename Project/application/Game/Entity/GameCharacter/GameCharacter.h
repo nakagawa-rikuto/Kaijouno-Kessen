@@ -67,6 +67,7 @@ public: /// ===Getter=== ///
     GroundOcean* GetGroundOcean() const { return groundOcean_; }
     // GroundInfo
 	float GetGroundYPos() const { return groundInfo_.currentGroundYPos; }
+	bool GetIsGrounded() const { return groundInfo_.isGrounded; }
    
 public: /// ===Setter=== ///
     // Velocity

@@ -62,7 +62,8 @@ void BossOrbitingOrbsState::Update() {
 			boss_->SetScale({ 1.0f, 1.0f, 1.0f });
 
 			// 攻撃の開始
-			boss_->GetBulletManager().SpawnOrbitingBullets(boss_->GetTransform().translate);
+			boss_->GetBulletManager().SpawnOrbitingBullets(boss_->GetTransform().translate,
+				boss_->GetComponentParameters().orbitingAttack);
 
 			// MoveStateに遷移
 			boss_->ChangeState(std::make_unique<BossMoveState>());
@@ -75,6 +76,7 @@ void BossOrbitingOrbsState::Update() {
 /// 終了時に呼び出す
 ///-------------------------------------------///
 void BossOrbitingOrbsState::Finalize() {
+	boss_->SetScale(state_.scale_);
 	// クールダウンの設定
 	boss_->SetOrbitingOrbsCooldown();
 

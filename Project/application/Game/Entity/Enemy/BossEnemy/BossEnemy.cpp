@@ -12,6 +12,49 @@
 // ImGui
 #ifdef USE_IMGUI
 #include <imgui.h>
+#include <span>
+#include "Math/sMath.h"
+#include "State/Attack/Close/BossDiveAttackState.h"
+#include "State/Attack/Close/BossDownwarAttackState.h"
+#include "State/Attack/Close/BossJumpSmashAttackState.h"
+#include "State/Attack/Close/BossRotateAttackState.h"
+#include "State/Attack/Long/BossDangerAreaAttackState.h"
+#include "State/Attack/Long/BossMissileAttackState.h"
+#include "State/Attack/Long/BossOrbitingOrbsState.h"
+#include "State/Attack/Long/BossParabolicShotState.h"
+
+namespace {
+	using BossComponent::Attack;
+
+	struct DebugAttack {
+		const char* name;
+		Attack attack;
+		std::unique_ptr<BossState> (*createState)();
+	};
+
+	template<class State>
+	std::unique_ptr<BossState> CreateAttackState() {
+		return std::make_unique<State>();
+	}
+
+	constexpr DebugAttack kAirAttacks[] = {
+		{ "ダイブ攻撃", Attack::Dive, CreateAttackState<BossDiveAttackState> },
+		{ "危険エリア攻撃", Attack::DangerArea, CreateAttackState<BossDangerAreaAttackState> },
+		{ "ミサイル攻撃", Attack::Missile, CreateAttackState<BossMissileAttackState> },
+	};
+	constexpr DebugAttack kGroundAttacks[] = {
+		{ "回転攻撃", Attack::Rotate, CreateAttackState<BossRotateAttackState> },
+		{ "振り下ろし攻撃", Attack::DownwardSwing, CreateAttackState<BossDownwarAttackState> },
+		{ "放物線攻撃", Attack::ParabolicShot, CreateAttackState<BossParabolicShotState> },
+		{ "周回攻撃", Attack::OrbitingOrbs, CreateAttackState<BossOrbitingOrbsState> },
+		{ "ダイブ攻撃", Attack::Dive, CreateAttackState<BossDiveAttackState> },
+		{ "ジャンプ叩きつけ攻撃", Attack::JumpSmash, CreateAttackState<BossJumpSmashAttackState> },
+	};
+
+	void ShowVector3(const char* label, const Vector3& value) {
+		ImGui::Text("%s: (%.2f, %.2f, %.2f)", label, value.x, value.y, value.z);
+	}
+}
 #endif // USE_IMGUI
 
 ///-------------------------------------------/// 
@@ -48,7 +91,6 @@ void BossEnemy::InitGameScene(const Vector3& translate) {
 
 	/// ===BulletManagerの初期化=== ///
 	bulletManager_ = std::make_unique<BossBulletManager>();
-	bulletManager_->Initialize(parameters_.orbitingAttack);
 
 	// Stateの設定
 	ChangeState(std::make_unique<BossMoveState>());
@@ -100,6 +142,9 @@ void BossEnemy::Update() {
 
 	/// ===Timerの更新=== ///
 	advanceTimer();
+#ifdef USE_IMGUI
+	ApplyAttackDebugRequest();
+#endif
 	// 前半の空中行動はステートが位置を制御する。後半は通常の重力で地上へ戻す。
 	baseInfo_.gravity = isGroundBattleActive_ ? -9.8f : 0.0f;
 
@@ -161,25 +206,92 @@ void BossEnemy::HideGroundWarning() {
 ///-------------------------------------------///
 void BossEnemy::Information() {
 #ifdef USE_IMGUI
-	ImGui::Begin("ボスエネミー");
-	// LightInfoの情報表示
-	ImGui::DragFloat("光沢度", &baseInfo_.lightInfo_.shininess, 0.01f);
-	if (ImGui::TreeNode("Point")) {
-		ImGui::ColorEdit3("ライトの色", &baseInfo_.lightInfo_.point.color.x);
-		ImGui::DragFloat3("ライトの位置", &baseInfo_.lightInfo_.point.position.x, 0.01f);
-		ImGui::DragFloat("ライトの強さ", &baseInfo_.lightInfo_.point.intensity, 0.01f);
-		ImGui::DragFloat("ライトの半径", &baseInfo_.lightInfo_.point.radius, 0.01f);
-		ImGui::DragFloat("ライトの減衰率", &baseInfo_.lightInfo_.point.decay, 0.01f);
+	if (ImGui::Begin("ボスエネミー")) {
+		ImGui::Text("HP: %u / %u", baseInfo_.HP, maxHP_);
+		ImGui::TextUnformatted(IsFirstPhase() ? "空中戦（HP 50% 以上）" : "地上戦（HP 50% 未満）");
+		ShowAttackDebug();
+		if (ImGui::TreeNode("基本情報")) {
+			ShowBasicInformation();
+			BossComponent::Information(parameters_);
+			ImGui::TreePop();
+		}
+	}
+	ImGui::End();
+#endif // USE_IMGUI
+}
+
+#ifdef USE_IMGUI
+void BossEnemy::ShowBasicInformation() const {
+	ShowVector3("位置", transform_.translate);
+	const auto& rotation = transform_.rotate;
+	ImGui::Text("回転 (Quaternion): (%.2f, %.2f, %.2f, %.2f)", rotation.x, rotation.y, rotation.z, rotation.w);
+	ShowVector3("スケール", transform_.scale);
+	ImGui::Text("色 (RGBA): (%.2f, %.2f, %.2f, %.2f)", color_.x, color_.y, color_.z, color_.w);
+	ShowVector3("OBB 中心", GetOBB().center);
+	ShowVector3("OBB 半サイズ", GetOBB().halfSize);
+	ImGui::Text("デルタタイム: %.4f 秒", baseInfo_.deltaTime);
+	ShowVector3("速度", baseInfo_.velocity);
+	ImGui::Text("重力: %.2f", baseInfo_.gravity);
+	ImGui::Text("死亡: %s", baseInfo_.isDead ? "はい" : "いいえ");
+	ImGui::Text("接地: %s", GetIsGrounded() ? "はい" : "いいえ");
+	if (ImGui::TreeNode("ライティング")) {
+		ImGui::Text("光沢度: %.2f", baseInfo_.lightInfo_.shininess);
+		const auto& light = baseInfo_.lightInfo_.point;
+		ImGui::Text("ライトの色 (RGB): (%.2f, %.2f, %.2f)", light.color.x, light.color.y, light.color.z);
+		ShowVector3("ライトの位置", light.position);
+		ImGui::Text("ライトの強さ: %.2f", light.intensity);
+		ImGui::Text("ライトの半径: %.2f", light.radius);
+		ImGui::Text("ライトの減衰率: %.2f", light.decay);
 		ImGui::TreePop();
 	}
+}
 
-	/// ===GameCharacterの情報表示=== ///
-	GameCharacter::Information();
-	
-	/// ===Componentの情報表示=== ///
-	BossComponent::Information(parameters_);
+void BossEnemy::ShowAttackDebug() {
+	const bool actualFirstPhase = baseInfo_.HP * 2 >= maxHP_;
+	ImGui::BeginDisabled(baseInfo_.isDead || baseInfo_.HP == 0);
+	if (ImGui::Checkbox("攻撃を手動で確認", &debugAttackMode_)) {
+		debugPhase_ = actualFirstPhase ? 0 : 1;
+		debugAttackIndex_ = 0;
+		debugRequestedAttack_.reset();
+		debugResetRequested_ = true;
+	}
+	if (debugAttackMode_) {
+		const char* phases[] = { "空中戦（HP 50% 以上）", "地上戦（HP 50% 未満）" };
+		if (ImGui::Combo("確認するフェーズ", &debugPhase_, phases, IM_ARRAYSIZE(phases))) {
+			debugAttackIndex_ = 0;
+			debugRequestedAttack_.reset();
+			debugResetRequested_ = true;
+		}
+		const std::span<const DebugAttack> attacks = IsFirstPhase()
+			? std::span<const DebugAttack>(kAirAttacks) : std::span<const DebugAttack>(kGroundAttacks);
+		if (ImGui::BeginCombo("攻撃", attacks[debugAttackIndex_].name)) {
+			for (int i = 0; i < static_cast<int>(attacks.size()); ++i) {
+				const bool selected = debugAttackIndex_ == i;
+				if (ImGui::Selectable(attacks[i].name, selected)) {
+					debugAttackIndex_ = i;
+				}
+				if (selected) {
+					ImGui::SetItemDefaultFocus();
+				}
+			}
+			ImGui::EndCombo();
+		}
+		const auto& attack = attacks[debugAttackIndex_];
+		if (ImGui::Button("この攻撃を再生")) {
+			debugRequestedAttack_ = attack.createState();
+			debugResetRequested_ = true;
+		}
+		ImGui::TextDisabled("手動再生は射程とクールダウンを無視します。");
+		if (ImGui::TreeNodeEx("攻撃パラメーター", ImGuiTreeNodeFlags_DefaultOpen)) {
+			ImGui::PushID(static_cast<int>(attack.attack));
+			BossComponent::EditAttackParameters(attack.attack, parameters_);
+			ImGui::PopID();
+			ImGui::TreePop();
+		}
+	}
+	ImGui::EndDisabled();
 
-	// パラメータのJson再読み込み / 保存（調整をその場でJsonへ反映したい場合に使用）
+	// 調整値は明示的に保存したときだけファイルに書き込む。
 	if (ImGui::Button("Jsonから再読み込み")) {
 		SetComponentConfig();
 	}
@@ -187,10 +299,34 @@ void BossEnemy::Information() {
 	if (ImGui::Button("Jsonへ保存")) {
 		BossComponent::SaveToJson(kParameterFilePath_, parameters_);
 	}
-
-	ImGui::End();
-#endif // USE_IMGUI
 }
+
+void BossEnemy::ApplyAttackDebugRequest() {
+	if (!debugResetRequested_) {
+		return;
+	}
+	debugResetRequested_ = false;
+	isGroundBattleActive_ = !IsFirstPhase();
+	ChangeState(std::make_unique<BossMoveState>());
+	bulletManager_->ClearProjectiles();
+
+	if (debugAttackMode_) {
+		// 空中戦と地上戦で、それぞれの高さから再生する。
+		transform_.translate.y = GetGroundYPos() + GetOBB().halfSize.y;
+		if (IsFirstPhase()) {
+			transform_.translate.y += BossMoveState::kHoverHeight;
+		}
+		Vector3 direction = player_->GetTransform().translate - transform_.translate;
+		direction.y = 0.0f;
+		if (Length(direction) > 0.001f) {
+			SetRotate(Math::DirectionToQuaternion({ 0.0f, 0.0f, 1.0f }, Normalize(direction)));
+		}
+	}
+	if (debugRequestedAttack_) {
+		ChangeState(std::move(debugRequestedAttack_));
+	}
+}
+#endif // USE_IMGUI
 
 ///-------------------------------------------/// 
 /// 衝突処理
@@ -199,6 +335,11 @@ void BossEnemy::OnCollision(MiiEngine::Collider* collider) {
 	/// ===GameCharacterの衝突=== ///
 	BaseEnemy::OnCollision(collider);
 
+#ifdef USE_IMGUI
+	if (debugAttackMode_) {
+		return;
+	}
+#endif
 	/// ===Playerとの衝突=== ///
 	// Weaponとの当たり判定
 	if (collider->GetColliderName() == MiiEngine::ColliderName::PlayerWeapon) {

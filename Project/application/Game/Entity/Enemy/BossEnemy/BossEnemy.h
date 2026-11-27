@@ -84,7 +84,17 @@ public: /// ===Getter=== ///
 	// Componentのパラメータの取得
 	const BossComponent::Parameters& GetComponentParameters() const { return parameters_; }
 	// フェーズ1はHPが最大HPの半分以上
-	bool IsFirstPhase() const { return baseInfo_.HP * 2 >= maxHP_; }
+	bool IsFirstPhase() const {
+#ifdef USE_IMGUI
+		if (debugAttackMode_) {
+			return debugPhase_ == 0;
+		}
+#endif
+		return baseInfo_.HP * 2 >= maxHP_;
+	}
+#ifdef USE_IMGUI
+	bool IsDebugAttackMode() const { return debugAttackMode_; }
+#endif
 	uint32_t GetMaxHP() const { return maxHP_; }
 	void BeginGroundBattle() { isGroundBattleActive_ = true; }
 	void ShowGroundWarning(const Vector3& position, float radius);
@@ -128,7 +138,20 @@ private:
 	bool isGroundBattleActive_ = false;
 	static constexpr uint32_t maxHP_ = 12;
 
+#ifdef USE_IMGUI
+	bool debugAttackMode_ = false;
+	int debugPhase_ = 0;
+	int debugAttackIndex_ = 0;
+	bool debugResetRequested_ = false;
+	std::unique_ptr<BossState> debugRequestedAttack_;
+#endif
+
 private:
+#ifdef USE_IMGUI
+	void ShowBasicInformation() const;
+	void ShowAttackDebug();
+	void ApplyAttackDebugRequest();
+#endif
 
 	/// <summary>
 	/// コンポーネントのパラメータの設定

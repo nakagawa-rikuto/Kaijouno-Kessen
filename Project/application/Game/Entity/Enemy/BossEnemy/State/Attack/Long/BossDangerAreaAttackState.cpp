@@ -12,7 +12,13 @@ void BossDangerAreaAttackState::Enter(BossEnemy* boss) {
 
 	const auto& component = boss_->GetComponentParameters().dangerAreaAttack;
 	const uint32_t maxHP = boss_->GetMaxHP();
-	const uint32_t hp = (std::min)(boss_->GetHP(), maxHP);
+	uint32_t hp = (std::min)(boss_->GetHP(), maxHP);
+#ifdef USE_IMGUI
+	if (boss_->IsDebugAttackMode()) {
+		// 攻撃の密度も空中戦のHP範囲に合わせる。
+		hp = (std::max)(hp, (maxHP + 1u) / 2u);
+	}
+#endif
 	const uint32_t lostHP = maxHP - hp;
 	// 最大HPを分母にするため、今後HP上限を変更しても5%刻みで増える。
 	const uint32_t areaCount = (std::min)(1u + (lostHP * 20u) / maxHP, 10u);

@@ -77,7 +77,7 @@ void BossParabolicShotState::StartAttack(float groundPosY) {
 	isHitGround_ = false;
 
 	// 弾の生存時間の計算
-	float totalLifetime = state_.lifeTimer + component.trebleDuration;
+	float totalLifetime = component.lifeTime + component.trebleDuration;
 
 	// BulletManagerに弾の生成を依頼
 	bulletManager_->SpawnParabolicBullets(boss_->GetTransform().translate, totalLifetime);

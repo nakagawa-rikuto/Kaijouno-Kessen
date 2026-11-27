@@ -88,8 +88,7 @@ void BossMoveState::UpdateMove() {
 	Vector3 velocity = state_.direction * component.moveSpeed;
 	if (boss_->IsFirstPhase()) {
 		// 前半は地面から一定の高さを保ってホバリングする
-		const float hoverHeight = 12.0f;
-		const float targetY = boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y + hoverHeight;
+		const float targetY = boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y + kHoverHeight;
 		const float verticalCorrection = targetY - boss_->GetTransform().translate.y;
 		const float maxStep = component.moveSpeed;
 		velocity.y = std::clamp(verticalCorrection, -maxStep, maxStep);
@@ -111,6 +110,11 @@ void BossMoveState::UpdateMove() {
 /// Stateの変更が必要か判定して、必要なら変更する。
 ///-------------------------------------------///
 bool BossMoveState::ChangeStateIfNeeded() {
+#ifdef USE_IMGUI
+	if (boss_->IsDebugAttackMode()) {
+		return false;
+	}
+#endif
 	if (boss_->IsFirstPhase()) {
 		// ホバリングの高さを除いた水平距離で攻撃を選ぶ。
 		Vector3 toPlayer = boss_->GetPlayer()->GetTransform().translate - boss_->GetTransform().translate;

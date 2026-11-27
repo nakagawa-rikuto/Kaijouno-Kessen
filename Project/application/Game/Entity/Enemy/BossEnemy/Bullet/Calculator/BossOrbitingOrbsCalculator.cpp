@@ -1,6 +1,4 @@
 #include "BossOrbitingOrbsCalculator.h"
-// Component
-#include "application/Game/Entity/Enemy/BossEnemy/Component/BossComponent.h"
 // C++
 #include <cassert>
 #include <cmath>
@@ -9,27 +7,24 @@
 // Math
 #include <Math/sMath.h>
 
-namespace Orbit {
-	BossComponent::OrbitingAttackComponent component_;
-}
-
 ///-------------------------------------------/// 
 /// 初期化処理
 ///-------------------------------------------///
 void BossOrbitingOrbsCalculator::Initialize(const BossComponent::OrbitingAttackComponent& component) {
 	// コンポーネントの取得
-	Orbit::component_ = component;
+	component_ = component;
+	component_.bulletCount = (std::max)(component_.bulletCount, 0);
 
 	kDegToRad = Math::Pi() / 180.0f;
 
 	// 弾数に応じたオフセット角度（ラジアン）の計算
-	if (Orbit::component_.bulletCount > 0) {
+	if (component_.bulletCount > 0) {
 		const float kTwoPi = Math::Pi() * 2.0f;
-		orbSpacingRad_ = kTwoPi / static_cast<float>(Orbit::component_.bulletCount);
+		orbSpacingRad_ = kTwoPi / static_cast<float>(component_.bulletCount);
 	}
 
 	// 弾の情報ベクターをコンポーネントの弾数に合わせてリサイズ
-	state_.bullets.resize(Orbit::component_.bulletCount);
+	state_.bullets.resize(component_.bulletCount);
 }
 
 ///-------------------------------------------/// 
@@ -44,7 +39,7 @@ void BossOrbitingOrbsCalculator::Update(const Vector3& bossPosition, float delta
 	state_.lifeTimer -= deltaTime;
 
 	/// ===各弾の位置・方向の計算=== ///
-	for (int i = 0; i < Orbit::component_.bulletCount; ++i) {
+	for (int i = 0; i < component_.bulletCount; ++i) {
 		// 公転角度の計算
 		const float angleRad = CalcOrbitAngleRad(i);
 
@@ -69,11 +64,11 @@ void BossOrbitingOrbsCalculator::Update(const Vector3& bossPosition, float delta
 void BossOrbitingOrbsCalculator::StartAttack(const Vector3& centerPosition) {
 
 	state_.orbitTimer = 0.0f;
-	state_.lifeTimer =Orbit::component_.lifeTime;
+	state_.lifeTimer = component_.lifeTime;
 	phase_ = Phase::Orbiting;
 
 	// 弾の初期位置を計算して配置
-	for (int i = 0; i < Orbit::component_.bulletCount; ++i) {
+	for (int i = 0; i < component_.bulletCount; ++i) {
 		float angleRad = CalcOrbitAngleRad(i);
 		state_.bullets[i].position = CalcOrbitPosition(centerPosition, angleRad);
 	}
@@ -84,13 +79,13 @@ void BossOrbitingOrbsCalculator::StartAttack(const Vector3& centerPosition) {
 ///-------------------------------------------///
 float BossOrbitingOrbsCalculator::CalcOrbitAngleRad(int index) const {
 	// 全弾共通の基準角
-	float baseAngle = state_.orbitTimer * Orbit::component_.orbitSpeed;
+	float baseAngle = state_.orbitTimer * component_.orbitSpeed;
 
 	// 弾ごとの等間隔オフセット
 	float evenSpacing = static_cast<float>(index) * orbSpacingRad_;
 
 	// 全体の初期スタート角
-	float initialAngle = Orbit::component_.initialAngle * kDegToRad;
+	float initialAngle = component_.initialAngle * kDegToRad;
 
 	// 最終的な角度
 	return baseAngle + evenSpacing + initialAngle;
@@ -101,9 +96,9 @@ float BossOrbitingOrbsCalculator::CalcOrbitAngleRad(int index) const {
 ///-------------------------------------------///
 Vector3 BossOrbitingOrbsCalculator::CalcOrbitPosition(const Vector3& center, float angleRad) const {
 	return Vector3{
-		center.x + Orbit::component_.orbitRadius * std::cos(angleRad),
-		center.y + Orbit::component_.orbitHeight,
-		center.z + Orbit::component_.orbitRadius * std::sin(angleRad)
+		center.x + component_.orbitRadius * std::cos(angleRad),
+		center.y + component_.orbitHeight,
+		center.z + component_.orbitRadius * std::sin(angleRad)
 	};
 }
 
@@ -117,7 +112,7 @@ Vector3 BossOrbitingOrbsCalculator::CalcOrbitDirection(
 	float deltaTime) const {
 
 	// 次フレームの角度と位置
-	float nextAngleRad = angleRad + Orbit::component_.orbitSpeed * deltaTime;
+	float nextAngleRad = angleRad + component_.orbitSpeed * deltaTime;
 	Vector3 nextPos = CalcOrbitPosition(center, nextAngleRad);
 	// 差分ベクトル
 	Vector3 dir = {
