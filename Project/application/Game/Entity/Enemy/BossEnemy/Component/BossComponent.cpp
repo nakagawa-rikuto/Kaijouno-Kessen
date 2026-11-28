@@ -105,10 +105,11 @@ void BossComponent::EditAttackParameters(Attack selectedAttack, Parameters& para
 	}
 	case Attack::DangerArea: {
 		auto& attack = parameters.dangerAreaAttack;
-		DragPositive("クールダウン", parameters.attackCooldown.dangerAreaAttack, 0.0f, "%.2f 秒");
-		DragPositive("警告時間", attack.warningDuration, 0.0f, "%.2f 秒");
-		DragPositive("範囲半径", attack.radius);
-		DragPositive("配置範囲半径", attack.stageHalfExtent);
+		DragPositive("配置間隔", attack.placementInterval, 0.01f, "%.2f 秒");
+		DragPositive("警告時間", attack.warningDuration, 0.01f, "%.2f 秒");
+		DragPositive("各エリアの半径", attack.radius, 0.01f);
+		DragPositive("プレイヤー中心の配置半径", attack.placementRadius);
+		DragPositive("ステージ端までの距離", attack.stageHalfExtent, 0.01f);
 		break;
 	}
 	case Attack::Missile: {
@@ -240,7 +241,6 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 		ReadValue(c, "downwardSwingAttack", parameters.attackCooldown.downwardSwingAttack);
 		ReadValue(c, "jumpSmashAttack", parameters.attackCooldown.jumpSmashAttack);
 		ReadValue(c, "diveAttack", parameters.attackCooldown.diveAttack);
-		ReadValue(c, "dangerAreaAttack", parameters.attackCooldown.dangerAreaAttack);
 		ReadValue(c, "missileAttack", parameters.attackCooldown.missileAttack);
 		ReadValue(c, "orbitingOrbs", parameters.attackCooldown.orbitingOrbs);
 		ReadValue(c, "parabolicShot", parameters.attackCooldown.parabolicShot);
@@ -334,6 +334,8 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 	if (j.contains("dangerAreaAttack")) {
 		const json& a = j.at("dangerAreaAttack");
 		ReadValue(a, "warningDuration", parameters.dangerAreaAttack.warningDuration);
+		ReadValue(a, "placementInterval", parameters.dangerAreaAttack.placementInterval);
+		ReadValue(a, "placementRadius", parameters.dangerAreaAttack.placementRadius);
 		ReadValue(a, "radius", parameters.dangerAreaAttack.radius);
 		ReadValue(a, "stageHalfExtent", parameters.dangerAreaAttack.stageHalfExtent);
 	}
@@ -393,7 +395,6 @@ bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& pa
 		{ "downwardSwingAttack", parameters.attackCooldown.downwardSwingAttack },
 		{ "jumpSmashAttack", parameters.attackCooldown.jumpSmashAttack },
 		{ "diveAttack", parameters.attackCooldown.diveAttack },
-		{ "dangerAreaAttack", parameters.attackCooldown.dangerAreaAttack },
 		{ "missileAttack", parameters.attackCooldown.missileAttack },
 		{ "orbitingOrbs", parameters.attackCooldown.orbitingOrbs },
 		{ "parabolicShot", parameters.attackCooldown.parabolicShot },
@@ -469,6 +470,8 @@ bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& pa
 	};
 	j["dangerAreaAttack"] = {
 		{ "warningDuration", parameters.dangerAreaAttack.warningDuration },
+		{ "placementInterval", parameters.dangerAreaAttack.placementInterval },
+		{ "placementRadius", parameters.dangerAreaAttack.placementRadius },
 		{ "radius", parameters.dangerAreaAttack.radius },
 		{ "stageHalfExtent", parameters.dangerAreaAttack.stageHalfExtent },
 	};

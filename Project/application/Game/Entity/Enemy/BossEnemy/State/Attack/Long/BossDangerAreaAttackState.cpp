@@ -1,69 +1,96 @@
 #include "BossDangerAreaAttackState.h"
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
-#include "application/Game/Entity/Player/Player.h"
+#include "application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossDiveAttackState.h"
 #include "application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.h"
+#include "application/Game/Entity/Player/Player.h"
+#include "Math/sMath.h"
 #include <algorithm>
+#include <cmath>
 #include <memory>
-#include <random>
 
 void BossDangerAreaAttackState::Enter(BossEnemy* boss) {
 	boss_ = boss;
-	boss_->SetVelocity({ 0.0f, 0.0f, 0.0f });
+	boss_->SetVelocity({});
 
-	const auto& component = boss_->GetComponentParameters().dangerAreaAttack;
-	const uint32_t maxHP = boss_->GetMaxHP();
-	uint32_t hp = (std::min)(boss_->GetHP(), maxHP);
-#ifdef USE_IMGUI
-	if (boss_->IsDebugAttackMode()) {
-		// 攻撃の密度も空中戦のHP範囲に合わせる。
-		hp = (std::max)(hp, (maxHP + 1u) / 2u);
-	}
-#endif
-	const uint32_t lostHP = maxHP - hp;
-	// 最大HPを分母にするため、今後HP上限を変更しても5%刻みで増える。
-	const uint32_t areaCount = (std::min)(1u + (lostHP * 20u) / maxHP, 10u);
-	const float extent = (std::max)(component.stageHalfExtent, component.radius);
-	const float edge = (std::max)(0.0f, extent - component.radius);
-	std::uniform_real_distribution<float> position(-edge, edge);
-	std::mt19937 random{ std::random_device{}() };
-
-	areas_.clear();
-	areas_.reserve(areaCount);
-	for (uint32_t i = 0; i < areaCount; ++i) {
-		auto& area = areas_.emplace_back();
-		area.SetRadius(component.radius);
-		area.SetPosition({ position(random), boss_->GetGroundYPos(), position(random) });
-		area.Show();
-	}
-	warningTimer_ = component.warningDuration;
-	hasResolved_ = false;
+	component_ = boss_->GetComponentParameters().dangerAreaAttack;
+	component_.warningDuration = (std::max)(component_.warningDuration, 0.01f);
+	component_.placementInterval = (std::max)(component_.placementInterval, 0.01f);
+	component_.placementRadius = (std::max)(component_.placementRadius, 0.0f);
+	component_.radius = (std::max)(component_.radius, 0.01f);
+	component_.stageHalfExtent = (std::max)(component_.stageHalfExtent, 0.0f);
 }
 
 void BossDangerAreaAttackState::Update() {
-	if (hasResolved_) return;
-	warningTimer_ -= boss_->GetDeltaTime();
-	if (warningTimer_ > 0.0f) return;
+	const float deltaTime = boss_->GetDeltaTime();
+	elapsed_ += deltaTime;
 
-	// 重なった範囲はそれぞれ1ヒットとして合算し、Playerの無敵時間判定は一度だけ行う。
+	// 通常ダイブの途中で移行した場合も、空中へ戻ってから最後のダイブを行う。
+	Vector3 bossPosition = boss_->GetTransform().translate;
+	const float hoverY = boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y + BossMoveState::kHoverHeight;
+	if (bossPosition.y < hoverY) {
+		constexpr float kRiseSpeed = 24.0f;
+		bossPosition.y = (std::min)(bossPosition.y + kRiseSpeed * deltaTime, hoverY);
+		boss_->SetTranslate(bossPosition);
+	}
+
+	ResolveDueAreas();
+	while (placedCount_ < kAreaCount && elapsed_ >= static_cast<double>(placedCount_) * component_.placementInterval) {
+		PlaceArea();
+		++placedCount_;
+	}
+
+	if (placedCount_ == kAreaCount && areas_.empty()) {
+		boss_->ChangeState(std::make_unique<BossDiveAttackState>(BossDiveAttackState::Landing::GroundBattle));
+	}
+}
+
+void BossDangerAreaAttackState::PlaceArea() {
+	const Player& player = *boss_->GetPlayer();
+	const Vector3 playerPosition = player.GetTransform().translate;
+	std::uniform_real_distribution<float> unit(0.0f, 1.0f);
+	const float angle = unit(random_) * (2.0f * Math::Pi());
+	const float distance = std::sqrt(unit(random_)) * component_.placementRadius;
+	const float extent = component_.stageHalfExtent;
+
+	// ステージ端で範囲を切り詰めても、配置地点をプレイヤー中心の円内に収める。
+	const auto clampToStage = [extent](float position, float playerCoordinate) {
+		return std::clamp(position, (std::min)(-extent, playerCoordinate), (std::max)(extent, playerCoordinate));
+	};
+	const Vector3 position{
+		clampToStage(playerPosition.x + distance * std::cos(angle), playerPosition.x),
+		player.GetGroundYPos(),
+		clampToStage(playerPosition.z + distance * std::sin(angle), playerPosition.z)
+	};
+
+	auto& pending = areas_.emplace_back(PendingArea{BossDangerArea{}, elapsed_ + component_.warningDuration});
+	pending.area.SetPosition(position);
+	pending.area.SetRadius(component_.radius);
+	pending.area.Show();
+}
+
+void BossDangerAreaAttackState::ResolveDueAreas() {
+	Player& player = *boss_->GetPlayer();
+	const Vector3 playerPosition = player.GetTransform().translate;
 	uint32_t damageCount = 0;
-	Vector3 damageSource = boss_->GetTransform().translate;
-	const Vector3 playerPosition = boss_->GetPlayer()->GetTransform().translate;
-	for (const auto& area : areas_) {
+	Vector3 damageSource{};
+
+	while (!areas_.empty() && areas_.front().impactTime <= elapsed_) {
+		const auto& area = areas_.front().area;
+		// TODO: 命中・回避に関係なく、この着弾位置で着弾用パーティクルを再生する。
 		if (area.Contains(playerPosition)) {
 			++damageCount;
 			damageSource = area.GetPosition();
 		}
+		areas_.pop_front();
 	}
+
+	// 同じ更新で発生した判定は合算し、無敵時間の判定を一度だけ行う。
 	if (damageCount > 0) {
-		boss_->GetPlayer()->ReceiveDamage(damageCount, damageSource);
+		player.ReceiveDamage(damageCount, damageSource);
 	}
-	hasResolved_ = true;
-	boss_->ChangeState(std::make_unique<BossMoveState>());
 }
 
 void BossDangerAreaAttackState::Finalize() {
-	if (boss_) {
-		boss_->SetDangerAreaAttackCooldown();
-	}
+	areas_.clear();
 	BossState::Finalize();
 }

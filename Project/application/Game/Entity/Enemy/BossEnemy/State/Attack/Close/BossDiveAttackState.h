@@ -12,6 +12,8 @@
 ///=====================================================///
 class BossDiveAttackState : public BossState {
 public:
+	enum class Landing { Strike, GroundBattle };
+	explicit BossDiveAttackState(Landing landing = Landing::Strike) : landing_(landing) {}
 	~BossDiveAttackState() override = default;
 
 	/// <summary>
@@ -31,6 +33,7 @@ public:
 	void Finalize() override;
 
 private:
+	Landing landing_;
 
 	/// ===フェーズ=== ///
 	enum class Phase {

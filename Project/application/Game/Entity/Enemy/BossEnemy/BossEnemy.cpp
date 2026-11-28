@@ -8,6 +8,7 @@
 // State
 #include "State/Move/BossMoveState.h"
 #include "State/HItReaction/BossHitReactionState.h"
+#include "State/Attack/Long/BossDangerAreaAttackState.h"
 #include <algorithm>
 // ImGui
 #ifdef USE_IMGUI
@@ -18,7 +19,6 @@
 #include "State/Attack/Close/BossDownwarAttackState.h"
 #include "State/Attack/Close/BossJumpSmashAttackState.h"
 #include "State/Attack/Close/BossRotateAttackState.h"
-#include "State/Attack/Long/BossDangerAreaAttackState.h"
 #include "State/Attack/Long/BossMissileAttackState.h"
 #include "State/Attack/Long/BossOrbitingOrbsState.h"
 #include "State/Attack/Long/BossParabolicShotState.h"
@@ -39,7 +39,7 @@ namespace {
 
 	constexpr DebugAttack kAirAttacks[] = {
 		{ "ダイブ攻撃", Attack::Dive, CreateAttackState<BossDiveAttackState> },
-		{ "危険エリア攻撃", Attack::DangerArea, CreateAttackState<BossDangerAreaAttackState> },
+		{ "地上戦への移行攻撃", Attack::DangerArea, CreateAttackState<BossDangerAreaAttackState> },
 		{ "ミサイル攻撃", Attack::Missile, CreateAttackState<BossMissileAttackState> },
 	};
 	constexpr DebugAttack kGroundAttacks[] = {
@@ -139,9 +139,16 @@ void BossEnemy::Update() {
 	advanceTimer();
 #ifdef USE_IMGUI
 	ApplyAttackDebugRequest();
+	if (!debugAttackMode_)
 #endif
-	// 前半の空中行動はステートが位置を制御する。後半は通常の重力で地上へ戻す。
-	baseInfo_.gravity = isGroundBattleActive_ ? -9.8f : 0.0f;
+	{
+		if (battlePhase_ == BattlePhase::Air && baseInfo_.HP * 2 < maxHP_) {
+			battlePhase_ = BattlePhase::Transition;
+			bulletManager_->ClearMissiles();
+			ChangeState(std::make_unique<BossDangerAreaAttackState>());
+		}
+	}
+	baseInfo_.gravity = IsFirstPhase() ? 0.0f : -9.8f;
 
 	/// ===Stateの更新=== ///
 	if (currentState_) {
@@ -180,7 +187,8 @@ void BossEnemy::Information() {
 #ifdef USE_IMGUI
 	if (ImGui::Begin("ボスエネミー")) {
 		ImGui::Text("HP: %u / %u", baseInfo_.HP, maxHP_);
-		ImGui::TextUnformatted(IsFirstPhase() ? "空中戦（HP 50% 以上）" : "地上戦（HP 50% 未満）");
+		const bool inTransition = !debugAttackMode_ && battlePhase_ == BattlePhase::Transition;
+		ImGui::TextUnformatted(inTransition ? "地上戦への移行中" : (IsFirstPhase() ? "空中戦" : "地上戦"));
 		ShowAttackDebug();
 		if (ImGui::TreeNode("基本情報")) {
 			ShowBasicInformation();
@@ -219,7 +227,7 @@ void BossEnemy::ShowBasicInformation() const {
 }
 
 void BossEnemy::ShowAttackDebug() {
-	const bool actualFirstPhase = baseInfo_.HP * 2 >= maxHP_;
+	const bool actualFirstPhase = battlePhase_ != BattlePhase::Ground;
 	ImGui::BeginDisabled(baseInfo_.isDead || baseInfo_.HP == 0);
 	if (ImGui::Checkbox("攻撃を手動で確認", &debugAttackMode_)) {
 		debugPhase_ = actualFirstPhase ? 0 : 1;
@@ -278,7 +286,10 @@ void BossEnemy::ApplyAttackDebugRequest() {
 		return;
 	}
 	debugResetRequested_ = false;
-	isGroundBattleActive_ = !IsFirstPhase();
+	// 手動再生で移行攻撃を中断したら、通常戦闘へ戻る際に再開できるようにする。
+	if (battlePhase_ == BattlePhase::Transition) {
+		battlePhase_ = BattlePhase::Air;
+	}
 	ChangeState(std::make_unique<BossMoveState>());
 	bulletManager_->ClearProjectiles();
 
@@ -320,12 +331,12 @@ void BossEnemy::OnCollision(MiiEngine::Collider* collider) {
 			// 通常攻撃の時
 			if (player_->GetActiveAttackFlag()) {
 				
-				// ノックバック方向の計算
-				Vector3 toWeapon = collider->GetTransform().translate - transform_.translate;
-				toWeapon.y = 0.0f; // Y軸は無視
-				toWeapon = -Normalize(toWeapon); // 反転して正規化
-				// StateをHitReactionStateに変更
-				ChangeState(std::make_unique<BossHitReactionState>(toWeapon));
+				// 移行攻撃中もダメージは受けるが、被弾で攻撃ステートを中断しない。
+				if (battlePhase_ != BattlePhase::Transition) {
+					Vector3 fromWeapon = transform_.translate - collider->GetTransform().translate;
+					fromWeapon.y = 0.0f;
+					ChangeState(std::make_unique<BossHitReactionState>(Normalize(fromWeapon)));
+				}
 
 				// HPを減少
 				baseInfo_.HP--;
@@ -352,6 +363,17 @@ void BossEnemy::ChangeState(std::unique_ptr<BossState> nextState) {
 	currentState_ = std::move(nextState);
 	// 新しい状態を初期化
 	currentState_->Enter(this);
+}
+
+void BossEnemy::BeginGroundBattle() {
+#ifdef USE_IMGUI
+	if (debugAttackMode_) {
+		debugPhase_ = 1;
+		debugAttackIndex_ = 0;
+		return;
+	}
+#endif
+	battlePhase_ = BattlePhase::Ground;
 }
 
 ///-------------------------------------------/// 
@@ -388,7 +410,6 @@ void BossEnemy::advanceTimer() {
 	cooldownTimer_.downwardSwingAttack = (std::max)(0.0f, cooldownTimer_.downwardSwingAttack - GetDeltaTime());
 	cooldownTimer_.jumpSmashAttack = (std::max)(0.0f, cooldownTimer_.jumpSmashAttack - GetDeltaTime());
 	cooldownTimer_.diveAttack = (std::max)(0.0f, cooldownTimer_.diveAttack - GetDeltaTime());
-	cooldownTimer_.dangerAreaAttack = (std::max)(0.0f, cooldownTimer_.dangerAreaAttack - GetDeltaTime());
 	cooldownTimer_.missileAttack = (std::max)(0.0f, cooldownTimer_.missileAttack - GetDeltaTime());
 	cooldownTimer_.orbitingOrbs = (std::max)(0.0f, cooldownTimer_.orbitingOrbs - GetDeltaTime());
 	cooldownTimer_.parabolicShot = (std::max)(0.0f, cooldownTimer_.parabolicShot - GetDeltaTime());

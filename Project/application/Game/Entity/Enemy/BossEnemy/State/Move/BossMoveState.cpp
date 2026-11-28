@@ -12,7 +12,6 @@
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossDiveAttackState.h>
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossOrbitingOrbsState.h>
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossParabolicShotState.h>
-#include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossDangerAreaAttackState.h>
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossMissileAttackState.h>
 // C++
 #include <algorithm>
@@ -25,9 +24,6 @@
 ///-------------------------------------------///
 void BossMoveState::Enter(BossEnemy* enemy) {
 	boss_ = enemy;
-	if (!boss_->IsFirstPhase()) {
-		boss_->BeginGroundBattle();
-	}
 	// velocityをリセット
 	boss_->SetVelocity({ 0.0f, 0.0f, 0.0f });
 }
@@ -36,9 +32,6 @@ void BossMoveState::Enter(BossEnemy* enemy) {
 /// 更新時に呼び出す
 ///-------------------------------------------///
 void BossMoveState::Update() {
-	if (!boss_->IsFirstPhase()) {
-		boss_->BeginGroundBattle();
-	}
 	if (!boss_->IsFirstPhase()) {
 		const float groundCenterY = boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y;
 		if (boss_->GetTransform().translate.y > groundCenterY + 0.05f) {
@@ -134,10 +127,6 @@ bool BossMoveState::ChangeStateIfNeeded() {
 		const float distance = Length(toPlayer);
 		if (boss_->CanDiveAttack(distance)) {
 			boss_->ChangeState(std::make_unique<BossDiveAttackState>());
-			return true;
-		}
-		if (distance > boss_->GetComponentParameters().attackRange.diveAttack && boss_->CanDangerAreaAttack()) {
-			boss_->ChangeState(std::make_unique<BossDangerAreaAttackState>());
 			return true;
 		}
 		const float groundCenterY = boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y;

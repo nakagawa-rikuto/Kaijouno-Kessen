@@ -54,6 +54,9 @@ void BossDiveAttackState::Update() {
 
 	// 攻撃終了の判定
 	if (isFinished_) {
+		if (landing_ == Landing::GroundBattle) {
+			boss_->BeginGroundBattle();
+		}
 		// BossMoveStateへ遷移
 		boss_->ChangeState(std::make_unique<BossMoveState>());
 		return;
@@ -89,6 +92,13 @@ void BossDiveAttackState::StartAttack() {
 
 	targetPosition_ = boss_->GetPlayer()->GetTransform().translate;
 	targetPosition_.y = boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y;
+	if (landing_ == Landing::GroundBattle) {
+		Vector3 toTarget = targetPosition_ - startPosition_;
+		toTarget.y = 0.0f;
+		if (Length(toTarget) > 0.01f) {
+			startRotation_ = Math::LookRotation(Normalize(toTarget), { 0.0f, 1.0f, 0.0f });
+		}
+	}
 	risePosition_ = startPosition_;
 	risePosition_.y += (std::max)(0.0f, component.riseHeight);
 	impactArea_.SetPosition({ targetPosition_.x, boss_->GetGroundYPos(), targetPosition_.z });
@@ -177,6 +187,11 @@ void BossDiveAttackState::UpdateFall() {
 		// 波紋を生成
 		boss_->GetGroundOcean()->AddRipple(targetPosition_, 1.0f, 0.1f);
 		boss_->GetGroundOcean()->AddRipple(boss_->GetWeapon().GetWorldTranslate(), 1.5f, 0.5f);
+		if (landing_ == Landing::GroundBattle) {
+			phase_ = Phase::Finished;
+			isFinished_ = true;
+			return;
+		}
 		// タイマーをリセット
 		state_.phaseTimer = 0.0f;
 		// ストライクへ遷移

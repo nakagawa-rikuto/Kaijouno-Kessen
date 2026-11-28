@@ -14,7 +14,6 @@
         "downwardSwingAttack": 4.0,
         "jumpSmashAttack": 8.0,
         "diveAttack": 12.0,
-        "dangerAreaAttack": 24.0,
         "missileAttack": 16.0,
         "orbitingOrbs": 16.0,
         "parabolicShot": 5.0
@@ -81,6 +80,8 @@
     },
     "dangerAreaAttack": {
         "warningDuration": 2.0,
+        "placementInterval": 0.3,
+        "placementRadius": 18.0,
         "radius": 8.0,
         "stageHalfExtent": 200.0
     },

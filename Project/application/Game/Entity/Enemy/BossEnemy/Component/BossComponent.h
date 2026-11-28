@@ -96,6 +96,8 @@ namespace BossComponent {
 	// DangerAreaAttack（複数の危険エリア）
 	struct DangerAreaAttackComponent {
 		float warningDuration = 2.0f;      // 表示から判定までの時間
+		float placementInterval = 0.3f;   // エリアを配置する間隔
+		float placementRadius = 18.0f;     // プレイヤー中心の配置半径
 		float radius = 8.0f;               // 各エリアの半径
 		float stageHalfExtent = 200.0f;    // ステージ中心から端までのXZ距離
 	};
@@ -151,7 +153,6 @@ namespace BossComponent {
 		float downwardSwingAttack = 4.0f; // 振り下ろし攻撃のクールダウン
 		float jumpSmashAttack = 8.0f;	  // ジャンプ叩きつけ攻撃のクールダウン
 		float diveAttack = 12.0f;		  // ダイブ攻撃のクールダウン
-		float dangerAreaAttack = 24.0f;
 		float missileAttack = 16.0f;	  // ミサイル攻撃のクールダウン
 		float orbitingOrbs = 6.0f;		  // 周回攻撃のクールダウン
 		float parabolicShot = 5.0f;		  // 放物線攻撃のクールダウン
