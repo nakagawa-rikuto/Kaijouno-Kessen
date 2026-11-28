@@ -3,6 +3,7 @@
 #include "Math/sMath.h"
 #include "Math/EasingMath.h"
 #include "Math/MatrixMath.h"
+#include "Service/DeltaTime.h"
 // ImGUi
 #ifdef USE_IMGUI
 #include <imgui.h>
@@ -10,8 +11,11 @@
 #endif // USE_IMGUI
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace MiiEngine {
+	constexpr float kMinCameraHeight = 0.5f;
+
 	///-------------------------------------------/// 
 	/// デストラクタ
 	///-------------------------------------------///
@@ -42,6 +46,13 @@ namespace MiiEngine {
 	void FollowCamera::SetTarget(Vector3* position, Quaternion* rotation) {
 		targetPos_ = position;
 		targetRot_ = rotation;
+	}
+
+	void FollowCamera::SetLockOnTarget(const std::optional<Vector3>& position) {
+		if (position && !lockOnTarget_) {
+			lockOnYaw_ = Math::GetYAngle(transform_.rotate);
+		}
+		lockOnTarget_ = position;
 	}
 	// 追従のオフセット
 	void FollowCamera::SetOffset(const Vector3& offset) { offset_ = offset; }
@@ -100,7 +111,7 @@ namespace MiiEngine {
 #ifdef USE_IMGUI
 
 		// 回転可能型カメラのデバッグ操作
-		if (followType_ == FollowCameraType::Orbiting) {
+		if (followType_ == FollowCameraType::Orbiting && !lockOnTarget_) {
 
 			// マウスの移動量を取得
 			Vector2 mouseDelta = {
@@ -233,6 +244,11 @@ namespace MiiEngine {
 
 	// 自分の周りをまわるカメラの追従処理
 	void FollowCamera::FollowOrbiting() {
+		if (lockOnTarget_) {
+			FollowLockOn();
+			return;
+		}
+
 		// クォータニオンで回転を管理
 		Quaternion rotationDelta = Math::IdentityQuaternion();
 
@@ -278,19 +294,54 @@ namespace MiiEngine {
 		offset_ = Math::RotateVector(offset_, transform_.rotate);
 
 		// 地面（Y=0）より下にカメラが入る場合、オフセット全体を縮めて地上に留める。
-		constexpr float minCameraHeight = 0.5f;
-		if (offset_.y < 0.0f && targetPos_->y + offset_.y < minCameraHeight) {
-			const float allowedDrop = (std::max)(targetPos_->y - minCameraHeight, 0.0f);
+		if (offset_.y < 0.0f && targetPos_->y + offset_.y < kMinCameraHeight) {
+			const float allowedDrop = (std::max)(targetPos_->y - kMinCameraHeight, 0.0f);
 			const float scale = allowedDrop / -offset_.y;
 			offset_ = offset_ * std::clamp(scale, 0.0f, 1.0f);
 		}
 
 		transform_.translate = offset_ + *targetPos_;
-		if (transform_.translate.y < minCameraHeight) {
-			transform_.translate.y = minCameraHeight;
+		if (transform_.translate.y < kMinCameraHeight) {
+			transform_.translate.y = kMinCameraHeight;
 		}
 
 		transform_.rotate = Normalize(transform_.rotate); // クォータニオンを正規化して数値誤差を防ぐ
+	}
+
+	void FollowCamera::FollowLockOn() {
+		const float blend = std::clamp(12.0f * Service::DeltaTime::GetDeltaTime(), 0.0f, 1.0f);
+		if (blend == 0.0f) {
+			return;
+		}
+
+		// プレイヤーの背後からボスを見る。真上にいるときは直前の方位を使う。
+		const Vector3 toEnemy = *lockOnTarget_ - *targetPos_;
+		const float enemyHorizontalDistance = std::hypot(toEnemy.x, toEnemy.z);
+		if (enemyHorizontalDistance > 1.0f) {
+			const float desiredYaw = std::atan2(toEnemy.x, toEnemy.z);
+			constexpr float fullTurn = 2.0f * std::numbers::pi_v<float>;
+			lockOnYaw_ += std::remainder(desiredYaw - lockOnYaw_, fullTurn) * blend;
+		}
+
+		// ボスが近くで跳び上がったときは、上下に離れた両者が入るようにカメラを引く。
+		Vector3 orbitOffset = OrbitingOffset_;
+		const float framingDistance = std::abs(toEnemy.y) * 3.0f - enemyHorizontalDistance;
+		orbitOffset.z = (std::min)(orbitOffset.z, -framingDistance);
+		transform_.translate = *targetPos_ + Math::RotateVector(orbitOffset, Math::RotateY(lockOnYaw_));
+		transform_.translate.y = (std::max)(transform_.translate.y, kMinCameraHeight);
+		offset_ = transform_.translate - *targetPos_;
+
+		// カメラから見た両者の方向を合わせ、高低差があっても両者を画面に収める。
+		const Vector3 playerDirection = Normalize(*targetPos_ - transform_.translate);
+		const Vector3 enemyDirection = Normalize(*lockOnTarget_ - transform_.translate);
+		const Vector3 lookDirection = playerDirection + enemyDirection;
+		const float horizontalLength = std::hypot(lookDirection.x, lookDirection.z);
+		if (horizontalLength > 0.001f) {
+			const float yaw = std::atan2(lookDirection.x, lookDirection.z);
+			const float pitch = -std::atan2(lookDirection.y, horizontalLength);
+			const Quaternion desiredRotation = Math::RotateY(yaw) * Math::RotateX(pitch);
+			transform_.rotate = Normalize(Math::SLerp(transform_.rotate, desiredRotation, blend));
+		}
 	}
 
 	// 障害物を避ける追従処理

@@ -179,6 +179,7 @@ void GameScene::ChangState(std::unique_ptr<GameSceneFadeState> newState) {
 	}
 
 	// 新しい状態をセット  
+	camera_->SetLockOnTarget(std::nullopt);
 	currentState_ = std::move(newState);
 	// SceneManagerの設定
 	currentState_->SetSceneManager(sceneManager_);

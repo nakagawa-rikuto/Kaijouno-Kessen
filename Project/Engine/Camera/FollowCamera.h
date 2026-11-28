@@ -1,6 +1,7 @@
 #pragma once
 /// ===Include=== ///
 #include "Base/CameraCommon.h"
+#include <optional>
 
 namespace MiiEngine {
 
@@ -51,10 +52,13 @@ namespace MiiEngine {
 
 		const Vector3& GetOffset() const;
 		const Vector3& GetOrbitingOffset() const;
+		bool HasLockOnTarget() const { return lockOnTarget_.has_value(); }
 
 	public:/// ===Setter=== ///
 		// 追従対象の座標を設定
 		void SetTarget(Vector3* position, Quaternion* rotation);
+		// 回転型カメラの注視対象を設定・解除する
+		void SetLockOnTarget(const std::optional<Vector3>& position);
 		// 追従オフセット
 		void SetOffset(const Vector3& offset);
 		// 回転型追従カメラのオフセット
@@ -78,6 +82,8 @@ namespace MiiEngine {
 		float rotationLerpSpeed_ = 0.1f; // 回転補間速度
 
 		Vector2 stickValue_ = { 0.0f, 0.0f }; // スティック入力値
+		std::optional<Vector3> lockOnTarget_;
+		float lockOnYaw_ = 0.0f;
 
 		FollowCameraType followType_ = FollowCameraType::FixedOffset; // デフォルトカメラタイプ
 
@@ -103,6 +109,7 @@ namespace MiiEngine {
 		/// 回転可能型カメラの処理 
 		/// </summary>
 		void FollowOrbiting();
+		void FollowLockOn();
 
 		/// <summary>
 		/// 衝突回避型カメラの処理 

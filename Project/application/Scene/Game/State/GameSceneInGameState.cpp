@@ -8,6 +8,7 @@
 #include "GameSceneGameClearState.h"
 #include "GameSceneExitState.h"
 // Service
+#include "Service/Camera.h"
 #include "Service/Input.h"
 #include "Service/DeltaTime.h"
 
@@ -63,6 +64,7 @@ void GameSceneInGameState::Update() {
 		gameScene_->GetEnemy()->Update();
 		// Playerの更新
 		gameScene_->GetPlayer()->Update();
+		UpdateCameraLockOn();
 		// GameSceneUIの更新
 		ui_->Update();
 	}
@@ -79,6 +81,25 @@ void GameSceneInGameState::Update() {
 		Service::DeltaTime::SetDeltaTime(1.0f / 60.0f);
 		// Exit状態に変更
 		gameScene_->ChangState(std::make_unique<GameSceneExitState>());
+	}
+}
+
+void GameSceneInGameState::UpdateCameraLockOn() {
+	auto* camera = gameScene_->GetCamera();
+	const auto* enemy = gameScene_->GetEnemy();
+	if (enemy->GetIsDead() || gameScene_->GetPlayer()->GetIsDead()) {
+		return;
+	}
+
+	bool lockOn = camera->HasLockOnTarget();
+	if (Service::Camera::GetActiveCamera() == camera &&
+		(Service::Input::TriggerKey(DIK_Q) || Service::Input::TriggerButton(0, ControllerButtonType::RightStick))) {
+		lockOn = !lockOn;
+	}
+	if (lockOn) {
+		camera->SetLockOnTarget(enemy->GetTransform().translate);
+	} else {
+		camera->SetLockOnTarget(std::nullopt);
 	}
 }
 

@@ -38,6 +38,7 @@ public:
 	void Finalize() override;
 
 private:
+	void UpdateCameraLockOn();
 
 	/// ===GameSceneUI=== ///
 	std::unique_ptr<GameSceneUI> ui_;
