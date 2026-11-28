@@ -27,6 +27,8 @@ public:
 	/// 更新
 	/// </summary>
 	void Update()override;
+	// 寿命を管理するステートから、弾の位置と表示・当たり判定を更新する。
+	void UpdatePosition(const Vector3& position);
 
 	/// <summary>
 	/// 描画処理
@@ -54,22 +56,10 @@ public: /// ===衝突判定=== ///
 	/// <param name="collider">コライダー</param>
 	void OnCollision(Collider* collider) override;
 
-public: /// ===Getter=== ///
-	// 生存フラグの取得
-	bool GetIsAlive() const { return info_.isAlive; };
-
-public: /// ===Setter=== ///
-	// 方向ベクトルの設定
-	void SetVelocity(const Vector3& velocity) { info_.velocity = velocity; };
-	// 生存フラグの設定
-	void SetAlive(bool isAlive) { info_.isAlive = isAlive; };
-
 private: /// ===変数=== ///
 
 	/// ===基本情報=== ///
 	struct BaseInfo {
-		Vector3 velocity = { 0.0f, 0.0f, 0.0f }; // ベクトル
-
 		float lifeTime = 3.0f; // 生存時間
 		bool isAlive = false; // 生存フラグ
 	};
@@ -83,10 +73,6 @@ private: /// ===変数=== ///
 
 private:
 
-	/// <summary>
-	/// 移動処理
-	/// </summary>
-	void Move();
 
 	/// <summary>
 	/// タイマーの更新処理

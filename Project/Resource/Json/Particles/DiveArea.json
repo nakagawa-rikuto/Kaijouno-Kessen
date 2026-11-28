@@ -25,7 +25,8 @@
       ],
       "enabled": true,
       "modules": [
-        3
+        3,
+        6
       ],
       "name": "Emitter1",
       "scaleKeys": [
@@ -80,7 +81,7 @@
             "enableBillboardRotation": false,
             "enableSwirling": false,
             "expansionRate": 0.800000011920929,
-            "followEmitter": false,
+            "followEmitter": true,
             "followStrength": 1.0,
             "rotationInfluence": 1.2000000476837158,
             "swirlingSpeed": 3.0,
@@ -215,7 +216,9 @@
         }
       ],
       "enabled": true,
-      "modules": [],
+      "modules": [
+        6
+      ],
       "name": "Emitter 2",
       "scaleKeys": [
         {
@@ -269,7 +272,7 @@
             "enableBillboardRotation": false,
             "enableSwirling": false,
             "expansionRate": 0.800000011920929,
-            "followEmitter": false,
+            "followEmitter": true,
             "followStrength": 1.0,
             "rotationInfluence": 1.2000000476837158,
             "swirlingSpeed": 3.0,

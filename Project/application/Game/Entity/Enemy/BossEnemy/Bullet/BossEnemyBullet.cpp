@@ -48,20 +48,17 @@ void BossEnemyBullet::Initialize(bool enableContactCollision) {
 void BossEnemyBullet::Update() {
 	// 生存している場合のみ更新処理を行う
 	if (info_.isAlive) {
-		/// ===タイマー=== ///
 		PromoteTimer();
-
-		/// ===移動処理=== ///
-		Move();
-
-		// パーティクルの更新
-		if (bulletParticle_) {
-			bulletParticle_->SetEmitterPosition(transform_.translate);
-		}
-
-		// SphereColliderの更新
-		SphereCollider::Update();
+		UpdatePosition(transform_.translate);
 	}
+}
+
+void BossEnemyBullet::UpdatePosition(const Vector3& position) {
+	transform_.translate = position;
+	if (bulletParticle_) {
+		bulletParticle_->SetEmitterPosition(position);
+	}
+	SphereCollider::Update();
 }
 
 ///-------------------------------------------/// 
@@ -105,14 +102,6 @@ void BossEnemyBullet::Create(const Vector3 & translate, float lifeTim) {
 ///-------------------------------------------///
 void BossEnemyBullet::OnCollision(Collider * collider) {
 	collider;
-}
-
-///-------------------------------------------/// 
-/// 移動処理
-///-------------------------------------------///
-void BossEnemyBullet::Move() {
-	// 位置更新
-	transform_.translate += info_.velocity;
 }
 
 ///-------------------------------------------/// 

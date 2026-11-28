@@ -4,6 +4,10 @@
 #include <algorithm>
 #include <utility>
 
+namespace {
+	constexpr Vector3 kParticleOffset{ 0.0f, 0.05f, 0.0f };
+}
+
 BossDangerArea::~BossDangerArea() {
 	Hide();
 }
@@ -22,7 +26,7 @@ void BossDangerArea::Show() {
 	if (!particle_.expired() || radius_ <= 0.0f) return;
 	// DiveArea の円柱は半径5を基準に作られている。
 	const float horizontalScale = radius_ / 5.0f;
-	particle_ = Service::Particle::Emit("DiveArea", position_ + Vector3{ 0.0f, 0.05f, 0.0f },
+	particle_ = Service::Particle::Emit("DiveArea", position_ + kParticleOffset,
 		{ horizontalScale, 1.0f, horizontalScale });
 }
 
@@ -38,6 +42,9 @@ void BossDangerArea::Hide() {
 ///-------------------------------------------///
 void BossDangerArea::SetPosition(const Vector3& position) {
 	position_ = position;
+	if (const auto particle = particle_.lock()) {
+		particle->SetEmitterPosition(position_ + kParticleOffset);
+	}
 }
 
 ///-------------------------------------------/// 

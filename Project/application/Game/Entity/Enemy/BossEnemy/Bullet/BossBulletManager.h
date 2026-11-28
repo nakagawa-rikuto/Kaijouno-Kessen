@@ -72,40 +72,12 @@ public:/// ===OrbitBullet=== ///
 	/// </summary>
 	void StopOrbitingBullets();
 
-public: /// ===ParabolicShot=== ///
-
-	/// <summary>
-	/// ParabolicShotの生成
-	/// </summary>
-	/// <param name="position"></param>
-	/// <param name="lifeTime"></param>
-	void SpawnParabolicBullets(const Vector3& position,float lifeTime);
-
-	/// <summary>
-	/// ParabolicShotの速度の設定
-	/// </summary>
-	/// <param name="velocity"></param>
-	void SetParabolicVelocity(const Vector3& velocity);
-
-	/// <summary>
-	/// ParabolicShotの弾を削除
-	/// </summary>
-	void KillLatestParabolicBullets();
-
-public: /// ===Getter=== ///
-	// ParabolicShotの弾の位置を取得
-	Vector3 GetParabolicBulletPosition() const;
-
 private:
 
 	/// ===OrbitBullet=== ///
 	std::vector<std::unique_ptr<BossEnemyBullet>> orbitingBullets_{};
 	// OrbitBulletの位置と向きを計算するクラス
 	BossOrbitingOrbsCalculator orbitCalculator_;
-
-
-	/// ===ParabolicBullet=== ///
-	std::vector<std::unique_ptr<BossEnemyBullet>> parabolicBullets_{};
 
 	struct Missile {
 		std::unique_ptr<BossEnemyBullet> bullet;
@@ -129,10 +101,5 @@ private:
 	/// </summary>
 	void UpdateOrbitingBullets(const Vector3& bossPosition, float deltaTime);
 
-	/// <summary>
-	/// ParabolicShotの更新処理
-	/// </summary>
-	void UpdateParabolicBullets(float deltaTime);
 	void UpdateMissiles(Player& player, GroundOcean& ground, float deltaTime);
 };
-	

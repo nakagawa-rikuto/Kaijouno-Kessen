@@ -174,7 +174,6 @@ namespace MiiEngine {
 		/// ===Particle=== ///
 		Loader::LoadModel("plane", "Particle/Plane/ParticlePlane.gltf");					// Particle用の平面モデル
 		Loader::LoadModel("sphere", "Particle/Sphere/ParticleSphere.gltf");					// Particle用の球体モデル
-		Loader::LoadModel("BossGroundWarning", "Particle/Sphere/ParticleSphere.gltf");		// 地上戦の放物線弾の予告表示
 		Loader::LoadModel("cube", "Particle/Cube/ParticleCube.gltf");						// Particle用の立方体モデル
 		Loader::LoadModel("triangle", "Particle/Triangle/ParticleTriangle.gltf");			// Particle用の三角形モデル
 

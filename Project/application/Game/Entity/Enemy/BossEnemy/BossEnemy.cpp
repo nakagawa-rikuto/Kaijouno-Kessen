@@ -123,11 +123,6 @@ void BossEnemy::Initialize() {
 
 	// HP 
 	baseInfo_.HP = maxHP_;
-
-	// 地上戦の放物線弾の予告表示
-	groundWarning_ = std::make_unique<Object3d>();
-	groundWarning_->Init(std::make_unique<MiiEngine::Model>(), "BossGroundWarning", MiiEngine::LightType::None);
-	groundWarning_->SetColor({ 1.0f, 0.12f, 0.04f, 0.38f });
 }
 
 ///-------------------------------------------/// 
@@ -167,9 +162,6 @@ void BossEnemy::Update() {
 /// 描画
 ///-------------------------------------------///
 void BossEnemy::Draw(MiiEngine::BlendMode mode) {
-	if (isGroundWarningVisible_) {
-		groundWarning_->Draw(mode);
-	}
 	if (currentState_) {
 		currentState_->Draw(mode);
 	}
@@ -179,26 +171,6 @@ void BossEnemy::Draw(MiiEngine::BlendMode mode) {
 
 	/// ===GameCharacterの描画=== ///
 	BaseEnemy::Draw(mode);
-}
-
-///-------------------------------------------/// 
-/// 地上戦の放物線弾の予告表示
-///-------------------------------------------///
-void BossEnemy::ShowGroundWarning(const Vector3& position, float radius) {
-	if (!groundWarning_) return;
-	Vector3 warningPosition = position;
-	warningPosition.y = GetGroundYPos() + 0.05f;
-	groundWarning_->SetTranslate(warningPosition);
-	const float warningRadius = (std::max)(radius, 0.0f);
-	groundWarning_->SetScale({ warningRadius, 0.04f, warningRadius });
-	isGroundWarningVisible_ = true;
-}
-
-///-------------------------------------------/// 
-/// 地上戦の放物線弾の予告表示を消す
-///-------------------------------------------///
-void BossEnemy::HideGroundWarning() {
-	isGroundWarningVisible_ = false;
 }
 
 ///-------------------------------------------/// 
@@ -432,7 +404,6 @@ void BossEnemy::DeathUpdate() {
 			currentState_->Finalize();
 			currentState_.reset();
 		}
-		HideGroundWarning();
 		bulletManager_->ClearMissiles();
 		// ヒットパーティクルを止める
 		if (hitParticle_) {

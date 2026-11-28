@@ -16,6 +16,7 @@
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossMissileAttackState.h>
 // C++
 #include <algorithm>
+#include <cmath>
 // Math
 #include <Math/sMath.h>
 
@@ -71,27 +72,38 @@ void BossMoveState::Finalize() {
 /// 移動処理を更新する。
 ///-------------------------------------------///
 void BossMoveState::UpdateMove() {
-	// コンポーネントのパラメータを取得
-	BossComponent::MoveComponent component = boss_->GetComponentParameters().move;
-
-	// プレイヤーへのベクトルを計算
-	Vector3 toPlayer = boss_->GetPlayer()->GetTransform().translate - boss_->GetTransform().translate;
-	// 高低差を無視
-	toPlayer.y = 0.0f;
-
-	// プレイヤーに向かってゆっくり移動する方向を計算
-	if (Length(toPlayer) > 0.001f) {
-		state_.direction = Normalize(toPlayer);
+	const auto& component = boss_->GetComponentParameters().move;
+	const bool isAirBattle = boss_->IsFirstPhase();
+	const float orbitRadius = isAirBattle ? kAirOrbitRadius : kGroundOrbitRadius;
+	const float moveSpeed = (std::max)(component.moveSpeed, 0.0f);
+	const Vector3 bossPosition = boss_->GetTransform().translate;
+	Vector3 fromPlayer = bossPosition - boss_->GetPlayer()->GetTransform().translate;
+	fromPlayer.y = 0.0f;
+	const float distance = Length(fromPlayer);
+	constexpr float kDirectionEpsilon = 0.001f;
+	if (distance > kDirectionEpsilon) {
+		directionToPlayer_ = -fromPlayer / distance;
 	}
 
-	// 速度の更新
-	Vector3 velocity = state_.direction * component.moveSpeed;
-	if (boss_->IsFirstPhase()) {
+	// 周回半径まで接近し、プレイヤーが内側に入ってきたら外側へ離れる。
+	const float radialStep = std::clamp(orbitRadius - distance, -moveSpeed, moveSpeed);
+	const float nextDistance = distance + radialStep;
+	Vector3 nextOffset = -directionToPlayer_ * nextDistance;
+	if (distance <= orbitRadius + kDirectionEpsilon) {
+		// 半径の調整に使わなかった移動量で、プレイヤーの周囲を回る。
+		const float orbitStep = std::sqrt((std::max)(moveSpeed * moveSpeed - radialStep * radialStep, 0.0f));
+		const float angle = orbitStep / orbitRadius;
+		const float cosAngle = std::cos(angle);
+		const float sinAngle = std::sin(angle);
+		nextOffset = { nextOffset.x * cosAngle - nextOffset.z * sinAngle, 0.0f,
+			nextOffset.x * sinAngle + nextOffset.z * cosAngle };
+	}
+	Vector3 velocity = nextOffset - fromPlayer;
+	if (isAirBattle) {
 		// 前半は地面から一定の高さを保ってホバリングする
 		const float targetY = boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y + kHoverHeight;
-		const float verticalCorrection = targetY - boss_->GetTransform().translate.y;
-		const float maxStep = component.moveSpeed;
-		velocity.y = std::clamp(verticalCorrection, -maxStep, maxStep);
+		const float verticalCorrection = targetY - bossPosition.y;
+		velocity.y = std::clamp(verticalCorrection, -moveSpeed, moveSpeed);
 	} else {
 		velocity.y = boss_->GetVelocity().y; // 後半は地上移動
 	}
@@ -99,7 +111,7 @@ void BossMoveState::UpdateMove() {
 
 	// プレイヤーの方を徐々に向くように回転を計算
 	const Vector3 forward = { 0.0f, 0.0f, 1.0f }; // ボスの正面方向（Z軸）
-	const Quaternion targetRotate = Math::DirectionToQuaternion(forward, state_.direction);
+	const Quaternion targetRotate = Math::DirectionToQuaternion(forward, directionToPlayer_);
 	const float t = (std::min)(component.rotationSpeed * boss_->GetDeltaTime(), 1.0f);
 	Quaternion rotate = Math::SLerp(boss_->GetTransform().rotate, targetRotate, t);
 	boss_->SetRotate(rotate);

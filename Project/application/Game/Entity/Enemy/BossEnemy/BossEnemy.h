@@ -97,8 +97,6 @@ public: /// ===Getter=== ///
 #endif
 	uint32_t GetMaxHP() const { return maxHP_; }
 	void BeginGroundBattle() { isGroundBattleActive_ = true; }
-	void ShowGroundWarning(const Vector3& position, float radius);
-	void HideGroundWarning();
 
 public: /// ===Setter=== ///
 	// クールダウンの設定
@@ -128,10 +126,6 @@ private:
 	/// ===Particle=== ///
 	MiiEngine::ParticleGroup* hitParticle_ = nullptr;
 	MiiEngine::ParticleGroup* deathParticle_ = nullptr;
-
-	/// ===地上戦の放物線弾の予告表示=== ///
-	std::unique_ptr<Object3d> groundWarning_;
-	bool isGroundWarningVisible_ = false;
 
 	/// ===クールダウン=== ///
 	BossComponent::AttackCooldown cooldownTimer_;

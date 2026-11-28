@@ -31,11 +31,9 @@ public:
 
 private:
 
-	/// ===現在の状態=== ///
-	struct MoveState {
-		Vector3 direction = {0.0f, 0.0f, 0.0f};         // 現在の移動方向
-	};
-	MoveState state_{};
+	static constexpr float kAirOrbitRadius = 24.0f;
+	static constexpr float kGroundOrbitRadius = 12.0f;
+	Vector3 directionToPlayer_{ 0.0f, 0.0f, 1.0f };
 
 private:
 
