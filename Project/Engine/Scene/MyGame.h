@@ -45,6 +45,11 @@ namespace MiiEngine {
 		/// ===Load=== ///
 
 		/// <summary>
+		/// エンジン用のリソースを
+		/// </summary>
+		void LoadEngineResource();
+
+		/// <summary>
 		/// Audioの読み込み処理
 		/// </summary>
 		void LoadAudio();

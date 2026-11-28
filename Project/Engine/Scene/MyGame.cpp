@@ -7,9 +7,28 @@
 // Logger
 #include "Engine/Core/Logger.h"
 // c++
-#include <iostream>
-#include <thread>
 #include <chrono>
+#include <future>
+#include <stdexcept>
+#include <objbase.h>
+
+/// === COM初期化 === ///
+namespace {
+	class LoadingThreadCom {
+	public:
+		LoadingThreadCom() {
+			const HRESULT result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+			if (FAILED(result)) {
+				throw std::runtime_error("COM initialization failed on a loading thread (HRESULT " + std::to_string(result) + ")");
+			}
+		}
+
+		~LoadingThreadCom() { CoUninitialize(); }
+
+		LoadingThreadCom(const LoadingThreadCom&) = delete;
+		LoadingThreadCom& operator=(const LoadingThreadCom&) = delete;
+	};
+}
 
 using namespace Service;
 namespace MiiEngine {
@@ -29,29 +48,32 @@ namespace MiiEngine {
 		// 基底クラスの初期化
 		Framework::Initialize(title);
 
-		/// ===時間計測=== ///
-		auto start = std::chrono::high_resolution_clock::now();
-
 		/// ===読み込み処理=== ///
-		// 各読み込み処理用のスレッドを生成
-		LoadAudio();	// Soundの読み込み
-		std::vector<std::thread> loadingThreads;
-		loadingThreads.emplace_back([this] { LoadJson(); });	  // Jsonデータの読み込み
-		loadingThreads.emplace_back([this] {
-			LoadTexture();   // Textureの読み込み
-			LoadModel();     // Modelの読み込み
-			LoadAnimation(); // Animationの読み込み
-			});
-		// すべてのスレッドの終了を待機
-		for (auto& thread : loadingThreads) {
-			thread.join();
-		}
+		const auto loadStart = std::chrono::steady_clock::now();
+		LoadEngineResource();
 
-		// 処理時間を計測（end）
-		auto end = std::chrono::high_resolution_clock::now();
-		// 経過時間をミリ秒単位で出力
-		auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-		Log("time: " + std::to_string(duration.count()) + " ms\n");
+		auto jsonLoad = std::async(std::launch::async, [this] {
+			LoadJson();
+		});
+		auto audioLoad = std::async(std::launch::async, [this] {
+			const LoadingThreadCom com;
+			LoadAudio();
+		});
+		auto graphicsLoad = std::async(std::launch::async, [this] {
+			const LoadingThreadCom com;
+			LoadTexture();
+			LoadModel();
+			LoadAnimation();
+		});
+
+		jsonLoad.get();
+		audioLoad.get();
+		graphicsLoad.get();
+
+		// ===読み込み時間の計測=== ///
+		const auto totalTime = std::chrono::duration_cast<std::chrono::milliseconds>(
+			std::chrono::steady_clock::now() - loadStart);
+		Log("[StartupLoad] total=" + std::to_string(totalTime.count()) + " ms\n");
 
 		/// ===シーンの作成=== ///
 		// シーンファクトリーの生成
@@ -98,22 +120,10 @@ namespace MiiEngine {
 
 
 	///-------------------------------------------/// 
-	/// Soundの読み込み関数
+	/// エンジン用のリソースを読み込む
 	///-------------------------------------------///
-	void MyGame::LoadAudio() {
-#pragma region Wave
-		Loader::LoadWave("title", "title.wav");
-#pragma endregion
-#pragma region MP3
-		Loader::LoadMP3("clear", "clear.mp3");
-#pragma endregion
-	}
-
-	///-------------------------------------------/// 
-	///	テクスチャの読み込み処理
-	///-------------------------------------------///
-	void MyGame::LoadTexture() {
-		/// ===Engine=== ///
+	void MyGame::LoadEngineResource() {
+		/// ===Texture=== ///
 		Loader::LoadTexture("uvChecker", "uvChecker.png");
 		Loader::LoadTexture("monsterBall", "monsterBall.png");
 		Loader::LoadTexture("White", "WhiteTexture.png");
@@ -138,6 +148,35 @@ namespace MiiEngine {
 		// DDS
 		Loader::LoadTexture("skyBox", "DDS/rostock_laage_airport_4k.dds");
 
+		/// ===Model=== ///
+		Loader::LoadModel("plane", "Particle/Plane/ParticlePlane.gltf");					// Particle用の平面モデル
+		Loader::LoadModel("sphere", "Particle/Sphere/ParticleSphere.gltf");					// Particle用の球体モデル
+		Loader::LoadModel("cube", "Particle/Cube/ParticleCube.gltf");						// Particle用の立方体モデル
+		Loader::LoadModel("triangle", "Particle/Triangle/ParticleTriangle.gltf");			// Particle用の三角形モデル
+
+#ifdef _DEBUG
+		// Animation
+		Loader::LoadAnimation("simpleSkin", "simpleSkin/simpleSkin.gltf");
+		Loader::LoadAnimation("human", "human/sneakWalk.gltf");
+#endif // _DEBUG
+	}
+
+	///-------------------------------------------/// 
+	/// Soundの読み込み関数
+	///-------------------------------------------///
+	void MyGame::LoadAudio() {
+#pragma region Wave
+		Loader::LoadWave("title", "title.wav");
+#pragma endregion
+#pragma region MP3
+		Loader::LoadMP3("clear", "clear.mp3");
+#pragma endregion
+	}
+
+	///-------------------------------------------/// 
+	///	テクスチャの読み込み処理
+	///-------------------------------------------///
+	void MyGame::LoadTexture() {
 		/// ===Game=== ///
 		// SceneTransition
 		Loader::LoadTexture("ShatterGlass", "Animation/SceneTransitionSpirte.png");
@@ -171,19 +210,13 @@ namespace MiiEngine {
 	/// モデルの読み込み処理
 	///-------------------------------------------///w
 	void MyGame::LoadModel() {
-		/// ===Particle=== ///
-		Loader::LoadModel("plane", "Particle/Plane/ParticlePlane.gltf");					// Particle用の平面モデル
-		Loader::LoadModel("sphere", "Particle/Sphere/ParticleSphere.gltf");					// Particle用の球体モデル
-		Loader::LoadModel("cube", "Particle/Cube/ParticleCube.gltf");						// Particle用の立方体モデル
-		Loader::LoadModel("triangle", "Particle/Triangle/ParticleTriangle.gltf");			// Particle用の三角形モデル
-
 		/// ===Entity=== ///
 		Loader::LoadModel("PlayerWeapon", "Entity/Player/PlayerWeapon/PlayerWeapon.gltf");	// プレイヤー武器
 		Loader::LoadModel("CloseEnemy", "Entity/Enemy/CloseEnemy/CloseEnemy.gltf");			// 近距離敵
 		Loader::LoadModel("BossWeapon", "Entity/Enemy/Boss/Weapon/BossWeapon.gltf");		// ボス武器
 
 		/// ===Object=== ///
-		Loader::LoadModel("RockSebed", "Object/Ground/RockSebed.gltf");						// 地面（岩）
+		Loader::LoadModel("RockSebed", "Object/Ground/RockSebed.gltf");						// 地面
 		Loader::LoadModel("Object", "Object/Wall/BossStageWall.gltf");						// 壁
 	}
 
@@ -191,12 +224,6 @@ namespace MiiEngine {
 	/// アニメーションモデルの読み込み処理
 	///-------------------------------------------///
 	void MyGame::LoadAnimation() {
-#ifdef _DEBUG
-		/// ===Engine=== ///
-		Loader::LoadAnimation("simpleSkin", "simpleSkin/simpleSkin.gltf");
-		Loader::LoadAnimation("human", "human/sneakWalk.gltf");
-#endif // _DEBUG
-
 		/// ===Player=== ///
 		Loader::LoadAnimation("AnimationPlayer", "Player/Player.gltf");
 	}
