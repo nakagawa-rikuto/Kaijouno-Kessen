@@ -107,7 +107,7 @@ void GameCharacter<TCollider>::Update() {
 	GroundCollision();
 
 	/// ===位置の更新=== ///
-	this->transform_.translate += baseInfo_.velocity;
+	this->SetTranslate(this->transform_.translate + baseInfo_.velocity);
 	baseInfo_.lightInfo_.point.position = this->transform_.translate + characterLightOffset_;
 	this->SetLightData(baseInfo_.lightInfo_);
 

@@ -87,7 +87,7 @@ namespace MiiEngine {
 
 		bool SelectTexture(const std::string& modelName, std::string& selected) {
 			constexpr const char* choices[]{ "", "White", "Particle", "circle", "circle2", "Solar", "Corona",
-				"Cloud", "Smoke", "gradationLine", "Spark", "Fire", "Flame", "FlameEye" };
+				"Cloud", "Smoke", "gradationLine", "Spark", "Fire", "Flame", "FlameEye", "MovementBoundary" };
 			auto& textures = *Service::Locator::GetTextureManager();
 			const auto defaultKey = Service::Locator::GetModelManager()->GetDefaultTextureKey(modelName);
 			bool changed = false;

@@ -24,18 +24,20 @@ void GameStage::Initialize(const std::string& levelData) {
 
 	// ステージデータを読み込む
 	LoadStageData(levelData);
+	movementArea_.InitializeBoundary(Oceans_->GetAABB().max.y);
 }
 
 ///-------------------------------------------/// 
 /// 更新
 ///-------------------------------------------///
-void GameStage::Update() {
+void GameStage::Update(const Vector3& playerPosition) {
 
 	// GroundOceanの更新
 #ifdef USE_IMGUI
 	Oceans_->ShowImGui();
 #endif // USE_IMGUI
 	Oceans_->Update();
+	movementArea_.UpdateBoundary(playerPosition);
 
 	// Groundの更新
 	for (const auto& ground : grounds_) {

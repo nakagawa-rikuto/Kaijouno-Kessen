@@ -415,6 +415,9 @@
     <ClCompile Include="application\Game\Object\GameStage.cpp">
       <Filter>application\Game\Object</Filter>
     </ClCompile>
+    <ClCompile Include="application\Game\Object\MovementArea.cpp">
+      <Filter>application\Game\Object</Filter>
+    </ClCompile>
     <ClCompile Include="application\Game\Animation\GameClearAnimation.cpp">
       <Filter>application\Game\Animation</Filter>
     </ClCompile>
@@ -1022,6 +1025,9 @@
       <Filter>application\Game\Object\GameGround</Filter>
     </ClInclude>
     <ClInclude Include="application\Game\Object\GameStage.h">
+      <Filter>application\Game\Object</Filter>
+    </ClInclude>
+    <ClInclude Include="application\Game\Object\MovementArea.h">
       <Filter>application\Game\Object</Filter>
     </ClInclude>
     <ClInclude Include="Engine\DataInfo\OceanData.h">

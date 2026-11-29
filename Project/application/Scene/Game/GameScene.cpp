@@ -43,10 +43,10 @@ GameScene::~GameScene() {
 	enemy_.reset();
 	// Player
 	player_.reset();
-	// Entityが参照するパーティクルは、Entityを解放してから削除する。
-	Service::Particle::RemoveAllParticles();
 	// Ground
 	stage_.reset();
+	// Entityやステージが参照するパーティクルを最後に削除する。
+	Service::Particle::RemoveAllParticles();
 }
 
 ///-------------------------------------------/// 
@@ -85,6 +85,7 @@ void GameScene::Initialize() {
 	Vector3 translation = { 0.0f, 2.0f, -30.0f };
 	player_->InitGame(translation, camera_.get());
 	player_->SetGroundOcean(stage_->GetGroundOcean());
+	player_->SetMovementArea(stage_->GetMovementArea());
 
 	/// ===EnemyManagerの生成=== ///
 	enemy_ = std::make_unique<BossEnemy>();
@@ -139,7 +140,7 @@ void GameScene::Update() {
 	enemy_->PreUpdate();  // Enemyの更新前処理
 
 	/// ===Groundの更新=== ///
-	stage_->Update();
+	stage_->Update(player_->GetTransform().translate);
 
 	/// ===Stateの管理=== ///
 	if (currentState_) {
@@ -214,6 +215,7 @@ void GameScene::LoadParticle() {
 	Service::Particle::LoadParticleDefinition("PlayerMove.json");       // 移動時
 	Service::Particle::LoadParticleDefinition("PlayerAttack.json");     // 攻撃時
 	Service::Particle::LoadParticleDefinition("PlayerBeam.json");       // 遠距離攻撃時
+	Service::Particle::LoadParticleDefinition("MovementBoundary.json"); // ステージの移動境界
 	Service::Particle::LoadParticleDefinition("PlayerHitEffect1.json"); // 被弾時
 
 	// Boss

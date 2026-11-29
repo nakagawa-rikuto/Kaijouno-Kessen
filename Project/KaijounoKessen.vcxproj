@@ -178,6 +178,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="application\Game\Object\GameGround\GroundOcean.cpp" />
     <ClCompile Include="application\Game\Animation\GameOverAnimation.cpp" />
     <ClCompile Include="application\Game\Object\GameStage.cpp" />
+    <ClCompile Include="application\Game\Object\MovementArea.cpp" />
     <ClCompile Include="application\Game\Animation\GameClearAnimation.cpp" />
     <ClCompile Include="application\Scene\Game\UI\GameSceneUI.cpp" />
     <ClCompile Include="application\Game\Object\GameObject\GameObject.cpp" />
@@ -380,6 +381,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="application\Game\Object\GameGround\GroundOcean.h" />
     <ClInclude Include="application\Game\Animation\GameOverAnimation.h" />
     <ClInclude Include="application\Game\Object\GameStage.h" />
+    <ClInclude Include="application\Game\Object\MovementArea.h" />
     <ClInclude Include="application\Game\Animation\GameClearAnimation.h" />
     <ClInclude Include="application\Scene\Game\UI\GameSceneUI.h" />
     <ClInclude Include="application\Game\Object\GameObject\GameObject.h" />

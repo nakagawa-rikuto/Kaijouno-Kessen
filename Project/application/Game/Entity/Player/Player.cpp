@@ -1,4 +1,5 @@
 #include "Player.h"
+#include "application/Game/Object/MovementArea.h"
 // AttackDataSerializer
 #include "Engine/System/Editor/Attack/AttackDataSerializer.h"
 // Camera
@@ -56,6 +57,16 @@ const AttackData* Player::GetAttackData(int attackID) const {
 ///-------------------------------------------///
 // Cameraの追従対象としてPlayerを設定
 void Player::SetCameraTargetPlayer() { camera_->SetTarget(&transform_.translate, &transform_.rotate); }
+void Player::SetMovementArea(const MovementArea& area) {
+	movementArea_ = &area;
+	ConstrainPosition();
+}
+
+void Player::SetTranslate(const Vector3& translate) {
+	GameCharacter::SetTranslate(translate);
+	ConstrainPosition();
+}
+
 // 無敵時間の設定
 void Player::SetInvincibleTime(const float& time) {
 	invincibleInfo_.time = time;
@@ -108,10 +119,6 @@ void Player::Initialize() {
 	// 地面との衝突処理のために半サイズYをGroundInfoにセット
 	SetHalfSizeY(GetOBB().halfSize.y);
 
-	/// ===AreaInfo=== ///
-	areaInfo_.center = { 0.0f, 0.0f, 0.0f };
-	areaInfo_.halfSize = { 200.0f, 100.0f, 200.0f };
-
 	/// ===AttackDataの読み込み=== ///
 	LoadAttackData(0, "Resource/Json/Attacks/PlayerAttack_0.json");
 	LoadAttackData(1, "Resource/Json/Attacks/PlayerAttack_1.json");
@@ -163,9 +170,6 @@ void Player::UpdateAnimation() {
 
 	/// ===Weapon=== ///
 	weapon_->Update();
-
-	/// ===エリアの衝突処理=== ///
-	AreaCollision();
 
 	/// ===GameCharacterの更新=== ///
 	GameCharacter::Update();
@@ -394,25 +398,8 @@ std::optional<Vector3> Player::ConsumeBeamShot() {
 ///-------------------------------------------/// 
 /// エリアの衝突処理
 ///-------------------------------------------///
-void Player::AreaCollision() {
-	// X軸の制限
-	if (areaInfo_.halfSize.x > 0.0f) {
-		float minX = areaInfo_.center.x - areaInfo_.halfSize.x;
-		float maxX = areaInfo_.center.x + areaInfo_.halfSize.x;
-		this->transform_.translate.x = std::clamp(this->transform_.translate.x, minX, maxX);
-	}
-
-	// Y軸の制限
-	if (areaInfo_.halfSize.y > 0.0f) {
-		float minY = areaInfo_.center.y - areaInfo_.halfSize.y;
-		float maxY = areaInfo_.center.y + areaInfo_.halfSize.y;
-		this->transform_.translate.y = std::clamp(this->transform_.translate.y, minY, maxY);
-	}
-
-	// Z軸の制限
-	if (areaInfo_.halfSize.z > 0.0f) {
-		float minZ = areaInfo_.center.z - areaInfo_.halfSize.z;
-		float maxZ = areaInfo_.center.z + areaInfo_.halfSize.z;
-		this->transform_.translate.z = std::clamp(this->transform_.translate.z, minZ, maxZ);
+void Player::ConstrainPosition() {
+	if (movementArea_) {
+		movementArea_->Constrain(transform_.translate, baseInfo_.velocity);
 	}
 }

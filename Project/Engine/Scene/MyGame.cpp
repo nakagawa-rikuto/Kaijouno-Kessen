@@ -132,6 +132,7 @@ namespace MiiEngine {
 		Loader::LoadTexture("circle", "Particle/circle.png");
 		Loader::LoadTexture("circle2", "Particle/circle2.png");
 		Loader::LoadTexture("gradationLine", "Particle/gradationLine.png");
+		Loader::LoadTexture("MovementBoundary", "Particle/MovementBoundary.png");
 		Loader::LoadTexture("Spark", "Particle/Spark.png");
 		Loader::LoadTexture("FlameEye", "Particle/FlameEye.png");
 		Loader::LoadTexture("Fire", "Particle/Fire.png");

@@ -14,6 +14,7 @@
 
 /// ===前方宣言=== ///
 class Enemy;
+class MovementArea;
 namespace MiiEngine {
 	class FollowCamera;
 }
@@ -99,6 +100,8 @@ public: /// ===Getter=== ///
 public: /// ===Setter=== ///
 	// Camera
 	void SetCameraTargetPlayer();
+	void SetMovementArea(const MovementArea& area);
+	void SetTranslate(const Vector3& translate) override;
 	// 無敵時間の設定
 	void SetInvincibleTime(const float& time);
 	// Gravityの設定
@@ -169,12 +172,7 @@ private: /// ===変数の宣言=== ///
 	};
 	CoolDownInfo coolDownInfo_;
 
-	/// ===AreaInfo=== ///
-	struct AreaInfo {
-		Vector3 center;    // 衝突エリアの中心位置
-		Vector3 halfSize;  // 衝突エリアの半サイズ
-	};
-	AreaInfo areaInfo_;
+	const MovementArea* movementArea_ = nullptr;
 
 private:
 
@@ -198,5 +196,5 @@ private:
 	/// <summary>
 	/// エリアの衝突判定を処理します。
 	/// </summary>
-	void AreaCollision();
+	void ConstrainPosition();
 };
