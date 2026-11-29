@@ -1,3 +1,4 @@
+#pragma once
 /// ===Include=== ///
 #include "Base/PlayerState.h"
 // C++
@@ -13,7 +14,9 @@ class PlayerWeapon;
 class AttackState : public PlayerState {
 public:
 
-	AttackState();
+	enum class Type { Melee, Beam };
+
+	explicit AttackState(Type type = Type::Melee);
 	~AttackState() override = default;
 
 	/// <summary>
@@ -34,6 +37,9 @@ public:
 	void Finalize() override;
 
 private:
+	Type type_;
+	float beamRecoveryRemaining_ = 0.0f;
+
 	// 攻撃アニメーションの名前
 	std::array<const char*, 3> attackAnimationNames_;
 

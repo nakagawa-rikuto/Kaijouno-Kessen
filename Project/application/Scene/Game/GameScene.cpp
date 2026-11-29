@@ -196,6 +196,7 @@ void GameScene::SetUpCamera() {
 	camera_->SetFollowCamera(MiiEngine::FollowCameraType::Orbiting);
 	camera_->SetOrbitingOffset({ 0.0f, 2.0f, -40.0f });
 	camera_->SetFollowSpeed(1.0f);
+	camera_->SetDebugWheelZoomEnabled(false);
 
 	// 開始演出の俯瞰ポーズ
 	camera_->SetTranslate({ 0.0f, 150.0f, -140.0f });
@@ -212,6 +213,7 @@ void GameScene::LoadParticle() {
 	// Player
 	Service::Particle::LoadParticleDefinition("PlayerMove.json");       // 移動時
 	Service::Particle::LoadParticleDefinition("PlayerAttack.json");     // 攻撃時
+	Service::Particle::LoadParticleDefinition("PlayerBeam.json");       // 遠距離攻撃時
 	Service::Particle::LoadParticleDefinition("PlayerHitEffect1.json"); // 被弾時
 
 	// Boss

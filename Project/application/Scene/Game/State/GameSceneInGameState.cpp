@@ -11,6 +11,46 @@
 #include "Service/Camera.h"
 #include "Service/Input.h"
 #include "Service/DeltaTime.h"
+#include "Service/Particle.h"
+#include "Math/sMath.h"
+#include "Math/MatrixMath.h"
+#include <algorithm>
+#include <cmath>
+#include <optional>
+
+namespace {
+	struct RayBoxIntersection {
+		float enter;
+		float exit;
+	};
+
+	// OBBを構成する3組の平行面で、レイが箱の内部を通る区間を絞り込む。
+	std::optional<RayBoxIntersection> IntersectRayWithBox(const Vector3& origin, const Vector3& direction,
+		float range, const MiiEngine::OBB& box) {
+		const Vector3 offset = origin - box.center;
+		const float halfSizes[] = { box.halfSize.x, box.halfSize.y, box.halfSize.z };
+		float enter = 0.0f;
+		float exit = range;
+		for (int i = 0; i < 3; ++i) {
+			const float position = Dot(offset, box.axis[i]);
+			const float speed = Dot(direction, box.axis[i]);
+			if (std::abs(speed) < 0.000001f) {
+				if (std::abs(position) > halfSizes[i]) {
+					return std::nullopt;
+				}
+				continue;
+			}
+			const float first = (-halfSizes[i] - position) / speed;
+			const float second = (halfSizes[i] - position) / speed;
+			enter = (std::max)(enter, (std::min)(first, second));
+			exit = (std::min)(exit, (std::max)(first, second));
+			if (enter > exit) {
+				return std::nullopt;
+			}
+		}
+		return RayBoxIntersection{ enter, exit };
+	}
+}
 
 ///-------------------------------------------/// 
 /// デストラクタ
@@ -53,6 +93,7 @@ void GameSceneInGameState::Update() {
 		} else {
 			Service::DeltaTime::SetDeltaTime(0.0f);
 			isOptionActive_ = true;
+			gameScene_->GetPlayer()->ResetBeamCharge();
 		}
 	}
 	// OptionUIの更新
@@ -62,9 +103,13 @@ void GameSceneInGameState::Update() {
 	if (!isOptionActive_) {
 		// EnemyManagerの更新
 		gameScene_->GetEnemy()->Update();
-		// Playerの更新
-		gameScene_->GetPlayer()->Update();
 		UpdateCameraLockOn();
+		// Playerの更新
+		auto* player = gameScene_->GetPlayer();
+		player->Update();
+		if (const auto shot = player->ConsumeBeamShot()) {
+			ResolveBeamShot(*shot);
+		}
 		// GameSceneUIの更新
 		ui_->Update();
 	}
@@ -88,6 +133,7 @@ void GameSceneInGameState::UpdateCameraLockOn() {
 	auto* camera = gameScene_->GetCamera();
 	const auto* enemy = gameScene_->GetEnemy();
 	if (enemy->GetIsDead() || gameScene_->GetPlayer()->GetIsDead()) {
+		camera->SetLockOnTarget(std::nullopt);
 		return;
 	}
 
@@ -97,16 +143,67 @@ void GameSceneInGameState::UpdateCameraLockOn() {
 		lockOn = !lockOn;
 	}
 	if (lockOn) {
-		camera->SetLockOnTarget(enemy->GetTransform().translate);
+		camera->SetLockOnTarget(enemy->GetOBB().center);
 	} else {
 		camera->SetLockOnTarget(std::nullopt);
+	}
+}
+
+void GameSceneInGameState::ResolveBeamShot(const Vector3& origin) {
+	auto* player = gameScene_->GetPlayer();
+	auto* enemy = gameScene_->GetEnemy();
+	const auto& beam = player->GetParameters().rangedAttack;
+	auto* camera = Service::Camera::GetActiveCamera();
+	const auto box = enemy->GetOBB();
+	const auto lockTarget = camera == gameScene_->GetCamera()
+		? gameScene_->GetCamera()->GetLockOnTarget() : std::nullopt;
+
+	const auto& cameraWorld = camera->GetWorldMatrix();
+	const Vector3 cameraOrigin = Math::TransformCoordinates({ 0.0f, 0.0f, 0.0f }, cameraWorld);
+	const Vector3 cameraForward = Normalize(
+		Math::TransformCoordinates({ 0.0f, 0.0f, 1.0f }, cameraWorld) - cameraOrigin);
+	Vector3 target;
+	if (lockTarget) {
+		target = *lockTarget;
+	} else {
+		const float viewRange = beam.range + Length(origin - cameraOrigin);
+		const auto cameraHit = IntersectRayWithBox(cameraOrigin, cameraForward, viewRange, box);
+		const float aimDistance = cameraHit ? (cameraHit->enter + cameraHit->exit) * 0.5f : viewRange;
+		target = cameraOrigin + cameraForward * aimDistance;
+	}
+
+	const Vector3 toTarget = target - origin;
+	const float targetDistance = Length(toTarget);
+	const Vector3 direction = targetDistance > 0.0001f ? toTarget / targetDistance : cameraForward;
+	const float horizontalLength = std::hypot(direction.x, direction.z);
+	const float yaw = horizontalLength > 0.0001f ? std::atan2(direction.x, direction.z) : 0.0f;
+	if (horizontalLength > 0.0001f) {
+		player->SetRotate(Math::MakeRotateAxisAngle({ 0.0f, 1.0f, 0.0f }, yaw));
+	}
+
+	// ロックオンした相手への発射は命中扱いにする。フリーエイムは射程内で当たり判定を行う。
+	const auto hit = lockTarget ? std::nullopt : IntersectRayWithBox(origin, direction, beam.range, box);
+	const float beamLength = lockTarget ? targetDistance : hit ? hit->enter : beam.range;
+	if (beamLength > 0.0001f) {
+		// 円柱はローカルの+Y方向に伸びる。発射方向へ回転し、終点までの長さに合わせる。
+		const float pitch = std::atan2(horizontalLength, direction.y);
+		Service::Particle::Emit("PlayerBeam", origin,
+			{ 1.0f, beamLength / MiiEngine::kParticleCylinderHeight, 1.0f }, Vector3{ pitch, yaw, 0.0f });
+	}
+	if (lockTarget || hit) {
+		enemy->ReceiveDamage(beam.damage, origin);
 	}
 }
 
 ///-------------------------------------------/// 
 /// 描画処理
 ///-------------------------------------------///
-void GameSceneInGameState::Draw() {}
+void GameSceneInGameState::Draw() {
+	const auto* camera = gameScene_->GetCamera();
+	const auto lockTarget = Service::Camera::GetActiveCamera() == camera
+		? camera->GetLockOnTarget() : std::nullopt;
+	ui_->UpdateReticle(lockTarget, !isOptionActive_);
+}
 
 ///-------------------------------------------/// 
 /// 終了処理

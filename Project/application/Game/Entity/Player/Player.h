@@ -9,6 +9,7 @@
 // Weapon
 #include "Weapon/PlayerWeapon.h"
 // C++
+#include <optional>
 #include <unordered_map>
 
 /// ===前方宣言=== ///
@@ -92,6 +93,8 @@ public: /// ===Getter=== ///
 	// アクティブフラグの取得
 	bool GetActiveAttackFlag() const { return activeInfo_.isAttacking; }
 	bool GetActiveDodgeFlag() const { return activeInfo_.isDodge; }
+	bool IsRangedAttackSelected() const { return isRangedAttackSelected_; }
+	float GetBeamChargeRatio() const;
 
 public: /// ===Setter=== ///
 	// Camera
@@ -113,6 +116,11 @@ public: /// ===State用関数=== ///
 	/// </summary>
 	/// <param name="newState">新しい状態を表す std::unique_ptr<PlayerState>。この引数は呼び出し側からムーブされ、所有権は関数に移ります。</param>
 	void ChangState(std::unique_ptr<PlayerState> newState);
+	bool TryStartAttack();
+	bool IsMeleeAttackTriggered() const;
+	void ResetBeamCharge();
+	void QueueBeamShot();
+	std::optional<Vector3> ConsumeBeamShot();
 
 private: /// ===変数の宣言=== ///
 	// カメラ
@@ -129,6 +137,10 @@ private: /// ===変数の宣言=== ///
 
 	/// ===攻撃データ=== ///
 	std::unordered_map<int, AttackData> attackDataMap_;
+	bool isRangedAttackSelected_ = false;
+	bool isChargingBeam_ = false;
+	float beamChargeTime_ = 0.0f;
+	std::optional<Vector3> beamShotOrigin_;
 
 	/// ===入力情報=== ///
 	Vector2 leftStickValue_;  // 左スティックの入力値

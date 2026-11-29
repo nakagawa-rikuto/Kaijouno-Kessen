@@ -3,6 +3,7 @@
 #include "Service/Input.h"
 // Player
 #include "application/Game/Entity/Player/Player.h"
+#include "Engine/Camera/FollowCamera.h"
 // GroundOcean
 #include <application/Game/Object/GameGround/GroundOcean.h>
 // State
@@ -14,7 +15,7 @@
 ///-------------------------------------------/// 
 /// コンストラクタ
 ///-------------------------------------------///
-AttackState::AttackState() {
+AttackState::AttackState(Type type) : type_(type) {
 	// 攻撃アニメーションの名前を設定
 	attackAnimationNames_ = { "Attack1", "Attack2", "Attack3" };
 
@@ -36,6 +37,17 @@ void AttackState::Enter(Player* player, MiiEngine::CameraCommon* camera) {
 	player_ = player;
 	camera_ = camera;
 
+	if (type_ == Type::Beam) {
+		if (auto* followCamera = dynamic_cast<MiiEngine::FollowCamera*>(camera_)) {
+			followCamera->SetStick({ 0.0f, 0.0f });
+		}
+		beamRecoveryRemaining_ = player_->GetParameters().rangedAttack.recoveryTime;
+		player_->PlayAnimation("Root", true);
+		player_->SetActiveAttackFlag(true);
+		player_->QueueBeamShot();
+		return;
+	}
+
 	// 攻撃の開始
 	StartAttack(0);
 	// 前方に移動
@@ -52,6 +64,14 @@ void AttackState::Update() {
 
 	/// ===減速処理=== ///
 	PlayerState::ApplyDeceleration(0.4f); // 攻撃中は減速率を高めに設定
+
+	if (type_ == Type::Beam) {
+		beamRecoveryRemaining_ -= player_->GetDeltaTime();
+		if (beamRecoveryRemaining_ <= 0.0f) {
+			player_->ChangState(std::make_unique<RootState>());
+		}
+		return;
+	}
 
 	// その攻撃が最後が最後の攻撃か
 	bool isLastAttack = (attackIndex_ >= static_cast<int>(attackAnimationNames_.size()) - 1);
@@ -90,7 +110,7 @@ void AttackState::Update() {
 	}
 
 	/// ===攻撃ボタンが押されたら=== ///
-	if (canCombo_ && (Service::Input::TriggerButton(0, ControllerButtonType::X) || Service::Input::TriggerMouse(MouseButtonType::Left))) {
+	if (canCombo_ && player_->IsMeleeAttackTriggered()) {
 		moveForwardStrength_ = 2.5f;
 		StartAttack(attackIndex_ + 1);
 		moveForwardOnAttackStart();

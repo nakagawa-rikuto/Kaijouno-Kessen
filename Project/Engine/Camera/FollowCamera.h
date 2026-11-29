@@ -53,6 +53,7 @@ namespace MiiEngine {
 		const Vector3& GetOffset() const;
 		const Vector3& GetOrbitingOffset() const;
 		bool HasLockOnTarget() const { return lockOnTarget_.has_value(); }
+		const std::optional<Vector3>& GetLockOnTarget() const { return lockOnTarget_; }
 
 	public:/// ===Setter=== ///
 		// 追従対象の座標を設定
@@ -71,6 +72,7 @@ namespace MiiEngine {
 		void SetStick(const Vector2& stickValue);
 		// 追従処理の有効設定
 		void SetFollowEnabled(bool enabled);
+		void SetDebugWheelZoomEnabled(bool enabled) { debugWheelZoomEnabled_ = enabled; }
 
 	private:/// ===変数=== ///
 		/// ===追従=== ///
@@ -88,6 +90,7 @@ namespace MiiEngine {
 		FollowCameraType followType_ = FollowCameraType::FixedOffset; // デフォルトカメラタイプ
 
 		bool isFollowEnabled_ = true; // 追従処理の有効設定
+		bool debugWheelZoomEnabled_ = true;
 
 	private:
 		/// <summary>

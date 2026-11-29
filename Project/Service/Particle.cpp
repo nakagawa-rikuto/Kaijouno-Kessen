@@ -37,8 +37,9 @@ namespace Service {
 		return Locator::GetParticleManager()->Emit(name, translate);
 	}
 
-	std::weak_ptr<MiiEngine::ParticleGroup> Particle::Emit(const std::string& name, const Vector3& translate, const Vector3& scale) {
-		return Locator::GetParticleManager()->Emit(name, translate, scale);
+	std::weak_ptr<MiiEngine::ParticleGroup> Particle::Emit(const std::string& name, const Vector3& translate,
+		const Vector3& scale, const std::optional<Vector3>& initialRotation) {
+		return Locator::GetParticleManager()->Emit(name, translate, scale, initialRotation);
 	}
 
 	// テクスチャを設定

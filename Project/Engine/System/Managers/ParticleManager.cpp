@@ -71,7 +71,8 @@ namespace MiiEngine {
 		return Emit(it->second, translate).get();
 	}
 
-	std::weak_ptr<ParticleGroup> ParticleManager::Emit(const std::string& name, const Vector3& translate, const Vector3& scale) {
+	std::weak_ptr<ParticleGroup> ParticleManager::Emit(const std::string& name, const Vector3& translate,
+		const Vector3& scale, const std::optional<Vector3>& initialRotation) {
 		const auto it = definitions_.find(name);
 		if (it == definitions_.end()) return {};
 
@@ -81,6 +82,13 @@ namespace MiiEngine {
 			appearance.startScaleMin = appearance.startScaleMin * scale;
 			appearance.startScaleMax = appearance.startScaleMax * scale;
 			appearance.endScale = appearance.endScale * scale;
+			if (initialRotation) {
+				// バーストは初期化中に発生するため、生成前に姿勢を設定する。
+				auto& rotation = emitter.settings.rotation;
+				rotation.randomInitialRotation = false;
+				rotation.initialRotationMin = *initialRotation;
+				rotation.initialRotationMax = *initialRotation;
+			}
 		}
 		return Emit(effect, translate);
 	}

@@ -11,6 +11,7 @@ namespace MiiEngine {
         kCylinder,  // 円柱
         kNone,      // なし（通常のプレーン）
     };
+    inline constexpr float kParticleCylinderHeight = 3.0f;
 
     ///=====================================================/// 
     /// パーティクルブレンドモード

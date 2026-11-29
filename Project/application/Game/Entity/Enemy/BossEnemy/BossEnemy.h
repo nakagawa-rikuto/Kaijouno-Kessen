@@ -56,6 +56,7 @@ public: /// ===衝突判定=== ///
 	/// </summary>
 	/// <param name="collider">衝突した相手を表す Collider へのポインター。</param>
 	void OnCollision(Collider* collider) override;
+	void ReceiveDamage(uint32_t amount, const Vector3& sourcePosition);
 
 public: /// ===その他関数=== ///
 

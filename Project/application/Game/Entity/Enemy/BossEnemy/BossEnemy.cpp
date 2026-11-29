@@ -262,6 +262,7 @@ void BossEnemy::ShowAttackDebug() {
 			debugResetRequested_ = true;
 		}
 		ImGui::TextDisabled("手動再生は射程とクールダウンを無視します。");
+		ImGui::TextDisabled("このモード中、ボスのHPはプレイヤーの攻撃で減りません。");
 		if (ImGui::TreeNodeEx("攻撃パラメーター", ImGuiTreeNodeFlags_DefaultOpen)) {
 			ImGui::PushID(static_cast<int>(attack.attack));
 			BossComponent::EditAttackParameters(attack.attack, parameters_);
@@ -318,35 +319,34 @@ void BossEnemy::OnCollision(MiiEngine::Collider* collider) {
 	/// ===GameCharacterの衝突=== ///
 	BaseEnemy::OnCollision(collider);
 
+	/// ===Playerとの衝突=== ///
+	// Weaponとの当たり判定
+	if (collider->GetColliderName() == MiiEngine::ColliderName::PlayerWeapon &&
+		player_->GetActiveAttackFlag()) {
+		ReceiveDamage(1, collider->GetTransform().translate);
+	}
+}
+
+void BossEnemy::ReceiveDamage(uint32_t amount, const Vector3& sourcePosition) {
 #ifdef USE_IMGUI
 	if (debugAttackMode_) {
 		return;
 	}
 #endif
-	/// ===Playerとの衝突=== ///
-	// Weaponとの当たり判定
-	if (collider->GetColliderName() == MiiEngine::ColliderName::PlayerWeapon) {
-		// クールタイム中でなければノックバック処理を実行
-		if (!invincibleInfo_.isInvincible) {
-			// 通常攻撃の時
-			if (player_->GetActiveAttackFlag()) {
-				
-				// 移行攻撃中もダメージは受けるが、被弾で攻撃ステートを中断しない。
-				if (battlePhase_ != BattlePhase::Transition) {
-					Vector3 fromWeapon = transform_.translate - collider->GetTransform().translate;
-					fromWeapon.y = 0.0f;
-					ChangeState(std::make_unique<BossHitReactionState>(Normalize(fromWeapon)));
-				}
-
-				// HPを減少
-				baseInfo_.HP--;
-				hitParticle_ = Service::Particle::Emit("EnemyHitEffect", transform_.translate);
-
-				// 無敵時間のセット
-				SetInvincibleTime();
-			}
-		}
+	if (amount == 0 || invincibleInfo_.isInvincible || baseInfo_.isDead || baseInfo_.HP == 0) {
+		return;
 	}
+
+	// 移行攻撃中もダメージは受けるが、被弾で攻撃ステートを中断しない。
+	if (battlePhase_ != BattlePhase::Transition) {
+		Vector3 knockback = transform_.translate - sourcePosition;
+		knockback.y = 0.0f;
+		ChangeState(std::make_unique<BossHitReactionState>(Normalize(knockback)));
+	}
+
+	baseInfo_.HP = amount >= baseInfo_.HP ? 0 : baseInfo_.HP - amount;
+	hitParticle_ = Service::Particle::Emit("EnemyHitEffect", transform_.translate);
+	SetInvincibleTime();
 }
 
 ///-------------------------------------------/// 

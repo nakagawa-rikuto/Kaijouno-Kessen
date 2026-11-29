@@ -5,6 +5,8 @@
 #include "Engine/Camera/FollowCamera.h"
 // State
 #include "State/RootState.h"
+#include "State/MoveState.h"
+#include "State/AttackState.h"
 #include "State/HitReactionState.h"
 #include "State/DeathState.h"
 // Service
@@ -14,6 +16,7 @@
 #include "Service/Particle.h"
 // C++
 #include <algorithm>
+#include <utility>
 // Math
 #include "Math/sMath.h"
 // ImGui
@@ -134,6 +137,11 @@ void Player::Update() {
 	rightStickValue_ = Service::Input::GetRightStickState(0);
 	keybordValue_ = Service::Input::GetKeybordWASDValue();
 	mouseValue_ = {static_cast<float>(Service::Input::GetMouseDeltaX()), static_cast<float>(Service::Input::GetMouseDeltaY())};
+
+	if (!baseInfo_.isDead && Service::Input::GetMouseDeltaScroll() != 0) {
+		isRangedAttackSelected_ = !isRangedAttackSelected_;
+		ResetBeamCharge();
+	}
 
 	/// ===タイマーを進める=== ///
 	advanceTimer();
@@ -313,6 +321,10 @@ void Player::advanceTimer() {
 /// Stateの変更
 ///-------------------------------------------///
 void Player::ChangState(std::unique_ptr<PlayerState> newState) {
+	if (!dynamic_cast<RootState*>(newState.get()) && !dynamic_cast<MoveState*>(newState.get())) {
+		ResetBeamCharge();
+	}
+
 	if (currentState_) {
 		// 古い状態を解放  
 		currentState_->Finalize();
@@ -323,6 +335,60 @@ void Player::ChangState(std::unique_ptr<PlayerState> newState) {
 	currentState_ = std::move(newState);
 	// 新しい状態の初期化  
 	currentState_->Enter(this, camera_);
+}
+
+bool Player::IsMeleeAttackTriggered() const {
+	return Service::Input::TriggerButton(0, ControllerButtonType::X) ||
+		(!isRangedAttackSelected_ && Service::Input::TriggerMouse(MouseButtonType::Left));
+}
+
+bool Player::TryStartAttack() {
+	if (IsMeleeAttackTriggered()) {
+		ChangState(std::make_unique<AttackState>());
+		return true;
+	}
+
+	if (!isRangedAttackSelected_) {
+		return false;
+	}
+
+	if (Service::Input::TriggerMouse(MouseButtonType::Left)) {
+		isChargingBeam_ = true;
+	}
+	if (!isChargingBeam_) {
+		return false;
+	}
+
+	const float chargeTime = parameters_.rangedAttack.chargeTime;
+	if (Service::Input::PushMouse(MouseButtonType::Left)) {
+		beamChargeTime_ = (std::min)(beamChargeTime_ + baseInfo_.deltaTime, chargeTime);
+		return false;
+	}
+
+	const bool fire = Service::Input::ReleaseMouse(MouseButtonType::Left) &&
+		beamChargeTime_ >= chargeTime - 0.00001f;
+	ResetBeamCharge();
+	if (fire) {
+		ChangState(std::make_unique<AttackState>(AttackState::Type::Beam));
+	}
+	return fire;
+}
+
+float Player::GetBeamChargeRatio() const {
+	return (std::min)(beamChargeTime_ / parameters_.rangedAttack.chargeTime, 1.0f);
+}
+
+void Player::ResetBeamCharge() {
+	isChargingBeam_ = false;
+	beamChargeTime_ = 0.0f;
+}
+
+void Player::QueueBeamShot() {
+	beamShotOrigin_ = transform_.translate;
+}
+
+std::optional<Vector3> Player::ConsumeBeamShot() {
+	return std::exchange(beamShotOrigin_, std::nullopt);
 }
 
 ///-------------------------------------------/// 

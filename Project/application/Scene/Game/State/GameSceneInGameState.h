@@ -39,6 +39,7 @@ public:
 
 private:
 	void UpdateCameraLockOn();
+	void ResolveBeamShot(const Vector3& origin);
 
 	/// ===GameSceneUI=== ///
 	std::unique_ptr<GameSceneUI> ui_;

@@ -10,7 +10,6 @@
 // State
 #include "RootState.h"
 #include "DodgeState.h"
-#include "AttackState.h"
 // Math
 #include "Math/sMath.h"
 // C++
@@ -65,12 +64,12 @@ void MoveState::Update() {
 
 	/// ===Stateの変更=== ///
 	// 攻撃ボタンが押されたら攻撃状態へ
-	if (Service::Input::TriggerButton(0, ControllerButtonType::X) || Service::Input::TriggerMouse(MouseButtonType::Left)) {
-		/// AttackStateへ移行
-		player_->ChangState(std::make_unique<AttackState>());
+	if (player_->TryStartAttack()) {
+		return;
+	}
 
-		// Aボタンが押されたら回避状態へ
-	} else if (Service::Input::TriggerButton(0, ControllerButtonType::A) || Service::Input::TriggerKey(DIK_SPACE)) {
+	// Aボタンが押されたら回避状態へ
+	if (Service::Input::TriggerButton(0, ControllerButtonType::A) || Service::Input::TriggerKey(DIK_SPACE)) {
 		// DodgeStateへ移行
 		if (player_->CanDodge()) {
 			player_->ChangState(std::make_unique<DodgeState>(Normalize(state_.direction)));

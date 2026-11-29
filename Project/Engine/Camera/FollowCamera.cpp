@@ -171,7 +171,7 @@ namespace MiiEngine {
 
 			// マウスホイールでズーム
 			float wheelDelta = static_cast<float>(Service::Input::GetMouseDeltaScroll());
-			if (wheelDelta != 0.0f) {
+			if (debugWheelZoomEnabled_ && wheelDelta != 0.0f) {
 
 				// ズーム感度の設定
 				const float zoomSensitivity = 0.05f;

@@ -197,7 +197,7 @@ namespace MiiEngine {
 		const uint32_t kCylinderDivide = 32;   // 円柱の分割数
 		const float kTopRadius = 0.5f;         // 上部の半径
 		const float kBottomRadius = 0.5f;      // 下部の半径
-		const float kHeight = 3.0f;            // 高さ
+		const float kHeight = kParticleCylinderHeight;  // 高さ
 		const float radianPerDivide = 2.0f * std::numbers::pi_v<float> / float(kCylinderDivide);
 
 		// 頂点データの書き込み

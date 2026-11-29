@@ -7,7 +7,6 @@
 // State
 #include "MoveState.h"
 #include "DodgeState.h"
-#include "AttackState.h"
 
 ///-------------------------------------------/// 
 /// 開始時に呼び出す
@@ -38,15 +37,12 @@ void RootState::Update() {
 
 		/// ===Stateの変更=== ///
 		// 攻撃ボタンが押されたら攻撃状態へ
-		if (Service::Input::TriggerButton(0, ControllerButtonType::X) || Service::Input::TriggerMouse(MouseButtonType::Left)) {
-			// 攻撃状態へ移行
-			player_->ChangState(std::make_unique<AttackState>());
+		if (player_->TryStartAttack()) {
+			return;
+		}
 
-			// RBボタンが押されたら遠距離攻撃へ
-		} else if (Service::Input::TriggerButton(0, ControllerButtonType::RB) || Service::Input::TriggerMouse(MouseButtonType::Right)) {
-
-			// Aボタンが押されたら回避状態へ
-		} else if (Service::Input::TriggerButton(0, ControllerButtonType::A) || Service::Input::TriggerKey(DIK_SPACE)) {
+		// Aボタンが押されたら回避状態へ
+		if (Service::Input::TriggerButton(0, ControllerButtonType::A) || Service::Input::TriggerKey(DIK_SPACE)) {
 			// 回避行動へ移動
 			player_->ChangState(std::make_unique<DodgeState>(Normalize(player_->GetVelocity())));
 

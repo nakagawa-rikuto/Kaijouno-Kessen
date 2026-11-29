@@ -2,6 +2,9 @@
 /// ===Include=== ///
 #include "application/Game/UI/Game/PlayerUI.h"
 #include "application/Game/UI/Game/BossUI.h"
+#include "Math/Vector3.h"
+#include <array>
+#include <optional>
 
 /// ===前方宣言=== ///
 class Player;
@@ -27,8 +30,11 @@ public:
 	/// 更新処理
 	/// </summary>
 	void Update();
+	void UpdateReticle(const std::optional<Vector3>& lockTarget, bool isVisible);
 
 private:
+	Player* player_ = nullptr;
+	std::array<Object2d, 4> reticleMarks_;
 
 	/// ===Class=== ///
 	// PlayerUI
