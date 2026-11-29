@@ -210,16 +210,15 @@ void GameScene::SetUpCamera() {
 ///-------------------------------------------///
 void GameScene::LoadParticle() {
 	// Player
-	Service::Particle::LoadParticleDefinition("PlayerMove.json");
-	Service::Particle::LoadParticleDefinition("PlayerAttack.json");
-	Service::Particle::LoadParticleDefinition("PlayerHitEffect1.json");
+	Service::Particle::LoadParticleDefinition("PlayerMove.json");       // 移動時
+	Service::Particle::LoadParticleDefinition("PlayerAttack.json");     // 攻撃時
+	Service::Particle::LoadParticleDefinition("PlayerHitEffect1.json"); // 被弾時
 
 	// Boss
-	Service::Particle::LoadParticleDefinition("EnemyAttack.json");
-	Service::Particle::LoadParticleDefinition("followflame.json");
-	Service::Particle::LoadParticleDefinition("DiveArea.json");
-	Service::Particle::LoadParticleDefinition("EnemyHitEffect.json");
-	Service::Particle::LoadParticleDefinition("EnemyTeleportParticle.json");
-	Service::Particle::LoadParticleDefinition("EnemyDeathParticle.json");
-	Service::Particle::LoadParticleDefinition("Charge.json");
+	Service::Particle::LoadParticleDefinition("EnemyAttack.json");           // 攻撃時
+	Service::Particle::LoadParticleDefinition("followflame.json");           // 攻撃時の追尾炎
+	Service::Particle::LoadParticleDefinition("DiveArea.json");              // 危険エリア
+	Service::Particle::LoadParticleDefinition("EnemyHitEffect.json");        // 被弾時
+	Service::Particle::LoadParticleDefinition("EnemyDeathParticle.json");    // 死亡時
+	Service::Particle::LoadParticleDefinition("Charge.json");                // チャージ時
 }
