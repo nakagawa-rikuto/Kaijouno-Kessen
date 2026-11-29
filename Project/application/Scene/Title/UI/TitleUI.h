@@ -135,9 +135,5 @@ private:
 	/// </summary>
 	void ConfirmSelection();
 
-	/// <summary>
-	/// オプション画面の更新処理
-	/// </summary>
-	void UpdateOptionMenu();
 };
 

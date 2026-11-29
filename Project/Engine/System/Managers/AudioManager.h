@@ -95,6 +95,7 @@ namespace MiiEngine {
 		/// </summary>
 		/// <param name="volume"></param>
 		void SetVolumeAll(float volume);
+		float GetVolumeAll() const;
 
 		/// <summary>
 		/// 再生速度の設定処理

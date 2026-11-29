@@ -1,73 +1,31 @@
 #pragma once
-/// ===Include=== ///
-// Sprite
-#include "application/Drawing/2d/Object2d.h"
-// C++
-#include <memory>
 
-///=====================================================/// 
-/// オプションUIクラス
-///=====================================================///
+#include "application/Drawing/2d/Object2d.h"
+
 class OptionUI {
 public:
-	OptionUI() = default;
-	~OptionUI();
+	enum class Context { Title, Game };
+	enum class Action { None, Close, ReturnToTitle };
 
-	/// <summary>
-	/// 初期化処理
-	/// </summary>
-	void Initialize();
-
-	/// <summary>
-	/// 更新処理(タイトル)
-	/// </summary>
-	void TitleUpdate(bool flag);
-
-	/// <summary>
-	/// 更新処理(ゲーム中)
-	/// </summary>
-	void GameUpdate(bool flag);
-
-public: /// ===Getter=== ///
-	// タイトルに戻るフラグの取得
-	bool GetReturnToTitle() const { return returnToTitle_; }
-
-private: /// ===メンバ変数=== ///
-
-	/// ===Object2d=== ///
-	std::unique_ptr<Object2d> dimSprite_;          // 薄暗いオーバーレイ
-	std::unique_ptr<Object2d> titleButtonSprite_;  // タイトルに戻るボタン
-	std::unique_ptr<Object2d> audioButtonSprite_;  // オーディオボタン
-	std::unique_ptr<Object2d> audioTextSprite_;    // 音量調整テキスト
-	std::unique_ptr<Object2d> audioSliderSprite_;  // 音量調整スライダー
-	std::unique_ptr<Object2d> audioHandleSprite_;  // 音量調整ハンドル
-
-	/// ===参照スケール倍率=== ///
-	Vector2 scale_ = { 1.0f, 1.0f };
-
-	/// ===Game用=== ///
-	enum class OptionState {
-		Audio,
-		Title,
-	};
-
-	int volumeBGM_ = 100; // BGM音量（0～100）
-	bool returnToTitle_ = false; // タイトルに戻るフラグ
-	OptionState optionState_ = OptionState::Audio; // オプションの状態
-	int stickNo_ = 0; // コントローラー番号
-
-	// デバッグ用ImGui
-	Vector2 spritePos_ = { 592.0f, 445.0f };
-	Vector2 spritePos_2_ = { 605.0f, 457.0f };
-	Vector2 audioButtonPos_ = { 690.0f, 400.0f };
-	Vector2 spriteSize_ = { 728.0f, 71.0f };
-	Vector2 spriteSize_2_ = { 7.0f, 50.0f };
+	void Initialize(Context context);
+	void Open();
+	Action Update();
 
 private:
+	enum class Row { Volume, Close, Title, Count };
 
-	/// <summary>
-	/// Audioスプライトの更新処理
-	/// </summary>
-	void UpdateAudioSprite();
+	void SetVisible(bool visible);
+	void UpdateSprites();
+
+	Context context_ = Context::Title;
+	Row selectedRow_ = Row::Volume;
+	Vector2 scale_ = { 1.0f, 1.0f };
+	int volume_ = 100;
+
+	Object2d dimSprite_;
+	Object2d volumeLabel_;
+	Object2d volumeTrack_;
+	Object2d volumeFill_;
+	Object2d closeLabel_;
+	Object2d titleLabel_;
 };
-

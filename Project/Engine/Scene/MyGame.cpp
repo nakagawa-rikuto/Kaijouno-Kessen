@@ -203,6 +203,7 @@ namespace MiiEngine {
 		// OptionUI
 		Loader::LoadTexture("OptionTitle", "OptionUI/OptionTitle.png");
 		Loader::LoadTexture("OptionVolume", "OptionUI/Volume.png");
+		Loader::LoadTexture("OptionClose", "OptionUI/Close.png");
 		// GameAnimation
 		Loader::LoadTexture("GameOverAnimation", "Animation/GameOverAnimation.png");
 	}

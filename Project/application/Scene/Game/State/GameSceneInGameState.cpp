@@ -74,7 +74,7 @@ void GameSceneInGameState::Enter(GameScene* gameScene) {
 
 	/// ===OptionUI=== ///
 	optionUI_ = std::make_unique<OptionUI>();
-	optionUI_->Initialize();
+	optionUI_->Initialize(OptionUI::Context::Game);
 	isOptionActive_ = false;
 
 	gameScene_->GetCamera()->SetFollowSpeed(1.0f);
@@ -86,33 +86,34 @@ void GameSceneInGameState::Enter(GameScene* gameScene) {
 void GameSceneInGameState::Update() {
 
 	/// ===OptionUI=== ///
-	if (Service::Input::TriggerButton(0, ControllerButtonType::Start) || Service::Input::TriggerKey(DIK_ESCAPE)) {
-		if (isOptionActive_) {
-			Service::DeltaTime::SetDeltaTime(1.0f / 60.0f);
+	if (isOptionActive_) {
+		const auto action = optionUI_->Update();
+		if (action == OptionUI::Action::Close) {
+			Service::DeltaTime::SetDeltaTime(deltaTimeBeforePause_);
 			isOptionActive_ = false;
-		} else {
-			Service::DeltaTime::SetDeltaTime(0.0f);
-			isOptionActive_ = true;
-			gameScene_->GetPlayer()->ResetBeamCharge();
+		} else if (action == OptionUI::Action::ReturnToTitle) {
+			gameScene_->ChangState(std::make_unique<GameSceneExitState>());
 		}
+		return;
 	}
-	// OptionUIの更新
-	optionUI_->GameUpdate(isOptionActive_);
+	if (Service::Input::TriggerButton(0, ControllerButtonType::Start) || Service::Input::TriggerKey(DIK_ESCAPE)) {
+		deltaTimeBeforePause_ = Service::DeltaTime::GetDeltaTime();
+		Service::DeltaTime::SetDeltaTime(0.0f);
+		isOptionActive_ = true;
+		gameScene_->GetPlayer()->ResetBeamCharge();
+		optionUI_->Open();
+		return;
+	}
 
 	/// ===Gameの更新処理=== ///
-	if (!isOptionActive_) {
-		// EnemyManagerの更新
-		gameScene_->GetEnemy()->Update();
-		UpdateCameraLockOn();
-		// Playerの更新
-		auto* player = gameScene_->GetPlayer();
-		player->Update();
-		if (const auto shot = player->ConsumeBeamShot()) {
-			ResolveBeamShot(*shot);
-		}
-		// GameSceneUIの更新
-		ui_->Update();
+	gameScene_->GetEnemy()->Update();
+	UpdateCameraLockOn();
+	auto* player = gameScene_->GetPlayer();
+	player->Update();
+	if (const auto shot = player->ConsumeBeamShot()) {
+		ResolveBeamShot(*shot);
 	}
+	ui_->Update();
 
 	/// ===Stateの移動=== ///
 	// Playerが死亡しているか確認
@@ -122,10 +123,6 @@ void GameSceneInGameState::Update() {
 	} else if (gameScene_->GetEnemy()->GetIsDead()) {
 		// ゲームクリアアニメーション状態に変更
 		gameScene_->ChangState(std::make_unique<GameSceneGameClearState>());
-	} else if (optionUI_->GetReturnToTitle()) {
-		Service::DeltaTime::SetDeltaTime(1.0f / 60.0f);
-		// Exit状態に変更
-		gameScene_->ChangState(std::make_unique<GameSceneExitState>());
 	}
 }
 
@@ -209,6 +206,10 @@ void GameSceneInGameState::Draw() {
 /// 終了処理
 ///-------------------------------------------///
 void GameSceneInGameState::Finalize() {
+	if (isOptionActive_) {
+		Service::DeltaTime::SetDeltaTime(deltaTimeBeforePause_);
+		isOptionActive_ = false;
+	}
 	ui_.reset();
 	optionUI_.reset();
 	GameSceneFadeState::Finalize();

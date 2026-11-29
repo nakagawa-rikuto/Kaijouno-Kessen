@@ -126,7 +126,7 @@ void TitleUI::Initialize() {
 
 	/// ===OptionUIの初期化=== ///
 	optionUI_ = std::make_unique<OptionUI>();
-	optionUI_->Initialize();
+	optionUI_->Initialize(OptionUI::Context::Title);
 
 	/// ===フラグの初期化=== ///
 	isOptionOpen_ = false;
@@ -148,9 +148,6 @@ void TitleUI::Update() {
 
 	// スプライトの位置更新
 	UpdateSlotSprites();
-
-	// オプションの更新
-	optionUI_->TitleUpdate(isOptionOpen_);
 
 	// 選択状態の更新
 	UpdateSelecting();
@@ -218,7 +215,9 @@ void TitleUI::UpdateSelecting() {
 
 	/// ===オプション画面の処理=== ///
 	if (isOptionOpen_) {
-		UpdateOptionMenu();
+		if (optionUI_->Update() == OptionUI::Action::Close) {
+			isOptionOpen_ = false;
+		}
 	} else {
 		/// ===メニュー選択の更新=== ///
 		UpdateMenuSelection();
@@ -321,20 +320,11 @@ void TitleUI::ConfirmSelection() {
 	case MenuSelection::Option:
 		// オプション画面を開く
 		isOptionOpen_ = true;
+		optionUI_->Open();
 		break;
 	case MenuSelection::Exit:
 		// ゲーム終了
 		PostQuitMessage(0);
 		break;
-	}
-}
-
-///-------------------------------------------/// 
-/// オプション画面の更新
-///-------------------------------------------///
-void TitleUI::UpdateOptionMenu() {
-	// Bボタンでオプション画面を閉じる
-	if (Service::Input::TriggerButton(0, ControllerButtonType::B) || Service::Input::TriggerKey(DIK_SPACE)) {
-		isOptionOpen_ = false;
 	}
 }

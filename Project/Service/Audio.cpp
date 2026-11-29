@@ -29,6 +29,10 @@ namespace Service {
 	void Audio::AllVolumeSound(float volume) {
 		Locator::GetAudioManager()->SetVolumeAll(volume);
 	}
+
+	float Audio::GetAllVolumeSound() {
+		return Locator::GetAudioManager()->GetVolumeAll();
+	}
 	///-------------------------------------------/// 
 	/// 音声の再生速度の調整
 	///-------------------------------------------///

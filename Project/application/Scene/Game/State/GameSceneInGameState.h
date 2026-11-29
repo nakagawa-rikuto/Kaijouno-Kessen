@@ -48,4 +48,5 @@ private:
 	std::unique_ptr<OptionUI> optionUI_;
 	// オプションがアクティブかどうか
 	bool isOptionActive_ = false;
+	float deltaTimeBeforePause_ = 0.0f;
 };
