@@ -338,11 +338,17 @@ void Player::ChangState(std::unique_ptr<PlayerState> newState) {
 	currentState_->Enter(this, camera_);
 }
 
+///-------------------------------------------/// 
+/// 攻撃のトリガー判定
+///-------------------------------------------///
 bool Player::IsMeleeAttackTriggered() const {
 	return Service::Input::TriggerButton(0, ControllerButtonType::X) ||
 		(!isRangedAttackSelected_ && Service::Input::TriggerMouse(MouseButtonType::Left));
 }
 
+///-------------------------------------------/// 
+/// ビーム攻撃のチャージと発射
+///-------------------------------------------///
 bool Player::TryStartAttack() {
 	if (IsMeleeAttackTriggered()) {
 		ChangState(std::make_unique<AttackState>());
@@ -375,19 +381,31 @@ bool Player::TryStartAttack() {
 	return fire;
 }
 
+///-------------------------------------------/// 
+/// ビーム攻撃のチャージ状態を取得
+///-------------------------------------------///
 float Player::GetBeamChargeRatio() const {
 	return (std::min)(beamChargeTime_ / parameters_.rangedAttack.chargeTime, 1.0f);
 }
 
+///-------------------------------------------/// 
+/// ビーム攻撃のチャージ状態を取得
+///-------------------------------------------///
 void Player::ResetBeamCharge() {
 	isChargingBeam_ = false;
 	beamChargeTime_ = 0.0f;
 }
 
+///-------------------------------------------/// 
+/// ビーム攻撃の発射位置を設定
+///-------------------------------------------///
 void Player::QueueBeamShot() {
 	beamShotOrigin_ = transform_.translate;
 }
 
+///-------------------------------------------/// 
+/// ビーム攻撃の発射位置を取得
+///-------------------------------------------///
 std::optional<Vector3> Player::ConsumeBeamShot() {
 	return std::exchange(beamShotOrigin_, std::nullopt);
 }

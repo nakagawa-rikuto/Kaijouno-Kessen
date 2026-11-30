@@ -52,6 +52,11 @@ public: /// ===衝突処理=== ///
 	/// <param name="collider">衝突先のCollider</param>
 	void OnCollision(MiiEngine::Collider* collider)override;
 
+public: /// ===Setter=== ///
+
+	// 位置
+	void SetTranslate(const Vector3& translate) { fftOcean_->SetTranslate(translate); }
+
 private:
 
 	/// ===オーシャン=== ///

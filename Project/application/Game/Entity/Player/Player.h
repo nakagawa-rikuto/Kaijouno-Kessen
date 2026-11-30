@@ -172,6 +172,7 @@ private: /// ===変数の宣言=== ///
 	};
 	CoolDownInfo coolDownInfo_;
 
+	// 移動範囲の制約
 	const MovementArea* movementArea_ = nullptr;
 
 private:

@@ -91,6 +91,7 @@ void GameStage::LoadStageData(const std::string& stageData) {
 			if (stage.fileName == "Ocean") {
 				Oceans_ = std::make_unique<GroundOcean>();
 				Oceans_->Initialize();
+				Oceans_->SetTranslate(stage.translation);
 				Oceans_->Update();
 			} else {
 				// Object3dの生成
