@@ -2,32 +2,50 @@
   "emitters": [
     {
       "billboard": true,
-      "blend": 2,
+      "blend": 1,
       "colorKeys": [
         {
           "time": 0.0,
           "value": [
-            1.0,
-            0.949999988079071,
-            0.75,
-            1.0
+            0.23000000417232513,
+            0.17000000178813934,
+            0.14000000059604645,
+            0.0
           ]
         },
         {
-          "time": 0.25,
+          "time": 0.15000000596046448,
           "value": [
-            1.0,
-            0.550000011920929,
-            0.11999999731779099,
-            0.75
+            0.23999999463558197,
+            0.18000000715255737,
+            0.15000000596046448,
+            0.36000001430511475
+          ]
+        },
+        {
+          "time": 0.41999998688697815,
+          "value": [
+            0.25999999046325684,
+            0.25,
+            0.23999999463558197,
+            0.5
+          ]
+        },
+        {
+          "time": 0.7200000286102295,
+          "value": [
+            0.3400000035762787,
+            0.3199999928474426,
+            0.30000001192092896,
+            0.2800000011920929
           ]
         },
         {
           "time": 1.0,
           "value": [
-            1.0,
-            0.20000000298023224,
-            0.019999999552965164,
+            0.4000000059604645,
+            0.3799999952316284,
+            0.36000001430511475,
             0.0
           ]
         }
@@ -38,32 +56,269 @@
         4,
         5
       ],
-      "name": "Flash",
+      "name": "Smoke",
       "scaleKeys": [
         {
           "time": 0.0,
           "value": [
-            0.25,
-            0.25,
-            0.25,
+            0.550000011920929,
+            0.550000011920929,
+            0.550000011920929,
             0.0
           ]
         },
         {
-          "time": 0.3499999940395355,
+          "time": 0.23000000417232513,
           "value": [
-            1.399999976158142,
-            1.399999976158142,
-            1.399999976158142,
+            1.5499999523162842,
+            1.5499999523162842,
+            1.5499999523162842,
+            0.0
+          ]
+        },
+        {
+          "time": 0.5699999928474426,
+          "value": [
+            2.200000047683716,
+            2.200000047683716,
+            2.200000047683716,
             0.0
           ]
         },
         {
           "time": 1.0,
           "value": [
-            1.7999999523162842,
-            1.7999999523162842,
-            1.7999999523162842,
+            2.950000047683716,
+            2.950000047683716,
+            2.950000047683716,
+            0.0
+          ]
+        }
+      ],
+      "settings": {
+        "advanced": {
+          "clearOnStop": true,
+          "colorGradient": {
+            "colorBlendCurve": 1.0,
+            "oscillateColor": false,
+            "primaryColor": [
+              0.20000000298023224,
+              0.800000011920929,
+              1.0,
+              1.0
+            ],
+            "secondaryColor": [
+              1.0,
+              0.8999999761581421,
+              0.30000001192092896,
+              1.0
+            ],
+            "useGradient": false
+          },
+          "emissionPattern": {
+            "particlesPerEmit": 5,
+            "pattern": "Sphere",
+            "patternAngle": 0.0,
+            "patternRadius": 0.25
+          },
+          "isTrajectoryParticle": false,
+          "motion": {
+            "billboardRotationSpeed": 3.0,
+            "enableBillboardRotation": false,
+            "enableSwirling": false,
+            "expansionRate": 0.800000011920929,
+            "followEmitter": false,
+            "followStrength": 1.0,
+            "rotationInfluence": 1.2000000476837158,
+            "swirlingSpeed": 3.0,
+            "useRotationInfluence": false,
+            "velocityDamping": 0.949999988079071
+          },
+          "scaleAnimation": {
+            "endScale": 0.10000000149011612,
+            "maxScale": 1.5,
+            "startScale": 0.30000001192092896,
+            "type": "Bounce"
+          },
+          "trailSpacing": 0.00800000037997961
+        },
+        "appearance": {
+          "endColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ],
+          "endScale": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "startColor": [
+            0.23000000417232513,
+            0.17000000178813934,
+            0.14000000059604645,
+            0.0
+          ],
+          "startScaleMax": [
+            0.550000011920929,
+            0.550000011920929,
+            0.550000011920929
+          ],
+          "startScaleMin": [
+            0.550000011920929,
+            0.550000011920929,
+            0.550000011920929
+          ],
+          "texturePath": "Smoke",
+          "useColorGradient": false,
+          "useScaleAnimation": false
+        },
+        "emission": {
+          "burstCount": 11,
+          "emissionRate": 10.0,
+          "frequency": 0.5,
+          "isBurst": true,
+          "lifetimeMax": 0.800000011920929,
+          "lifetimeMin": 0.6000000238418579
+        },
+        "maxInstance": 11,
+        "modelName": "plane",
+        "name": "Smoke",
+        "physics": {
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "explosionRange": [
+            0.6499999761581421,
+            0.3799999952316284,
+            0.550000011920929
+          ],
+          "gravity": 0.0,
+          "upwardForce": 1.149999976158142,
+          "useRandomVelocity": false,
+          "velocityMax": [
+            1.5,
+            1.5,
+            1.5
+          ],
+          "velocityMin": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rotation": {
+          "enableRotation": false,
+          "initialRotationMax": [
+            0.0,
+            0.0,
+            3.140000104904175
+          ],
+          "initialRotationMin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "randomInitialRotation": false,
+          "randomRotation": false,
+          "rotationSpeedMax": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotationSpeedMin": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "shape": "None"
+      }
+    },
+    {
+      "billboard": true,
+      "blend": 2,
+      "colorKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            1.0,
+            0.8399999737739563,
+            0.5,
+            0.550000011920929
+          ]
+        },
+        {
+          "time": 0.14000000059604645,
+          "value": [
+            1.0,
+            0.6499999761581421,
+            0.25,
+            0.7400000095367432
+          ]
+        },
+        {
+          "time": 0.47999998927116394,
+          "value": [
+            1.0,
+            0.3400000035762787,
+            0.07999999821186066,
+            0.2800000011920929
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            1.0,
+            0.11999999731779099,
+            0.019999999552965164,
+            0.0
+          ]
+        }
+      ],
+      "enabled": true,
+      "modules": [
+        4,
+        5
+      ],
+      "name": "Shockwave",
+      "scaleKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            0.4000000059604645,
+            0.4000000059604645,
+            0.4000000059604645,
+            0.0
+          ]
+        },
+        {
+          "time": 0.20000000298023224,
+          "value": [
+            2.0,
+            2.0,
+            2.0,
+            0.0
+          ]
+        },
+        {
+          "time": 0.550000011920929,
+          "value": [
+            4.0,
+            4.0,
+            4.0,
+            0.0
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            5.800000190734863,
+            5.800000190734863,
+            5.800000190734863,
             0.0
           ]
         }
@@ -129,19 +384,486 @@
           ],
           "startColor": [
             1.0,
-            0.949999988079071,
+            0.8399999737739563,
+            0.5,
+            0.550000011920929
+          ],
+          "startScaleMax": [
+            0.4000000059604645,
+            0.4000000059604645,
+            0.4000000059604645
+          ],
+          "startScaleMin": [
+            0.4000000059604645,
+            0.4000000059604645,
+            0.4000000059604645
+          ],
+          "texturePath": "Corona",
+          "useColorGradient": false,
+          "useScaleAnimation": false
+        },
+        "emission": {
+          "burstCount": 1,
+          "emissionRate": 10.0,
+          "frequency": 0.5,
+          "isBurst": true,
+          "lifetimeMax": 0.3199999928474426,
+          "lifetimeMin": 0.3199999928474426
+        },
+        "maxInstance": 1,
+        "modelName": "plane",
+        "name": "Shockwave",
+        "physics": {
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "explosionRange": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "gravity": 0.0,
+          "upwardForce": 0.0,
+          "useRandomVelocity": false,
+          "velocityMax": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityMin": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rotation": {
+          "enableRotation": false,
+          "initialRotationMax": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "initialRotationMin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "randomInitialRotation": false,
+          "randomRotation": false,
+          "rotationSpeedMax": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotationSpeedMin": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "shape": "None"
+      }
+    },
+    {
+      "billboard": true,
+      "blend": 2,
+      "colorKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            1.0,
+            0.9300000071525574,
+            0.8199999928474426,
+            0.800000011920929
+          ]
+        },
+        {
+          "time": 0.1599999964237213,
+          "value": [
+            1.0,
             0.75,
+            0.47999998927116394,
+            0.9200000166893005
+          ]
+        },
+        {
+          "time": 0.46000000834465027,
+          "value": [
+            1.0,
+            0.47999998927116394,
+            0.20000000298023224,
+            0.6399999856948853
+          ]
+        },
+        {
+          "time": 0.7400000095367432,
+          "value": [
+            0.8600000143051147,
+            0.25999999046325684,
+            0.07000000029802322,
+            0.27000001072883606
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            0.5799999833106995,
+            0.15000000596046448,
+            0.029999999329447746,
+            0.0
+          ]
+        }
+      ],
+      "enabled": true,
+      "modules": [
+        7,
+        2,
+        4,
+        5
+      ],
+      "name": "Fireball",
+      "scaleKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            0.3199999928474426,
+            0.3199999928474426,
+            0.3199999928474426,
+            0.0
+          ]
+        },
+        {
+          "time": 0.1599999964237213,
+          "value": [
+            1.1200000047683716,
+            1.1200000047683716,
+            1.1200000047683716,
+            0.0
+          ]
+        },
+        {
+          "time": 0.41999998688697815,
+          "value": [
+            1.600000023841858,
+            1.600000023841858,
+            1.600000023841858,
+            0.0
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            2.1500000953674316,
+            2.1500000953674316,
+            2.1500000953674316,
+            0.0
+          ]
+        }
+      ],
+      "settings": {
+        "advanced": {
+          "clearOnStop": true,
+          "colorGradient": {
+            "colorBlendCurve": 1.0,
+            "oscillateColor": false,
+            "primaryColor": [
+              0.20000000298023224,
+              0.800000011920929,
+              1.0,
+              1.0
+            ],
+            "secondaryColor": [
+              1.0,
+              0.8999999761581421,
+              0.30000001192092896,
+              1.0
+            ],
+            "useGradient": false
+          },
+          "emissionPattern": {
+            "particlesPerEmit": 5,
+            "pattern": "Sphere",
+            "patternAngle": 0.0,
+            "patternRadius": 0.25
+          },
+          "isTrajectoryParticle": false,
+          "motion": {
+            "billboardRotationSpeed": 3.0,
+            "enableBillboardRotation": false,
+            "enableSwirling": false,
+            "expansionRate": 0.800000011920929,
+            "followEmitter": false,
+            "followStrength": 1.0,
+            "rotationInfluence": 1.2000000476837158,
+            "swirlingSpeed": 3.0,
+            "useRotationInfluence": false,
+            "velocityDamping": 0.9200000166893005
+          },
+          "scaleAnimation": {
+            "endScale": 0.10000000149011612,
+            "maxScale": 1.5,
+            "startScale": 0.30000001192092896,
+            "type": "Bounce"
+          },
+          "trailSpacing": 0.00800000037997961
+        },
+        "appearance": {
+          "endColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ],
+          "endScale": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "startColor": [
+            1.0,
+            0.9300000071525574,
+            0.8199999928474426,
+            0.800000011920929
+          ],
+          "startScaleMax": [
+            0.3199999928474426,
+            0.3199999928474426,
+            0.3199999928474426
+          ],
+          "startScaleMin": [
+            0.3199999928474426,
+            0.3199999928474426,
+            0.3199999928474426
+          ],
+          "texturePath": "Fire",
+          "useColorGradient": false,
+          "useScaleAnimation": false
+        },
+        "emission": {
+          "burstCount": 10,
+          "emissionRate": 10.0,
+          "frequency": 0.5,
+          "isBurst": true,
+          "lifetimeMax": 0.5899999737739563,
+          "lifetimeMin": 0.3199999928474426
+        },
+        "maxInstance": 10,
+        "modelName": "plane",
+        "name": "Fireball",
+        "physics": {
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "explosionRange": [
+            0.5199999809265137,
+            0.4000000059604645,
+            0.5199999809265137
+          ],
+          "gravity": 0.0,
+          "upwardForce": 0.8999999761581421,
+          "useRandomVelocity": false,
+          "velocityMax": [
+            5.900000095367432,
+            5.900000095367432,
+            5.900000095367432
+          ],
+          "velocityMin": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rotation": {
+          "enableRotation": false,
+          "initialRotationMax": [
+            0.0,
+            0.0,
+            0.8500000238418579
+          ],
+          "initialRotationMin": [
+            0.0,
+            0.0,
+            -0.8500000238418579
+          ],
+          "randomInitialRotation": true,
+          "randomRotation": false,
+          "rotationSpeedMax": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotationSpeedMin": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "shape": "None"
+      }
+    },
+    {
+      "billboard": true,
+      "blend": 2,
+      "colorKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            1.0,
+            0.9700000286102295,
+            0.8500000238418579,
+            1.0
+          ]
+        },
+        {
+          "time": 0.23999999463558197,
+          "value": [
+            1.0,
+            0.7699999809265137,
+            0.3700000047683716,
+            0.8600000143051147
+          ]
+        },
+        {
+          "time": 0.6299999952316284,
+          "value": [
+            1.0,
+            0.41999998688697815,
+            0.09000000357627869,
+            0.3199999928474426
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            1.0,
+            0.18000000715255737,
+            0.019999999552965164,
+            0.0
+          ]
+        }
+      ],
+      "enabled": true,
+      "modules": [
+        4,
+        5
+      ],
+      "name": "Flash",
+      "scaleKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            0.36000001430511475,
+            0.36000001430511475,
+            0.36000001430511475,
+            0.0
+          ]
+        },
+        {
+          "time": 0.23000000417232513,
+          "value": [
+            2.3499999046325684,
+            2.3499999046325684,
+            2.3499999046325684,
+            0.0
+          ]
+        },
+        {
+          "time": 0.550000011920929,
+          "value": [
+            2.8499999046325684,
+            2.8499999046325684,
+            2.8499999046325684,
+            0.0
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            3.1500000953674316,
+            3.1500000953674316,
+            3.1500000953674316,
+            0.0
+          ]
+        }
+      ],
+      "settings": {
+        "advanced": {
+          "clearOnStop": true,
+          "colorGradient": {
+            "colorBlendCurve": 1.0,
+            "oscillateColor": false,
+            "primaryColor": [
+              0.20000000298023224,
+              0.800000011920929,
+              1.0,
+              1.0
+            ],
+            "secondaryColor": [
+              1.0,
+              0.8999999761581421,
+              0.30000001192092896,
+              1.0
+            ],
+            "useGradient": false
+          },
+          "emissionPattern": {
+            "particlesPerEmit": 5,
+            "pattern": "Sphere",
+            "patternAngle": 0.0,
+            "patternRadius": 0.25
+          },
+          "isTrajectoryParticle": false,
+          "motion": {
+            "billboardRotationSpeed": 3.0,
+            "enableBillboardRotation": false,
+            "enableSwirling": false,
+            "expansionRate": 0.800000011920929,
+            "followEmitter": false,
+            "followStrength": 1.0,
+            "rotationInfluence": 1.2000000476837158,
+            "swirlingSpeed": 3.0,
+            "useRotationInfluence": false,
+            "velocityDamping": 0.949999988079071
+          },
+          "scaleAnimation": {
+            "endScale": 0.10000000149011612,
+            "maxScale": 1.5,
+            "startScale": 0.30000001192092896,
+            "type": "Bounce"
+          },
+          "trailSpacing": 0.00800000037997961
+        },
+        "appearance": {
+          "endColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ],
+          "endScale": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "startColor": [
+            1.0,
+            0.9700000286102295,
+            0.8500000238418579,
             1.0
           ],
           "startScaleMax": [
-            0.25,
-            0.25,
-            0.25
+            0.36000001430511475,
+            0.36000001430511475,
+            0.36000001430511475
           ],
           "startScaleMin": [
-            0.25,
-            0.25,
-            0.25
+            0.36000001430511475,
+            0.36000001430511475,
+            0.36000001430511475
           ],
           "texturePath": "circle",
           "useColorGradient": false,
@@ -152,8 +874,8 @@
           "emissionRate": 10.0,
           "frequency": 0.5,
           "isBurst": true,
-          "lifetimeMax": 0.18000000715255737,
-          "lifetimeMin": 0.18000000715255737
+          "lifetimeMax": 0.1599999964237213,
+          "lifetimeMin": 0.1599999964237213
         },
         "maxInstance": 1,
         "modelName": "plane",
@@ -219,25 +941,34 @@
           "time": 0.0,
           "value": [
             1.0,
-            0.800000011920929,
-            0.30000001192092896,
+            0.9200000166893005,
+            0.5799999833106995,
             1.0
           ]
         },
         {
-          "time": 0.44999998807907104,
+          "time": 0.25,
           "value": [
             1.0,
-            0.3499999940395355,
-            0.05000000074505806,
-            0.800000011920929
+            0.6000000238418579,
+            0.20000000298023224,
+            0.9399999976158142
+          ]
+        },
+        {
+          "time": 0.6499999761581421,
+          "value": [
+            1.0,
+            0.25999999046325684,
+            0.03999999910593033,
+            0.550000011920929
           ]
         },
         {
           "time": 1.0,
           "value": [
-            0.800000011920929,
-            0.07999999821186066,
+            0.6800000071525574,
+            0.07000000029802322,
             0.009999999776482582,
             0.0
           ]
@@ -246,6 +977,7 @@
       "enabled": true,
       "modules": [
         0,
+        7,
         2,
         4
       ],
@@ -307,7 +1039,7 @@
             "rotationInfluence": 1.2000000476837158,
             "swirlingSpeed": 3.0,
             "useRotationInfluence": false,
-            "velocityDamping": 0.949999988079071
+            "velocityDamping": 0.9779999852180481
           },
           "scaleAnimation": {
             "endScale": 0.10000000149011612,
@@ -331,33 +1063,33 @@
           ],
           "startColor": [
             1.0,
-            0.800000011920929,
-            0.30000001192092896,
+            0.9200000166893005,
+            0.5799999833106995,
             1.0
           ],
           "startScaleMax": [
-            0.14000000059604645,
-            0.14000000059604645,
-            0.14000000059604645
+            0.15000000596046448,
+            0.15000000596046448,
+            0.15000000596046448
           ],
           "startScaleMin": [
-            0.05999999865889549,
-            0.05999999865889549,
-            0.05999999865889549
+            0.04500000178813934,
+            0.04500000178813934,
+            0.04500000178813934
           ],
           "texturePath": "Spark",
           "useColorGradient": false,
           "useScaleAnimation": false
         },
         "emission": {
-          "burstCount": 60,
+          "burstCount": 72,
           "emissionRate": 10.0,
           "frequency": 0.5,
           "isBurst": true,
-          "lifetimeMax": 0.699999988079071,
-          "lifetimeMin": 0.3499999940395355
+          "lifetimeMax": 0.8500000238418579,
+          "lifetimeMin": 0.27000001072883606
         },
-        "maxInstance": 60,
+        "maxInstance": 72,
         "modelName": "plane",
         "name": "Sparks",
         "physics": {
@@ -367,17 +1099,17 @@
             0.0
           ],
           "explosionRange": [
-            0.15000000596046448,
-            0.15000000596046448,
-            0.15000000596046448
+            0.18000000715255737,
+            0.18000000715255737,
+            0.18000000715255737
           ],
-          "gravity": -10.0,
-          "upwardForce": 1.5,
+          "gravity": -13.0,
+          "upwardForce": 2.0999999046325684,
           "useRandomVelocity": false,
           "velocityMax": [
-            9.0,
-            9.0,
-            9.0
+            12.5,
+            12.5,
+            12.5
           ],
           "velocityMin": [
             0.0,
