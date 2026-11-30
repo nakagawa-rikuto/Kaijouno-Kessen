@@ -4,6 +4,8 @@
 // Math
 #include "Math/sMath.h"
 #include "Math/EasingMath.h"
+#include "Math/MatrixMath.h"
+#include "Math/TransformationMath.h"
 // Service
 #include "Service/Collision.h"
 #include "Service/DeltaTime.h"
@@ -17,15 +19,7 @@
 /// デストラクタ
 ///-------------------------------------------///
 PlayerWeapon::~PlayerWeapon() {
-	// Particleの削除
-	if (attackInfo_.isAttacking) {
-		attackParticle_->Stop();
-		attackParticle_ = nullptr;
-	}
-	// Colliderの削除
-	Service::Collision::RemoveCollider(this);
-	// object3dの解放
-	object3d_.reset();
+	EndAttack();
 }
 
 ///-------------------------------------------/// 
@@ -36,7 +30,6 @@ void PlayerWeapon::Initialize() {
 	// Object3dの初期化
 	object3d_ = std::make_unique<Object3d>();
 	object3d_->Init(std::make_unique<MiiEngine::Model>(), "PlayerWeapon");
-	object3d_->SetRotate({ 0.0f, 40.0f, 0.0f, 1.0f });
 
 	/// ===OBBCollider=== ///
 	OBBCollider::Initialize();
@@ -74,14 +67,9 @@ void PlayerWeapon::Update() {
 
 	// 攻撃終了チェック
 	if (attackInfo_.progress >= 1.0f) {
-		attackInfo_.isAttacking = false;
 		attackInfo_.progress = 1.0f;
-		SetActive(false);
-		Service::Collision::RemoveCollider(this);
+		EndAttack();
 		OBBCollider::Update();
-		// パーティクルの削除
-		attackParticle_->Stop();
-		attackParticle_ = nullptr;
 		return;
 	}
 
@@ -165,6 +153,59 @@ void PlayerWeapon::SetUpParent(Player* parent) {
 	object3d_->SetParent(player_->GetModelCommon());
 }
 
+void PlayerWeapon::BeginAnimationAttack() {
+	EndAttack();
+	attackInfo_.isAttacking = true;
+	attackInfo_.hasHit = false;
+	attackInfo_.progress = 0.0f;
+	GetModelCommon()->SetJointParent(player_->GetModelCommon(), "weapon");
+	transform_.translate = {};
+	// 武器モデルの +Z を、ボーンの長手方向である +Y に合わせる
+	transform_.rotate = Math::EulerToQuaternion({ -90.0f, 0.0f, 0.0f });
+}
+
+void PlayerWeapon::UpdateAnimationAttack(float animationTime, float animationProgress, bool animationFinished) {
+	if (!attackInfo_.isAttacking) {
+		return;
+	}
+
+	attackInfo_.progress = animationProgress;
+	OBBCollider::Update();
+
+	// 武器モデルの原点はグリップにあり、刃は +Z 方向に約6.2伸びている
+	const Matrix4x4& worldMatrix = GetModelCommon()->GetWorldMatrix();
+	obb_.center = object3d_->GetWorldTranslate() + Math::TransformVector({ 0.0f, 0.0f, 3.1f }, worldMatrix);
+	obb_.axis[0] = Normalize(Math::TransformVector({ 1.0f, 0.0f, 0.0f }, worldMatrix));
+	obb_.axis[1] = Normalize(Math::TransformVector({ 0.0f, 1.0f, 0.0f }, worldMatrix));
+	obb_.axis[2] = Normalize(Math::TransformVector({ 0.0f, 0.0f, 1.0f }, worldMatrix));
+
+	constexpr float collisionStartTime = 15.0f / 60.0f;
+	SetActive(!animationFinished && animationTime >= collisionStartTime);
+}
+
+void PlayerWeapon::EndAttack() {
+	attackInfo_.isAttacking = false;
+	SetActive(false);
+	if (attackParticle_) {
+		attackParticle_->Stop();
+		attackParticle_ = nullptr;
+	}
+}
+
+void PlayerWeapon::SetActive(bool flag) {
+	if (baseInfo_.isActive == flag) {
+		return;
+	}
+
+	baseInfo_.isActive = flag;
+	if (flag) {
+		Service::Collision::AddCollider(this);
+	} else {
+		Service::Collision::RemoveCollider(this);
+		SetIsCollision(false);
+	}
+}
+
 //-------------------------------------------/// 
 /// 攻撃開始処理（ベジェ曲線版）
 ///-------------------------------------------///
@@ -177,6 +218,9 @@ void PlayerWeapon::StartAttack(
 		return;
 	}
 
+	EndAttack();
+	GetModelCommon()->ClearJointParent();
+
 	// 攻撃情報の設定
 	attackInfo_.isAttacking = true;
 	attackInfo_.timer = 0.0f;
@@ -186,9 +230,6 @@ void PlayerWeapon::StartAttack(
 	// ベジェ曲線の制御点を保存
 	attackInfo_.trajectoryPoints = trajectoryPoints;
 
-	// コライダーに追加
-	Service::Collision::AddCollider(this);
-
 	// 当たり判定フラグをリセット
 	attackInfo_.hasHit = false;
 
@@ -196,12 +237,10 @@ void PlayerWeapon::StartAttack(
 	SetActive(true);
 
 	// Particleの開始
-	if (attackParticle_) {
-		attackParticle_->Stop();
-		attackParticle_ = nullptr;
-	}
 	attackParticle_ = Service::Particle::Emit("PlayerAttack", trajectoryPoints.front().position);
-	attackParticle_->SetEmitterPosition(object3d_->GetWorldTranslate());
+	if (attackParticle_) {
+		attackParticle_->SetEmitterPosition(object3d_->GetWorldTranslate());
+	}
 
 	// 初期位置と回転を設定
 	transform_.translate = trajectoryPoints.front().position;

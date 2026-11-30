@@ -323,7 +323,7 @@ void BossEnemy::OnCollision(MiiEngine::Collider* collider) {
 	// Weaponとの当たり判定
 	if (collider->GetColliderName() == MiiEngine::ColliderName::PlayerWeapon &&
 		player_->GetActiveAttackFlag()) {
-		ReceiveDamage(1, collider->GetTransform().translate);
+		ReceiveDamage(1, player_->GetWeapon()->GetOBB().center);
 	}
 }
 

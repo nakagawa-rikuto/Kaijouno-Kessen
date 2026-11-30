@@ -89,6 +89,7 @@ void AttackState::Update() {
 		// アニメーションが終了したら
 		if (player_->IsAnimationFinished()) {
 			isAttacking_ = false;
+			player_->GetWeapon()->EndAttack();
 
 			// 最後の攻撃なら強制終了
 			if (isLastAttack) {
@@ -132,6 +133,7 @@ void AttackState::Update() {
 /// 終了処理
 ///-------------------------------------------///
 void AttackState::Finalize() {
+	player_->GetWeapon()->EndAttack();
 	CancelAttack(); // 攻撃状態をリセット
 	player_->SetActiveAttackFlag(isAttacking_); // 攻撃終了
 	PlayerState::Finalize();
@@ -147,6 +149,7 @@ void AttackState::StartAttack(int attackIndex) {
 
 	attackIndex_ = attackIndex;
 	player_->PlayAnimation(attackAnimationNames_[attackIndex_], false);
+	player_->GetWeapon()->BeginAnimationAttack();
 
 	isAttacking_ = true;
 	canCombo_ = false;

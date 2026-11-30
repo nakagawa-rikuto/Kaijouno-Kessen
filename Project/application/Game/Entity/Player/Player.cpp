@@ -29,11 +29,11 @@
 /// デストラクタ
 ///-------------------------------------------///
 Player::~Player() {
-	// weaponの解放
-	weapon_.reset();
 	// Stateの解放
 	currentState_->Finalize();
 	currentState_.reset();
+	// weaponの解放
+	weapon_.reset();
 	// Colliderの削除
 	Service::Collision::RemoveCollider(this);
 	// Object3dの解放
@@ -61,12 +61,11 @@ void Player::SetMovementArea(const MovementArea& area) {
 	movementArea_ = &area;
 	ConstrainPosition();
 }
-
+// Playerの位置を設定し、移動範囲内に制約する
 void Player::SetTranslate(const Vector3& translate) {
 	GameCharacter::SetTranslate(translate);
 	ConstrainPosition();
 }
-
 // 無敵時間の設定
 void Player::SetInvincibleTime(const float& time) {
 	invincibleInfo_.time = time;
@@ -167,12 +166,10 @@ void Player::Update() {
 /// 開始アニメーション時の更新
 ///-------------------------------------------///
 void Player::UpdateAnimation() {
-
-	/// ===Weapon=== ///
-	weapon_->Update();
-
-	/// ===GameCharacterの更新=== ///
 	GameCharacter::Update();
+	const auto* animation = static_cast<const MiiEngine::AnimationModel*>(object3d_->GetModelCommon());
+	weapon_->UpdateAnimationAttack(animation->GetAnimationTime(), animation->GetAnimationNormalizeTime(),
+		animation->IsAnimationFinished());
 }
 
 ///-------------------------------------------///  

@@ -47,6 +47,11 @@ public:
 	/// <param name="parent">親となる Player オブジェクトへのポインタ。子をこの親に関連付けます。</param>
 	void SetUpParent(Player* parent);
 
+	// ゲーム中の武器を攻撃アニメーションに同期する
+	void BeginAnimationAttack();
+	void UpdateAnimationAttack(float animationTime, float animationProgress, bool animationFinished);
+	void EndAttack();
+
 	/// <summary>
 	/// 攻撃を開始する（ベジェ曲線）
 	/// </summary>
@@ -73,12 +78,9 @@ public: /// ===Getter=== ///
 	// 攻撃の進行度を取得
 	float GetAttackProgress() const { return attackInfo_.progress; }
 
-public: /// ===Setter=== ///
-
-	// アクティブ状態の設定
-	void SetActive(bool flag) { baseInfo_.isActive = flag; }
-
 private:
+	void SetActive(bool flag);
+
 	// Player
 	Player* player_ = nullptr;
 
