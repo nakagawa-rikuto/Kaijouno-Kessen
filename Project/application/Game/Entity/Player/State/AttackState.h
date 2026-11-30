@@ -57,6 +57,8 @@ private:
 
 	// コンボ可能フラグ
 	bool canCombo_ = false;
+	// 次の攻撃の入力を受け付けたか
+	bool comboQueued_ = false;
 	
 	//アニメーション終了後のコンボ受付タイマー
 	float comboAcceptTimer_ = 0.0f;

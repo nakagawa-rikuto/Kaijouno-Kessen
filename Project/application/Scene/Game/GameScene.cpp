@@ -33,7 +33,6 @@ GameScene::~GameScene() {
 	Service::Collision::Reset();
 	// Camera
 	Service::Camera::Remove("Game");
-	camera_.reset();
 	// State
 	if (currentState_) {
 		currentState_->Finalize();
@@ -43,6 +42,8 @@ GameScene::~GameScene() {
 	enemy_.reset();
 	// Player
 	player_.reset();
+	// PlayerState の終了処理が参照するカメラは、Player の後に破棄する。
+	camera_.reset();
 	// Ground
 	stage_.reset();
 	// Entityやステージが参照するパーティクルを最後に削除する。

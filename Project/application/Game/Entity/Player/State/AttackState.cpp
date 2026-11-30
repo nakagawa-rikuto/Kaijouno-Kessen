@@ -111,6 +111,11 @@ void AttackState::Update() {
 
 	/// ===攻撃ボタンが押されたら=== ///
 	if (canCombo_ && player_->IsMeleeAttackTriggered()) {
+		comboQueued_ = true;
+	}
+
+	// 現在のアニメーションが終了してから、予約した攻撃を開始する
+	if (!isAttacking_ && comboQueued_) {
 		moveForwardStrength_ = 2.5f;
 		StartAttack(attackIndex_ + 1);
 		moveForwardOnAttackStart();
@@ -145,6 +150,7 @@ void AttackState::StartAttack(int attackIndex) {
 
 	isAttacking_ = true;
 	canCombo_ = false;
+	comboQueued_ = false;
 	comboAcceptTimer_ = 0.0f;
 }
 
@@ -154,6 +160,7 @@ void AttackState::StartAttack(int attackIndex) {
 void AttackState::CancelAttack() {
 	isAttacking_ = false;
 	canCombo_ = false;
+	comboQueued_ = false;
 	comboAcceptTimer_ = 0.0f;
 	attackIndex_ = 0;
 }
