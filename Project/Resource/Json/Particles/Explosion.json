@@ -1,0 +1,419 @@
+{
+  "emitters": [
+    {
+      "billboard": true,
+      "blend": 2,
+      "colorKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            1.0,
+            0.949999988079071,
+            0.75,
+            1.0
+          ]
+        },
+        {
+          "time": 0.25,
+          "value": [
+            1.0,
+            0.550000011920929,
+            0.11999999731779099,
+            0.75
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            1.0,
+            0.20000000298023224,
+            0.019999999552965164,
+            0.0
+          ]
+        }
+      ],
+      "enabled": true,
+      "modules": [
+        2,
+        4,
+        5
+      ],
+      "name": "Flash",
+      "scaleKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            0.25,
+            0.25,
+            0.25,
+            0.0
+          ]
+        },
+        {
+          "time": 0.3499999940395355,
+          "value": [
+            1.399999976158142,
+            1.399999976158142,
+            1.399999976158142,
+            0.0
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            1.7999999523162842,
+            1.7999999523162842,
+            1.7999999523162842,
+            0.0
+          ]
+        }
+      ],
+      "settings": {
+        "advanced": {
+          "clearOnStop": true,
+          "colorGradient": {
+            "colorBlendCurve": 1.0,
+            "oscillateColor": false,
+            "primaryColor": [
+              0.20000000298023224,
+              0.800000011920929,
+              1.0,
+              1.0
+            ],
+            "secondaryColor": [
+              1.0,
+              0.8999999761581421,
+              0.30000001192092896,
+              1.0
+            ],
+            "useGradient": false
+          },
+          "emissionPattern": {
+            "particlesPerEmit": 5,
+            "pattern": "Sphere",
+            "patternAngle": 0.0,
+            "patternRadius": 0.25
+          },
+          "isTrajectoryParticle": false,
+          "motion": {
+            "billboardRotationSpeed": 3.0,
+            "enableBillboardRotation": false,
+            "enableSwirling": false,
+            "expansionRate": 0.800000011920929,
+            "followEmitter": false,
+            "followStrength": 1.0,
+            "rotationInfluence": 1.2000000476837158,
+            "swirlingSpeed": 3.0,
+            "useRotationInfluence": false,
+            "velocityDamping": 0.949999988079071
+          },
+          "scaleAnimation": {
+            "endScale": 0.10000000149011612,
+            "maxScale": 1.5,
+            "startScale": 0.30000001192092896,
+            "type": "Bounce"
+          },
+          "trailSpacing": 0.00800000037997961
+        },
+        "appearance": {
+          "endColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ],
+          "endScale": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "startColor": [
+            1.0,
+            0.949999988079071,
+            0.75,
+            1.0
+          ],
+          "startScaleMax": [
+            0.25,
+            0.25,
+            0.25
+          ],
+          "startScaleMin": [
+            0.25,
+            0.25,
+            0.25
+          ],
+          "texturePath": "circle",
+          "useColorGradient": false,
+          "useScaleAnimation": false
+        },
+        "emission": {
+          "burstCount": 1,
+          "emissionRate": 10.0,
+          "frequency": 0.5,
+          "isBurst": true,
+          "lifetimeMax": 0.18000000715255737,
+          "lifetimeMin": 0.18000000715255737
+        },
+        "maxInstance": 1,
+        "modelName": "plane",
+        "name": "Flash",
+        "physics": {
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "explosionRange": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "gravity": 0.0,
+          "upwardForce": 0.0,
+          "useRandomVelocity": false,
+          "velocityMax": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityMin": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rotation": {
+          "enableRotation": false,
+          "initialRotationMax": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "initialRotationMin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "randomInitialRotation": false,
+          "randomRotation": false,
+          "rotationSpeedMax": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotationSpeedMin": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "shape": "None"
+      }
+    },
+    {
+      "billboard": true,
+      "blend": 2,
+      "colorKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            1.0,
+            0.800000011920929,
+            0.30000001192092896,
+            1.0
+          ]
+        },
+        {
+          "time": 0.44999998807907104,
+          "value": [
+            1.0,
+            0.3499999940395355,
+            0.05000000074505806,
+            0.800000011920929
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            0.800000011920929,
+            0.07999999821186066,
+            0.009999999776482582,
+            0.0
+          ]
+        }
+      ],
+      "enabled": true,
+      "modules": [
+        0,
+        2,
+        4
+      ],
+      "name": "Sparks",
+      "scaleKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            0.5,
+            0.5,
+            0.5,
+            0.0
+          ]
+        }
+      ],
+      "settings": {
+        "advanced": {
+          "clearOnStop": true,
+          "colorGradient": {
+            "colorBlendCurve": 1.0,
+            "oscillateColor": false,
+            "primaryColor": [
+              0.20000000298023224,
+              0.800000011920929,
+              1.0,
+              1.0
+            ],
+            "secondaryColor": [
+              1.0,
+              0.8999999761581421,
+              0.30000001192092896,
+              1.0
+            ],
+            "useGradient": false
+          },
+          "emissionPattern": {
+            "particlesPerEmit": 5,
+            "pattern": "Sphere",
+            "patternAngle": 0.0,
+            "patternRadius": 0.25
+          },
+          "isTrajectoryParticle": false,
+          "motion": {
+            "billboardRotationSpeed": 3.0,
+            "enableBillboardRotation": false,
+            "enableSwirling": false,
+            "expansionRate": 0.800000011920929,
+            "followEmitter": false,
+            "followStrength": 1.0,
+            "rotationInfluence": 1.2000000476837158,
+            "swirlingSpeed": 3.0,
+            "useRotationInfluence": false,
+            "velocityDamping": 0.949999988079071
+          },
+          "scaleAnimation": {
+            "endScale": 0.10000000149011612,
+            "maxScale": 1.5,
+            "startScale": 0.30000001192092896,
+            "type": "Bounce"
+          },
+          "trailSpacing": 0.00800000037997961
+        },
+        "appearance": {
+          "endColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ],
+          "endScale": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "startColor": [
+            1.0,
+            0.800000011920929,
+            0.30000001192092896,
+            1.0
+          ],
+          "startScaleMax": [
+            0.14000000059604645,
+            0.14000000059604645,
+            0.14000000059604645
+          ],
+          "startScaleMin": [
+            0.05999999865889549,
+            0.05999999865889549,
+            0.05999999865889549
+          ],
+          "texturePath": "Spark",
+          "useColorGradient": false,
+          "useScaleAnimation": false
+        },
+        "emission": {
+          "burstCount": 60,
+          "emissionRate": 10.0,
+          "frequency": 0.5,
+          "isBurst": true,
+          "lifetimeMax": 0.699999988079071,
+          "lifetimeMin": 0.3499999940395355
+        },
+        "maxInstance": 60,
+        "modelName": "plane",
+        "name": "Sparks",
+        "physics": {
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "explosionRange": [
+            0.15000000596046448,
+            0.15000000596046448,
+            0.15000000596046448
+          ],
+          "gravity": -10.0,
+          "upwardForce": 1.5,
+          "useRandomVelocity": false,
+          "velocityMax": [
+            9.0,
+            9.0,
+            9.0
+          ],
+          "velocityMin": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rotation": {
+          "enableRotation": false,
+          "initialRotationMax": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "initialRotationMin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "randomInitialRotation": false,
+          "randomRotation": false,
+          "rotationSpeedMax": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotationSpeedMin": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "shape": "None"
+      }
+    }
+  ],
+  "name": "Explosion",
+  "version": 2
+}
