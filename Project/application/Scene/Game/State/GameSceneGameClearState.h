@@ -4,16 +4,12 @@
 #include "Base/GameSceneFadeState.h"
 // GameClearAnimation
 #include "application/Game/Animation/GameClearAnimation.h"
-// C++
-#include <memory>
 
 ///=====================================================/// 
-/// ゲームシーンフェードイン状態
+/// ゲームクリア演出状態
 ///=====================================================///
 class GameSceneGameClearState : public GameSceneFadeState {
 public:
-
-	~GameSceneGameClearState() override;
 
 	/// <summary>
 	/// ゲームシーンに入る際に呼び出されるオーバーライドメソッドです。
@@ -31,14 +27,8 @@ public:
 	/// </summary>
 	void Draw() override;
 
-	/// <summary>
-	/// オブジェクトを終了処理します。
-	/// </summary>
-	void Finalize() override;
-
 private:
-	// GameClearAnimation
-	std::unique_ptr<GameClearAnimation> gameClearAnimation_;
+	GameClearAnimation gameClearAnimation_;
 	bool isTransitionStarted_ = false; // シーン遷移が開始されたかどうかのフラグ
 };
 

@@ -172,6 +172,10 @@ void Player::UpdateAnimation() {
 		animation->IsAnimationFinished());
 }
 
+void Player::UpdateClearPose() {
+	GetModelCommon()->MiiEngine::ModelCommon::Update();
+}
+
 ///-------------------------------------------///  
 /// 描画
 ///-------------------------------------------///

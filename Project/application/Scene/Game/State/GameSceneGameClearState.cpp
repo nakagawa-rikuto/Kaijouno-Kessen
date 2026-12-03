@@ -5,15 +5,7 @@
 #include "Engine/System/Managers/SceneManager.h"
 // Service
 #include "Service/Camera.h"
-// State
-#include "GameSceneExitState.h"
-
-///-------------------------------------------/// 
-/// デストラクタ
-///-------------------------------------------///
-GameSceneGameClearState::~GameSceneGameClearState() {
-	gameClearAnimation_.reset();
-}
+#include "Service/Collision.h"
 
 ///-------------------------------------------/// 
 /// 初期化処理
@@ -22,24 +14,26 @@ void GameSceneGameClearState::Enter(GameScene* gameScene) {
 	// ゲームシーンのポインタを保存
 	gameScene_ = gameScene;
 
-	/// ===GameClearAnimation=== ///
-	gameClearAnimation_ = std::make_unique<GameClearAnimation>();
-	gameClearAnimation_->Initialize(gameScene_->GetPlayer(), gameScene_->GetCamera());
+	auto* player = gameScene_->GetPlayer();
+	player->GetWeapon()->EndAttack();
+	Service::Collision::RemoveCollider(player);
+	Service::Camera::SetActiveCamera("Game");
+	gameClearAnimation_.Initialize(*player, *gameScene_->GetCamera());
 }
 
 ///-------------------------------------------/// 
 /// 更新処理
 ///-------------------------------------------///
 void GameSceneGameClearState::Update() {
-	// GameClearAnimationの更新
-	gameClearAnimation_->Update();
+	if (Service::Camera::GetActiveCamera() != gameScene_->GetCamera()) {
+		Service::Camera::SetActiveCamera("Game");
+	}
+	gameClearAnimation_.Update();
 	// EnemyManagerの更新
 	gameScene_->GetEnemy()->UpdateAnimation();
-	// Playerの更新
-	gameScene_->GetPlayer()->UpdateAnimation();
-	// アニメーション完了を確認
-	if (gameClearAnimation_->IsCompleted() && !isTransitionStarted_) {
-		// シーンマネージャーでフェードインを開始
+	gameScene_->GetPlayer()->UpdateClearPose();
+	if (gameClearAnimation_.IsCompleted() && !isTransitionStarted_) {
+		// 正面での停止時間が終わってからフェードアウトする。
 		sceneManager_->StartFadeOut(TransitionType::BlackOut, 1.0f);
 		isTransitionStarted_ = true;
 	}
@@ -54,15 +48,4 @@ void GameSceneGameClearState::Update() {
 ///-------------------------------------------/// 
 /// 描画処理
 ///-------------------------------------------///
-void GameSceneGameClearState::Draw() {
-	// GameClearAnimationの描画
-	gameClearAnimation_->Draw();
-}
-
-///-------------------------------------------/// 
-/// 終了処理
-///-------------------------------------------///
-void GameSceneGameClearState::Finalize() {
-	gameClearAnimation_.reset();
-	GameSceneFadeState::Finalize();
-}
+void GameSceneGameClearState::Draw() {}

@@ -111,7 +111,7 @@ namespace MiiEngine {
 #ifdef USE_IMGUI
 
 		// 回転可能型カメラのデバッグ操作
-		if (followType_ == FollowCameraType::Orbiting && !lockOnTarget_) {
+		if (isFollowEnabled_ && targetPos_ && followType_ == FollowCameraType::Orbiting && !lockOnTarget_) {
 
 			// マウスの移動量を取得
 			Vector2 mouseDelta = {

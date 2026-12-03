@@ -49,6 +49,9 @@ public:
 	/// </summary>
 	void UpdateAnimation();
 
+	// クリア時のポーズを保ったまま描画用の行列を更新する。
+	void UpdateClearPose();
+
 	/// <summary>
 	/// 描画処理
 	/// </summary>
