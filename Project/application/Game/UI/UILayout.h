@@ -23,6 +23,7 @@ namespace UILayout {
 		Vector2 anchor;
 		Vector4 color;
 		float rotation;
+		bool included = true;
 	};
 
 	using Layout = std::vector<Sprite>;

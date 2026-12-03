@@ -35,7 +35,6 @@ private:
 	std::unique_ptr<Object2d> moveUI_;      // 移動UI
 	std::unique_ptr<Object2d> attackUI_;    // 攻撃UI
 	std::unique_ptr<Object2d> dodgeUI_;		// 回避UI
-	std::unique_ptr<Object2d> attackDirectionUI_; // 攻撃方向UI
 	// コントローラー
 	std::unique_ptr<Object2d> xButton_;		// X
 	std::unique_ptr<Object2d> aButton_;		// A
@@ -48,8 +47,6 @@ private:
 	Vector2 moveSize_{};
 	Vector2 attackSize_{};
 	Vector2 dodgeSize_{};
-	Vector2 attackDirectionOffset_{};
-	float attackDirectionRotation_ = 0.0f;
 
 	/// ===攻撃方向UI=== ///
 	float attackDirectionMinDistance_ = 0.0f; // 攻撃方向UIの最小距離

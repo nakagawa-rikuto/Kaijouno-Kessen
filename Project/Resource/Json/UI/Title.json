@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "sprites": {
     "background": {"texture": "White", "position": [0,0], "size": [2000,2000], "anchor": [0,0], "color": [0,0,0,1], "rotation": 0},
     "logo": {"texture": "Title", "position": [960,270], "size": [1000,1000], "anchor": [0.5,0.5], "color": [1,1,1,1], "rotation": 0},

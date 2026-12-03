@@ -16,6 +16,7 @@
 namespace UILayout {
 namespace {
 	using Json = nlohmann::json;
+	constexpr int kLayoutVersion = 2;
 
 	Layout OptionDefaults() {
 		return {
@@ -154,14 +155,16 @@ Layout Load(Screen screen, LoadStatus* status) {
 		const Json document = Json::parse(input);
 		const auto& version = document.at("version");
 		const auto& sprites = document.at("sprites");
-		if (!version.is_number_integer() || version != 1 || !sprites.is_object()) {
+		if (!version.is_number_integer() || (version != 1 && version != kLayoutVersion) || !sprites.is_object()) {
 			return defaults;
 		}
 
 		auto layout = defaults;
+		const bool missingUsesDefaults = version == 1;
 		for (auto& sprite : layout) {
 			const auto item = sprites.find(sprite.id);
 			if (item == sprites.end()) {
+				sprite.included = missingUsesDefaults;
 				continue;
 			}
 
@@ -203,12 +206,16 @@ const Sprite& Get(const Layout& layout, std::string_view id) {
 }
 
 void InitializeSprite(Object2d& object, const Sprite& sprite, Vector2 scale, bool background) {
-	object.Initialize(sprite.texture, background ? MiiEngine::GroundType::Back : MiiEngine::GroundType::Front);
+	// 削除した項目はレイアウトの基準値だけ残し、描画には登録しない。
+	if (sprite.included) {
+		object.Initialize(sprite.texture, background ? MiiEngine::GroundType::Back : MiiEngine::GroundType::Front);
+	}
 	object.SetPosition({ sprite.position.x * scale.x, sprite.position.y * scale.y });
 	object.SetSize({ sprite.size.x * scale.x, sprite.size.y * scale.y });
 	object.SetAnchorPoint(sprite.anchor);
 	object.SetColor(sprite.color);
 	object.SetRotation(sprite.rotation * (3.14159265358979323846f / 180.0f));
+	object.SetIsDraw(sprite.included);
 	object.Update();
 }
 
@@ -216,6 +223,9 @@ void InitializeSprite(Object2d& object, const Sprite& sprite, Vector2 scale, boo
 bool Save(Screen screen, const Layout& layout) {
 	Json sprites = Json::object();
 	for (const auto& sprite : layout) {
+		if (!sprite.included) {
+			continue;
+		}
 		if (!IsValid(sprite)) {
 			return false;
 		}
@@ -229,7 +239,7 @@ bool Save(Screen screen, const Layout& layout) {
 		};
 	}
 
-	const Json document = { { "version", 1 }, { "sprites", std::move(sprites) } };
+	const Json document = { { "version", kLayoutVersion }, { "sprites", std::move(sprites) } };
 	const std::filesystem::path path = Path(screen);
 	std::error_code error;
 	std::filesystem::create_directories(path.parent_path(), error);

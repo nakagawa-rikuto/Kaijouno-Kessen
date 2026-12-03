@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "sprites": {
     "result": {"texture": "GameOverAnimation", "position": [960,540], "size": [2020,1180], "anchor": [0.5,0.5], "color": [1,1,1,1], "rotation": 0},
     "blackout": {"texture": "White", "position": [960,540], "size": [1920,1080], "anchor": [0.5,0.5], "color": [0,0,0,1], "rotation": 0}

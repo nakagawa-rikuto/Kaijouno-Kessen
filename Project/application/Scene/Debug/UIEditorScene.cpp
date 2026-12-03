@@ -185,13 +185,19 @@ void UIEditorScene::Update() {
 }
 
 void UIEditorScene::DrawProperties(Document& document) {
-	const auto& selected = document.layout[document.selected];
-	if (ImGui::BeginCombo("スプライト", SpriteLabel(selected.id))) {
+	const auto label = [](const UILayout::Sprite& sprite) {
+		std::string text = SpriteLabel(sprite.id);
+		if (!sprite.included) {
+			text += "（削除）";
+		}
+		return text;
+	};
+	if (ImGui::BeginCombo("スプライト", label(document.layout[document.selected]).c_str())) {
 		for (std::size_t i = 0; i < document.layout.size(); ++i) {
-			const auto* id = document.layout[i].id;
-			ImGui::PushID(id);
+			const auto& sprite = document.layout[i];
+			ImGui::PushID(sprite.id);
 			const bool active = i == document.selected;
-			if (ImGui::Selectable(SpriteLabel(id), active)) {
+			if (ImGui::Selectable(label(sprite).c_str(), active)) {
 				document.selected = i;
 				dragging_ = false;
 			}
@@ -202,6 +208,15 @@ void UIEditorScene::DrawProperties(Document& document) {
 	}
 
 	auto& sprite = document.layout[document.selected];
+	if (!sprite.included) {
+		ImGui::TextWrapped("この項目はJSONに保存されません。");
+		if (ImGui::Button("既定値で復元")) {
+			sprite = UILayout::Defaults(screen_)[document.selected];
+			document.dirty = true;
+		}
+		return;
+	}
+
 	auto& textures = *Service::Locator::GetTextureManager();
 	if (ImGui::BeginCombo("テクスチャ", sprite.texture.c_str(), ImGuiComboFlags_HeightLarge)) {
 		for (const auto& key : textureKeys_) {
@@ -230,6 +245,11 @@ void UIEditorScene::DrawProperties(Document& document) {
 		sprite = UILayout::Defaults(screen_)[document.selected];
 		document.dirty = true;
 	}
+	if (ImGui::Button("JSONから削除")) {
+		sprite.included = false;
+		document.dirty = true;
+		dragging_ = false;
+	}
 }
 
 void UIEditorScene::DrawPreview(Document& document) {
@@ -248,7 +268,7 @@ void UIEditorScene::DrawPreview(Document& document) {
 	auto& selected = document.layout[document.selected];
 	const auto& io = ImGui::GetIO();
 	if (ImGui::IsItemActivated()) {
-		dragging_ = Contains(SpriteCorners(selected, origin, scale), io.MousePos);
+		dragging_ = selected.included && Contains(SpriteCorners(selected, origin, scale), io.MousePos);
 	}
 	if (dragging_ && ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left) &&
 		(io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f)) {
@@ -262,20 +282,22 @@ void UIEditorScene::DrawPreview(Document& document) {
 	draw->PushClipRect(origin, bottomRight, true);
 	auto* textures = Service::Locator::GetTextureManager();
 	for (std::size_t i = 0; i < document.layout.size(); ++i) {
-		if (document.solo && i != document.selected) {
+		const auto& sprite = document.layout[i];
+		if (!sprite.included || (document.solo && i != document.selected)) {
 			continue;
 		}
-		const auto& sprite = document.layout[i];
 		const auto points = SpriteCorners(sprite, origin, scale);
 		const auto handle = textures->GetSRVHandleGPU(sprite.texture);
 		const auto color = ImGui::ColorConvertFloat4ToU32(ImVec4(sprite.color.x, sprite.color.y, sprite.color.z, sprite.color.w));
 		draw->AddImageQuad(static_cast<ImTextureID>(handle.ptr), points[0], points[1], points[2], points[3],
 			{ 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f }, color);
 	}
-	const auto corners = SpriteCorners(selected, origin, scale);
-	draw->AddPolyline(corners.data(), static_cast<int>(corners.size()), IM_COL32(94, 213, 255, 255), ImDrawFlags_Closed, 1.5f);
-	const ImVec2 anchor{ origin.x + selected.position.x * scale, origin.y + selected.position.y * scale };
-	draw->AddCircleFilled(anchor, 3.0f, IM_COL32(94, 213, 255, 255));
+	if (selected.included) {
+		const auto corners = SpriteCorners(selected, origin, scale);
+		draw->AddPolyline(corners.data(), static_cast<int>(corners.size()), IM_COL32(94, 213, 255, 255), ImDrawFlags_Closed, 1.5f);
+		const ImVec2 anchor{ origin.x + selected.position.x * scale, origin.y + selected.position.y * scale };
+		draw->AddCircleFilled(anchor, 3.0f, IM_COL32(94, 213, 255, 255));
+	}
 	draw->PopClipRect();
 }
 #endif

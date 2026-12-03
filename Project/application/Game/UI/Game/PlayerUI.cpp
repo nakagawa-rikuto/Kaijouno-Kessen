@@ -19,7 +19,6 @@ PlayerUI::~PlayerUI() {
 	xButton_.reset();
 	aButton_.reset();
 	leftStick_.reset();
-	attackDirectionUI_.reset();
 	hpUI_.reset();
 }
 
@@ -41,7 +40,6 @@ void PlayerUI::Initialize(Player* player, const UILayout::Layout& layout, Vector
 	xButton_ = createSprite("player.xButton");
 	dodgeUI_ = createSprite("player.dodge");
 	aButton_ = createSprite("player.aButton");
-	attackDirectionUI_ = createSprite("player.attackDirection");
 
 	moveUIPos_ = moveUI_->GetPosition();
 	moveSize_ = moveUI_->GetSize();
@@ -49,10 +47,6 @@ void PlayerUI::Initialize(Player* player, const UILayout::Layout& layout, Vector
 	dodgeSize_ = dodgeUI_->GetSize();
 	attackColor_ = attackUI_->GetColor();
 	dodgeColor_ = dodgeUI_->GetColor();
-	attackDirectionOffset_ = attackDirectionUI_->GetPosition();
-	attackDirectionOffset_ -= { UILayout::Width * 0.5f * scale.x, UILayout::Height * 0.5f * scale.y };
-	attackDirectionRotation_ = attackDirectionUI_->GetRotation();
-	attackDirectionMinDistance_ = Length(attackDirectionUI_->GetSize());
 
 	hpUI_ = std::make_unique<HpUI>();
 	hpUI_->Initialize(layout, "player.hp", scale, static_cast<float>(player_->GetHP()));
@@ -203,28 +197,18 @@ void PlayerUI::AttackDirectionUpdate() {
 		direction = normalizedDirection;
 	}
 
-	// 攻撃方向UIの位置を更新
-	attackDirectionUI_->SetPosition(uiPosition + attackDirectionOffset_);
-
-	/// ===向きの計算=== ///
-	if (direction.x != 0.0f || direction.y != 0.0f) {
-		float rotation = std::atan2(direction.x, -direction.y);
-		attackDirectionUI_->SetRotation(rotation + attackDirectionRotation_);
-	}
 }
 
 ///-------------------------------------------/// 
 /// デバイス変更時の処理
 ///-------------------------------------------///
 void PlayerUI::ChangeDevice() {
+	/// ===表示するUIの切り替え=== ///
+
 	// キーボードの場合
 	if (Service::Input::GetActiveDevice() == DeviceType::Keyboard) {
-		// 攻撃方向UIの描画を有効化
-		attackDirectionUI_->SetIsDraw(false);
 
 	// コントローラーの場合
 	} else {
-		// 攻撃方向UIの描画を無効化
-		attackDirectionUI_->SetIsDraw(false);
 	}
 }
