@@ -4,6 +4,7 @@
 #include "application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.h"
 #include "application/Game/Entity/Player/Player.h"
 #include "Math/sMath.h"
+#include "Service/Particle.h"
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -76,7 +77,7 @@ void BossDangerAreaAttackState::ResolveDueAreas() {
 
 	while (!areas_.empty() && areas_.front().impactTime <= elapsed_) {
 		const auto& area = areas_.front().area;
-		// TODO: 命中・回避に関係なく、この着弾位置で着弾用パーティクルを再生する。
+		Service::Particle::Emit("Explosion", area.GetPosition());
 		if (area.Contains(playerPosition)) {
 			++damageCount;
 			damageSource = area.GetPosition();
