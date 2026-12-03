@@ -1,6 +1,8 @@
 #pragma once
 
 #include "application/Drawing/2d/Object2d.h"
+#include <memory>
+#include <vector>
 
 class OptionUI {
 public:
@@ -32,4 +34,5 @@ private:
 	Object2d volumeFill_;
 	Object2d closeLabel_;
 	Object2d titleLabel_;
+	std::vector<std::unique_ptr<Object2d>> customSprites_;
 };

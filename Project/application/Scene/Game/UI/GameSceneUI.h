@@ -5,6 +5,7 @@
 #include "Math/Vector3.h"
 #include <array>
 #include <optional>
+#include <vector>
 
 /// ===前方宣言=== ///
 class Player;
@@ -30,6 +31,7 @@ public:
 	/// 更新処理
 	/// </summary>
 	void Update();
+	void UpdateInputGuides();
 	void UpdateReticle(const std::optional<Vector3>& lockTarget, bool isVisible);
 
 private:
@@ -45,7 +47,11 @@ private:
 	// BossUI
 	std::unique_ptr<BossUI> bossUI_;
 
-	/// ===Object2d=== ///
-	std::unique_ptr<Object2d> optionMenuSprite_;
+	struct HudSprite {
+		std::unique_ptr<Object2d> sprite;
+		UILayout::Display display;
+	};
+	std::vector<HudSprite> hudSprites_;
+	std::vector<std::unique_ptr<Object2d>> customSprites_;
 };
 

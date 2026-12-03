@@ -21,7 +21,6 @@ namespace {
 			{ "player.xButton", "Xボタン" },
 			{ "player.dodge", "回避アイコン" },
 			{ "player.aButton", "Aボタン" },
-			{ "player.attackDirection", "攻撃方向" },
 			{ "player.hp.frame", "プレイヤーHPの枠" },
 			{ "player.hp.background", "プレイヤーHPの背景" },
 			{ "player.hp.damage", "プレイヤーHPのダメージ表示" },
@@ -30,7 +29,37 @@ namespace {
 			{ "boss.hp.background", "ボスHPの背景" },
 			{ "boss.hp.damage", "ボスHPのダメージ表示" },
 			{ "boss.hp.bar", "ボスHPバー" },
-			{ "menuButton", "メニューボタン" },
+			{ "menuButton", "オプション（メニューボタン）" },
+			{ "hud.playerPanel", "プレイヤーパネル" },
+			{ "hud.playerPanelBottom", "プレイヤーパネル下線" },
+			{ "hud.playerPanelSide", "プレイヤーパネル右線" },
+			{ "hud.bossPanel", "ボスパネル" },
+			{ "hud.bossPanelBottom", "ボスパネル下線" },
+			{ "hud.bossPanelSide", "ボスパネル左線" },
+			{ "hud.actionsPanel", "操作ガイドパネル" },
+			{ "hud.actionsPanelTop", "操作ガイド上線" },
+			{ "hud.actionsPanelSide", "操作ガイド左線" },
+			{ "hud.playerLabel", "Player表記" },
+			{ "hud.bossLabel", "Boss表記" },
+			{ "hud.optionLabel", "オプション表記" },
+			{ "hud.optionKey", "オプション（Esc）" },
+			{ "hud.moveLabel", "移動表記" },
+			{ "hud.attackLabel", "攻撃表記" },
+			{ "hud.weaponLabel", "武器変更表記" },
+			{ "hud.dodgeLabel", "回避表記" },
+			{ "hud.cameraLabel", "カメラ表記" },
+			{ "hud.weaponIcon", "武器変更アイコン" },
+			{ "hud.cameraIcon", "カメラアイコン" },
+			{ "hud.weaponPad", "武器変更（Yボタン）" },
+			{ "hud.cameraPad", "カメラ（右スティック）" },
+			{ "hud.moveKeyW", "移動（Wキー）" },
+			{ "hud.moveKeyA", "移動（Aキー）" },
+			{ "hud.moveKeyS", "移動（Sキー）" },
+			{ "hud.moveKeyD", "移動（Dキー）" },
+			{ "hud.attackMouse", "攻撃（左クリック）" },
+			{ "hud.weaponMouse", "武器変更（ホイール）" },
+			{ "hud.dodgeKey", "回避（スペースキー）" },
+			{ "hud.cameraMouse", "カメラ（マウス）" },
 			{ "reticle.left", "照準（左）" },
 			{ "reticle.right", "照準（右）" },
 			{ "reticle.top", "照準（上）" },
@@ -99,6 +128,7 @@ void UIEditorScene::Initialize() {
 void UIEditorScene::Reload(Document& document) {
 	UILayout::LoadStatus status;
 	document.layout = UILayout::Load(screen_, &status);
+	document.selected = (std::min)(document.selected, document.layout.size() - 1);
 	document.dirty = false;
 	dragging_ = false;
 	switch (status) {
@@ -185,8 +215,11 @@ void UIEditorScene::Update() {
 }
 
 void UIEditorScene::DrawProperties(Document& document) {
+	DrawAddSprite(document);
 	const auto label = [](const UILayout::Sprite& sprite) {
-		std::string text = SpriteLabel(sprite.id);
+		std::string text = UILayout::IsCustom(sprite.id)
+			? "追加 " + sprite.id.substr(UILayout::CustomPrefix.size()) + " / " + sprite.texture
+			: SpriteLabel(sprite.id.c_str());
 		if (!sprite.included) {
 			text += "（削除）";
 		}
@@ -195,10 +228,13 @@ void UIEditorScene::DrawProperties(Document& document) {
 	if (ImGui::BeginCombo("スプライト", label(document.layout[document.selected]).c_str())) {
 		for (std::size_t i = 0; i < document.layout.size(); ++i) {
 			const auto& sprite = document.layout[i];
-			ImGui::PushID(sprite.id);
+			ImGui::PushID(sprite.id.c_str());
 			const bool active = i == document.selected;
 			if (ImGui::Selectable(label(sprite).c_str(), active)) {
 				document.selected = i;
+				if (sprite.display == UILayout::Display::Keyboard || sprite.display == UILayout::Display::Controller) {
+					document.previewController = sprite.display == UILayout::Display::Controller;
+				}
 				dragging_ = false;
 			}
 			if (active) ImGui::SetItemDefaultFocus();
@@ -211,28 +247,13 @@ void UIEditorScene::DrawProperties(Document& document) {
 	if (!sprite.included) {
 		ImGui::TextWrapped("この項目はJSONに保存されません。");
 		if (ImGui::Button("既定値で復元")) {
-			sprite = UILayout::Defaults(screen_)[document.selected];
+			sprite = UILayout::Get(UILayout::Defaults(screen_), sprite.id);
 			document.dirty = true;
 		}
 		return;
 	}
 
-	auto& textures = *Service::Locator::GetTextureManager();
-	if (ImGui::BeginCombo("テクスチャ", sprite.texture.c_str(), ImGuiComboFlags_HeightLarge)) {
-		for (const auto& key : textureKeys_) {
-			ImGui::PushID(key.c_str());
-			if (MiiEngine::Editor::TextureChoice(textures, key, key.c_str(), sprite.texture == key)) {
-				sprite.texture = key;
-				document.dirty = true;
-			}
-			ImGui::SetItemTooltip("%s", key.c_str());
-			ImGui::PopID();
-		}
-		ImGui::EndCombo();
-	}
-	if (!MiiEngine::Editor::DrawSelectedTexture(textures, sprite.texture)) {
-		ImGui::TextDisabled("テクスチャをプレビューできません");
-	}
+	document.dirty |= DrawTexturePicker(sprite.texture);
 
 	constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
 	document.dirty |= ImGui::DragFloat2("位置", &sprite.position.x, 1.0f, -100000.0f, 100000.0f, "%.1f", clamp);
@@ -241,18 +262,95 @@ void UIEditorScene::DrawProperties(Document& document) {
 	document.dirty |= ImGui::DragFloat("回転", &sprite.rotation, 1.0f, -360.0f, 360.0f, "%.1f 度", clamp);
 	document.dirty |= ImGui::ColorEdit4("色", &sprite.color.x);
 
-	if (ImGui::Button("選択中のスプライトを初期値に戻す")) {
-		sprite = UILayout::Defaults(screen_)[document.selected];
+	const bool custom = UILayout::IsCustom(sprite.id);
+	if (!custom && ImGui::Button("選択中のスプライトを初期値に戻す")) {
+		sprite = UILayout::Get(UILayout::Defaults(screen_), sprite.id);
 		document.dirty = true;
 	}
 	if (ImGui::Button("JSONから削除")) {
-		sprite.included = false;
+		if (custom) {
+			document.layout.erase(document.layout.begin() + static_cast<std::ptrdiff_t>(document.selected));
+			document.selected = (std::min)(document.selected, document.layout.size() - 1);
+		} else {
+			sprite.included = false;
+		}
 		document.dirty = true;
 		dragging_ = false;
 	}
 }
 
+void UIEditorScene::DrawAddSprite(Document& document) {
+	if (ImGui::Button("スプライトを追加")) {
+		newTexture_ = "White";
+		ImGui::OpenPopup("スプライトを追加");
+	}
+	if (!ImGui::BeginPopupModal("スプライトを追加", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+		return;
+	}
+
+	ImGui::SetNextItemWidth(260.0f);
+	DrawTexturePicker(newTexture_);
+	if (ImGui::Button("追加")) {
+		std::string id;
+		std::size_t number = 1;
+		do {
+			id = std::string(UILayout::CustomPrefix) + std::to_string(number++);
+		} while (std::ranges::any_of(document.layout, [&id](const auto& sprite) { return sprite.id == id; }));
+
+		auto& textures = *Service::Locator::GetTextureManager();
+		const auto& metadata = textures.GetMetaData(newTexture_);
+		const float width = static_cast<float>(metadata.width);
+		const float height = static_cast<float>(metadata.height);
+		const float scale = (std::min)(1.0f, 240.0f / (std::max)(width, height));
+		document.layout.push_back({
+			std::move(id), newTexture_, { UILayout::Width * 0.5f, UILayout::Height * 0.5f },
+			{ width * scale, height * scale }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f
+		});
+		document.selected = document.layout.size() - 1;
+		document.dirty = true;
+		dragging_ = false;
+		ImGui::CloseCurrentPopup();
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("キャンセル")) {
+		ImGui::CloseCurrentPopup();
+	}
+	ImGui::EndPopup();
+}
+
+bool UIEditorScene::DrawTexturePicker(std::string& texture) {
+	auto& textures = *Service::Locator::GetTextureManager();
+	bool changed = false;
+	if (ImGui::BeginCombo("テクスチャ", texture.c_str(), ImGuiComboFlags_HeightLarge)) {
+		for (const auto& key : textureKeys_) {
+			ImGui::PushID(key.c_str());
+			if (MiiEngine::Editor::TextureChoice(textures, key, key.c_str(), texture == key)) {
+				texture = key;
+				changed = true;
+			}
+			ImGui::SetItemTooltip("%s", key.c_str());
+			ImGui::PopID();
+		}
+		ImGui::EndCombo();
+	}
+	if (!MiiEngine::Editor::DrawSelectedTexture(textures, texture)) {
+		ImGui::TextDisabled("テクスチャをプレビューできません");
+	}
+	return changed;
+}
+
 void UIEditorScene::DrawPreview(Document& document) {
+	if (screen_ == UILayout::Screen::Game) {
+		if (ImGui::RadioButton("キーボード・マウス", !document.previewController)) {
+			document.previewController = false;
+			dragging_ = false;
+		}
+		ImGui::SameLine();
+		if (ImGui::RadioButton("コントローラー", document.previewController)) {
+			document.previewController = true;
+			dragging_ = false;
+		}
+	}
 	ImGui::Checkbox("選択中のスプライトのみ表示", &document.solo);
 	ImGui::TextDisabled("プレビュー（1920 × 1080）  選択したスプライトをドラッグして移動");
 	const auto available = ImGui::GetContentRegionAvail();
@@ -266,9 +364,10 @@ void UIEditorScene::DrawPreview(Document& document) {
 	const ImVec2 bottomRight{ origin.x + canvasSize.x, origin.y + canvasSize.y };
 	ImGui::InvisibleButton("Canvas", canvasSize);
 	auto& selected = document.layout[document.selected];
+	const bool selectedVisible = selected.included && UILayout::ShowsForDevice(selected.display, document.previewController);
 	const auto& io = ImGui::GetIO();
 	if (ImGui::IsItemActivated()) {
-		dragging_ = selected.included && Contains(SpriteCorners(selected, origin, scale), io.MousePos);
+		dragging_ = selectedVisible && Contains(SpriteCorners(selected, origin, scale), io.MousePos);
 	}
 	if (dragging_ && ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left) &&
 		(io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f)) {
@@ -283,7 +382,8 @@ void UIEditorScene::DrawPreview(Document& document) {
 	auto* textures = Service::Locator::GetTextureManager();
 	for (std::size_t i = 0; i < document.layout.size(); ++i) {
 		const auto& sprite = document.layout[i];
-		if (!sprite.included || (document.solo && i != document.selected)) {
+		if (!sprite.included || !UILayout::ShowsForDevice(sprite.display, document.previewController) ||
+			(document.solo && i != document.selected)) {
 			continue;
 		}
 		const auto points = SpriteCorners(sprite, origin, scale);
@@ -292,7 +392,7 @@ void UIEditorScene::DrawPreview(Document& document) {
 		draw->AddImageQuad(static_cast<ImTextureID>(handle.ptr), points[0], points[1], points[2], points[3],
 			{ 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f }, color);
 	}
-	if (selected.included) {
+	if (selectedVisible) {
 		const auto corners = SpriteCorners(selected, origin, scale);
 		draw->AddPolyline(corners.data(), static_cast<int>(corners.size()), IM_COL32(94, 213, 255, 255), ImDrawFlags_Closed, 1.5f);
 		const ImVec2 anchor{ origin.x + selected.position.x * scale, origin.y + selected.position.y * scale };

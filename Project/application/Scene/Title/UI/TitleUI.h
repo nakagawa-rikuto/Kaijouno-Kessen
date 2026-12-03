@@ -6,6 +6,7 @@
 // C++
 #include <memory>
 #include <array>
+#include <vector>
 
 ///=====================================================/// 
 /// タイトルシーンのUIクラス
@@ -33,6 +34,7 @@ private: /// ===メンバ変数=== ///
 	/// ===スプライト=== ///
 	std::unique_ptr<Object2d> titleSprite_;      // タイトル
 	std::unique_ptr<Object2d> backgroundSprite_; // 背景
+	std::vector<std::unique_ptr<Object2d>> customSprites_;
 
 	/// ===セレクトスプライト=== ///
 	struct SelectSprite {

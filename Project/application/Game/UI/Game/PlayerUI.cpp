@@ -5,8 +5,6 @@
 #include <Service/Input.h>
 // Math
 #include <Math/MatrixMath.h>
-#include <Math/Matrix4x4.h>
-#include <Math/TransformationMath.h>
 #include <cmath>
 
 ///-------------------------------------------/// 
@@ -16,9 +14,6 @@ PlayerUI::~PlayerUI() {
 	moveUI_.reset();
 	attackUI_.reset();
 	dodgeUI_.reset();
-	xButton_.reset();
-	aButton_.reset();
-	leftStick_.reset();
 	hpUI_.reset();
 }
 
@@ -35,11 +30,8 @@ void PlayerUI::Initialize(Player* player, const UILayout::Layout& layout, Vector
 	};
 
 	moveUI_ = createSprite("player.move");
-	leftStick_ = createSprite("player.leftStick");
 	attackUI_ = createSprite("player.attack");
-	xButton_ = createSprite("player.xButton");
 	dodgeUI_ = createSprite("player.dodge");
-	aButton_ = createSprite("player.aButton");
 
 	moveUIPos_ = moveUI_->GetPosition();
 	moveSize_ = moveUI_->GetSize();
@@ -50,18 +42,12 @@ void PlayerUI::Initialize(Player* player, const UILayout::Layout& layout, Vector
 
 	hpUI_ = std::make_unique<HpUI>();
 	hpUI_->Initialize(layout, "player.hp", scale, static_cast<float>(player_->GetHP()));
-	ChangeDevice();
 }
 
 ///-------------------------------------------/// 
 /// 更新処理
 ///-------------------------------------------///
 void PlayerUI::Update() {
-	/// ===デバイスに応じての処理=== ///
-	if (Service::Input::IsDeviceChanged()) {
-		ChangeDevice();
-	}
-
 	/// ===フラグと色のリセット=== ///
 	if (colorChange_.attackUI) {
 		colorChange_.attackUI = false;
@@ -84,9 +70,6 @@ void PlayerUI::Update() {
 
 	// 色の更新処理
 	ColorUpdate();
-
-	// 攻撃方向UIの更新処理
-	AttackDirectionUpdate();
 
 	// HPUIの更新処理
 	float currentHp = static_cast<float>(player_->GetHP());
@@ -158,57 +141,5 @@ void PlayerUI::ColorUpdate() {
 	if (colorChange_.dodgeCooldownUI) {
 		// 回避UI
 		dodgeUI_->SetColor(cooldownColor_);
-	}
-}
-
-///-------------------------------------------/// 
-/// 攻撃方向UIの更新処理
-///-------------------------------------------///
-void PlayerUI::AttackDirectionUpdate() {
-	// 早期リターン
-	if (Service::Input::GetActiveDevice() != DeviceType::Keyboard) return;
-
-	/// ===マウスカーソル位置(スクリーン座標)の取得=== ///
-	POINT mousePosition = Service::Input::GetMousePosition();
-	Vector2 mouseScreenPos = {
-		static_cast<float>(mousePosition.x),
-		static_cast<float>(mousePosition.y)
-	};
-
-	/// ===Playerのスクリーン座標の取得=== ///
-	Vector2 playerScreenPos = Math::WorldToScreen(player_->GetTransform().translate);
-
-	/// ===Playerからマウス位置への方向・距離を計算=== ///
-	Vector2 direction = mouseScreenPos - playerScreenPos;
-	float distance = std::sqrt(direction.x * direction.x + direction.y * direction.y);
-
-	/// ===UIの表示位置を決定=== ///
-	Vector2 uiPosition = mouseScreenPos;
-
-	if (distance < attackDirectionMinDistance_) {
-		Vector2 normalizedDirection;
-		if (distance > 0.0001f) {
-			// 現在の方向を正規化
-			normalizedDirection = { direction.x / distance, direction.y / distance };
-		}
-		// Playerから最小距離分だけ離した位置にクランプ
-		uiPosition = playerScreenPos + normalizedDirection * attackDirectionMinDistance_;
-		// 向きの計算にも正規化済みの方向を反映
-		direction = normalizedDirection;
-	}
-
-}
-
-///-------------------------------------------/// 
-/// デバイス変更時の処理
-///-------------------------------------------///
-void PlayerUI::ChangeDevice() {
-	/// ===表示するUIの切り替え=== ///
-
-	// キーボードの場合
-	if (Service::Input::GetActiveDevice() == DeviceType::Keyboard) {
-
-	// コントローラーの場合
-	} else {
 	}
 }

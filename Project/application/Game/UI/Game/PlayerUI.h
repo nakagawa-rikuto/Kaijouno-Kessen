@@ -35,10 +35,6 @@ private:
 	std::unique_ptr<Object2d> moveUI_;      // 移動UI
 	std::unique_ptr<Object2d> attackUI_;    // 攻撃UI
 	std::unique_ptr<Object2d> dodgeUI_;		// 回避UI
-	// コントローラー
-	std::unique_ptr<Object2d> xButton_;		// X
-	std::unique_ptr<Object2d> aButton_;		// A
-	std::unique_ptr<Object2d> leftStick_;	// 左スティック
 	// HPUI
 	std::unique_ptr<HpUI> hpUI_;			// HPUI
 
@@ -47,9 +43,6 @@ private:
 	Vector2 moveSize_{};
 	Vector2 attackSize_{};
 	Vector2 dodgeSize_{};
-
-	/// ===攻撃方向UI=== ///
-	float attackDirectionMinDistance_ = 0.0f; // 攻撃方向UIの最小距離
 
 	/// ===Color=== ///
 	Vector4 attackColor_{};
@@ -73,15 +66,5 @@ private:
 	/// </summary>
 	void ColorUpdate();
 
-	/// <summary>
-	/// 攻撃方向UIの更新処理
-	/// マウスカーソル位置に追従させ、Playerから見たマウス方向を向くように回転させる
-	/// </summary>
-	void AttackDirectionUpdate();
-
-	/// <summary>
-	/// デバイス変更時の処理
-	/// </summary>
-	void ChangeDevice();
 };
 

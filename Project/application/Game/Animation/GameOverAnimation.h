@@ -2,6 +2,7 @@
 /// ===Include=== ///
 #include "application/Drawing/2d/Object2d.h"
 #include <memory>
+#include <vector>
 
 /// ===前方宣言=== ///
 namespace MiiEngine{
@@ -48,6 +49,7 @@ private:
 	/// ===Sprite=== ///
 	std::unique_ptr<Object2d> gameOverSprite_;  // ゲームオーバースプライト
 	std::unique_ptr<Object2d> blackSprite_;     // ブラックアウト用スプライト
+	std::vector<std::unique_ptr<Object2d>> customSprites_;
 
 	/// ===アニメーション制御=== ///
 	bool isCompleted_ = false;

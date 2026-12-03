@@ -144,7 +144,8 @@ void Player::Update() {
 	keybordValue_ = Service::Input::GetKeybordWASDValue();
 	mouseValue_ = {static_cast<float>(Service::Input::GetMouseDeltaX()), static_cast<float>(Service::Input::GetMouseDeltaY())};
 
-	if (!baseInfo_.isDead && Service::Input::GetMouseDeltaScroll() != 0) {
+	if (!baseInfo_.isDead && (Service::Input::GetMouseDeltaScroll() != 0 ||
+		Service::Input::TriggerButton(0, ControllerButtonType::Y))) {
 		isRangedAttackSelected_ = !isRangedAttackSelected_;
 		ResetBeamCharge();
 	}
@@ -346,8 +347,8 @@ void Player::ChangState(std::unique_ptr<PlayerState> newState) {
 /// 攻撃のトリガー判定
 ///-------------------------------------------///
 bool Player::IsMeleeAttackTriggered() const {
-	return Service::Input::TriggerButton(0, ControllerButtonType::X) ||
-		(!isRangedAttackSelected_ && Service::Input::TriggerMouse(MouseButtonType::Left));
+	return !isRangedAttackSelected_ && (Service::Input::TriggerButton(0, ControllerButtonType::X) ||
+		Service::Input::TriggerMouse(MouseButtonType::Left));
 }
 
 ///-------------------------------------------/// 
@@ -363,7 +364,7 @@ bool Player::TryStartAttack() {
 		return false;
 	}
 
-	if (Service::Input::TriggerMouse(MouseButtonType::Left)) {
+	if (Service::Input::TriggerMouse(MouseButtonType::Left) || Service::Input::TriggerButton(0, ControllerButtonType::X)) {
 		isChargingBeam_ = true;
 	}
 	if (!isChargingBeam_) {
@@ -371,12 +372,13 @@ bool Player::TryStartAttack() {
 	}
 
 	const float chargeTime = parameters_.rangedAttack.chargeTime;
-	if (Service::Input::PushMouse(MouseButtonType::Left)) {
+	if (Service::Input::PushMouse(MouseButtonType::Left) || Service::Input::PushButton(0, ControllerButtonType::X)) {
 		beamChargeTime_ = (std::min)(beamChargeTime_ + baseInfo_.deltaTime, chargeTime);
 		return false;
 	}
 
-	const bool fire = Service::Input::ReleaseMouse(MouseButtonType::Left) &&
+	const bool fire = (Service::Input::ReleaseMouse(MouseButtonType::Left) ||
+		Service::Input::ReleaseButton(0, ControllerButtonType::X)) &&
 		beamChargeTime_ >= chargeTime - 0.00001f;
 	ResetBeamCharge();
 	if (fire) {

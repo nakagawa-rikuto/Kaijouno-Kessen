@@ -3,6 +3,7 @@
 #include "Math/TransformationMath.h"
 // Service
 #include "Service/GraphicsResourceGetter.h"
+#include "Service/Input.h"
 #include "Service/Sprite.h"
 
 ///-------------------------------------------/// 
@@ -14,13 +15,21 @@ void GameSceneUI::Initialize(Player* player, BossEnemy* boss) {
 	const auto scale = Service::Sprite::GetBaseScale();
 	const Vector2 center{ UILayout::Width * 0.5f * scale.x, UILayout::Height * 0.5f * scale.y };
 
+	hudSprites_.clear();
+	for (const auto& setting : layout) {
+		if (!setting.included || setting.display == UILayout::Display::Scene) {
+			continue;
+		}
+		auto sprite = std::make_unique<Object2d>();
+		UILayout::InitializeSprite(*sprite, setting, scale);
+		hudSprites_.push_back({ std::move(sprite), setting.display });
+	}
+	UpdateInputGuides();
+
 	playerUI_ = std::make_unique<PlayerUI>();
 	playerUI_->Initialize(player, layout, scale);
 	bossUI_ = std::make_unique<BossUI>();
 	bossUI_->Initialize(boss, layout, scale);
-
-	optionMenuSprite_ = std::make_unique<Object2d>();
-	UILayout::InitializeSprite(*optionMenuSprite_, UILayout::Get(layout, "menuButton"), scale);
 
 	const char* ids[] = { "reticle.left", "reticle.right", "reticle.top", "reticle.bottom" };
 	for (size_t i = 0; i < reticleMarks_.size(); ++i) {
@@ -32,6 +41,8 @@ void GameSceneUI::Initialize(Player* player, BossEnemy* boss) {
 		reticleColors_[i] = mark.GetColor();
 		mark.SetIsDraw(false);
 	}
+
+	customSprites_ = UILayout::CreateCustomSprites(layout, scale);
 }
 
 ///-------------------------------------------/// 
@@ -41,6 +52,13 @@ void GameSceneUI::Update() {
 	/// ===UIの更新処理=== ///
 	playerUI_->Update();
 	bossUI_->Update();
+}
+
+void GameSceneUI::UpdateInputGuides() {
+	const bool controller = Service::Input::GetActiveDevice() == DeviceType::Controller;
+	for (const auto& hud : hudSprites_) {
+		hud.sprite->SetIsDraw(UILayout::ShowsForDevice(hud.display, controller));
+	}
 }
 
 void GameSceneUI::UpdateReticle(const std::optional<Vector3>& lockTarget, bool isVisible) {

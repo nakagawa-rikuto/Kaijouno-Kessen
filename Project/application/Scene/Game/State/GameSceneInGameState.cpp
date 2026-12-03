@@ -84,6 +84,7 @@ void GameSceneInGameState::Enter(GameScene* gameScene) {
 /// 更新処理
 ///-------------------------------------------///
 void GameSceneInGameState::Update() {
+	ui_->UpdateInputGuides();
 
 	/// ===OptionUI=== ///
 	if (isOptionActive_) {

@@ -46,6 +46,10 @@ void GameOverAnimation::Initialize(MiiEngine::FollowCamera* camera) {
     blackoutColor_ = blackSprite_->GetColor();
     blackSprite_->SetColor({ blackoutColor_.x, blackoutColor_.y, blackoutColor_.z, 0.0f });
     blackSprite_->SetIsDraw(false);
+    customSprites_ = UILayout::CreateCustomSprites(layout, scale);
+    for (const auto& sprite : customSprites_) {
+        sprite->SetIsDraw(false);
+    }
 
     // 状態の初期化
     phase_ = Phase::AooroachCamera;
@@ -106,11 +110,15 @@ void GameOverAnimation::Draw() {
         }
     }
 
-    // ブラックアウトの描画（最前面）
+    // ブラックアウトの描画
+
     if (phase_ == Phase::ShakeSprite && blackAlpha_ > 0.0f) {
         if (blackSprite_) {
             blackSprite_->SetIsDraw(true);
         }
+    }
+    for (const auto& sprite : customSprites_) {
+        sprite->SetIsDraw(phase_ == Phase::DrawSprite || phase_ == Phase::ShakeSprite);
     }
 }
 
@@ -134,6 +142,10 @@ void GameOverAnimation::Reset() {
     if (blackSprite_) {
         blackSprite_->SetColor({ blackoutColor_.x, blackoutColor_.y, blackoutColor_.z, 0.0f });
         blackSprite_->SetIsDraw(false);
+    }
+
+    for (const auto& sprite : customSprites_) {
+        sprite->SetIsDraw(false);
     }
 
     // カメラのシェイクを停止

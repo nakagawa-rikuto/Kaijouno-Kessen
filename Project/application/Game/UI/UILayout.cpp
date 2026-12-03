@@ -15,8 +15,13 @@
 
 namespace UILayout {
 namespace {
-	using Json = nlohmann::json;
+	using Json = nlohmann::ordered_json;
 	constexpr int kLayoutVersion = 2;
+	constexpr int kGameLayoutVersion = 3;
+
+	int LayoutVersion(Screen screen) {
+		return screen == Screen::Game ? kGameLayoutVersion : kLayoutVersion;
+	}
 
 	Layout OptionDefaults() {
 		return {
@@ -57,6 +62,28 @@ namespace {
 			inRange(sprite.color.z, 0.0f, 1.0f) && inRange(sprite.color.w, 0.0f, 1.0f) &&
 			inRange(sprite.rotation, -360.0f, 360.0f);
 	}
+	bool ReadSprite(const Json& entry, Sprite& sprite) {
+		const auto position = ReadVector<2>(entry.at("position"));
+		const auto size = ReadVector<2>(entry.at("size"));
+		const auto anchor = ReadVector<2>(entry.at("anchor"));
+		const auto color = ReadVector<4>(entry.at("color"));
+		const auto& rotation = entry.at("rotation");
+		if (!rotation.is_number()) {
+			return false;
+		}
+
+		sprite.texture = entry.at("texture").get<std::string>();
+		sprite.position = { position[0], position[1] };
+		sprite.size = { size[0], size[1] };
+		sprite.anchor = { anchor[0], anchor[1] };
+		sprite.color = { color[0], color[1], color[2], color[3] };
+		sprite.rotation = rotation.get<float>();
+		return IsValid(sprite);
+	}
+}
+
+bool IsCustom(std::string_view id) {
+	return id.starts_with(CustomPrefix) && id.size() > CustomPrefix.size();
 }
 
 const char* Name(Screen screen) {
@@ -80,26 +107,55 @@ Layout Defaults(Screen screen) {
 	switch (screen) {
 	case Screen::Game:
 		return {
-			{ "player.move", "MoveUI", { 60.0f, 915.0f }, { 60.0f, 60.0f }, { 0.5f, 0.5f }, { 0.0f, 0.0f, 0.0f, 1.0f }, 0.0f },
-			{ "player.leftStick", "leftStick", { 60.0f, 975.0f }, { 30.0f, 30.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
-			{ "player.attack", "AttackUI", { 150.0f, 915.0f }, { 60.0f, 60.0f }, { 0.5f, 0.5f }, { 0.0f, 0.0f, 0.0f, 1.0f }, 0.0f },
-			{ "player.xButton", "xButton", { 150.0f, 975.0f }, { 30.0f, 30.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
-			{ "player.dodge", "DodgeUI", { 240.0f, 915.0f }, { 60.0f, 60.0f }, { 0.5f, 0.5f }, { 0.0f, 0.0f, 0.0f, 1.0f }, 0.0f },
-			{ "player.aButton", "aButton", { 240.0f, 975.0f }, { 30.0f, 30.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
-			{ "player.attackDirection", "AttackDirection", { 960.0f, 540.0f }, { 90.0f, 90.0f }, { 0.5f, 0.5f }, { 0.0f, 0.0f, 0.0f, 1.0f }, 0.0f },
-			{ "player.hp.frame", "White", { 10.0f, 1005.0f }, { 300.0f, 30.0f }, { 0.0f, 0.0f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
-			{ "player.hp.background", "White", { 10.0f, 1005.0f }, { 300.0f, 30.0f }, { 0.0f, 0.0f }, { 0.1f, 0.1f, 0.1f, 1.0f }, 0.0f },
-			{ "player.hp.damage", "White", { 10.0f, 1005.0f }, { 300.0f, 30.0f }, { 0.0f, 0.0f }, { 0.9f, 0.15f, 0.15f, 1.0f }, 0.0f },
-			{ "player.hp.bar", "White", { 10.0f, 1005.0f }, { 300.0f, 30.0f }, { 0.0f, 0.0f }, { 0.1f, 0.85f, 0.2f, 1.0f }, 0.0f },
-			{ "boss.hp.frame", "White", { 60.0f, 95.0f }, { 500.0f, 40.0f }, { 0.0f, 0.0f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
-			{ "boss.hp.background", "White", { 60.0f, 95.0f }, { 500.0f, 40.0f }, { 0.0f, 0.0f }, { 0.1f, 0.1f, 0.1f, 1.0f }, 0.0f },
-			{ "boss.hp.damage", "White", { 60.0f, 95.0f }, { 500.0f, 40.0f }, { 0.0f, 0.0f }, { 0.9f, 0.15f, 0.15f, 1.0f }, 0.0f },
-			{ "boss.hp.bar", "White", { 60.0f, 95.0f }, { 500.0f, 40.0f }, { 0.0f, 0.0f }, { 0.1f, 0.85f, 0.2f, 1.0f }, 0.0f },
-			{ "menuButton", "menuButton", { 1820.0f, 100.0f }, { 100.0f, 100.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
-			{ "reticle.left", "White", { 936.0f, 540.0f }, { 12.0f, 2.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
-			{ "reticle.right", "White", { 984.0f, 540.0f }, { 12.0f, 2.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
-			{ "reticle.top", "White", { 960.0f, 516.0f }, { 2.0f, 12.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
-			{ "reticle.bottom", "White", { 960.0f, 564.0f }, { 2.0f, 12.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
+			{ "hud.playerPanel", "White", { 0.0f, 0.0f }, { 634.0f, 199.0f }, { 0.0f, 0.0f }, { 0.045f, 0.08f, 0.13f, 0.9f }, 0.0f, true, Display::Hud },
+			{ "hud.playerPanelBottom", "White", { 0.0f, 195.0f }, { 634.0f, 4.0f }, { 0.0f, 0.0f }, { 0.9f, 0.95f, 1.0f, 0.95f }, 0.0f, true, Display::Hud },
+			{ "hud.playerPanelSide", "White", { 630.0f, 0.0f }, { 4.0f, 199.0f }, { 0.0f, 0.0f }, { 0.9f, 0.95f, 1.0f, 0.95f }, 0.0f, true, Display::Hud },
+			{ "hud.bossPanel", "White", { 1286.0f, 0.0f }, { 634.0f, 199.0f }, { 0.0f, 0.0f }, { 0.045f, 0.08f, 0.13f, 0.9f }, 0.0f, true, Display::Hud },
+			{ "hud.bossPanelBottom", "White", { 1286.0f, 195.0f }, { 634.0f, 4.0f }, { 0.0f, 0.0f }, { 0.9f, 0.95f, 1.0f, 0.95f }, 0.0f, true, Display::Hud },
+			{ "hud.bossPanelSide", "White", { 1286.0f, 0.0f }, { 4.0f, 199.0f }, { 0.0f, 0.0f }, { 0.9f, 0.95f, 1.0f, 0.95f }, 0.0f, true, Display::Hud },
+			{ "hud.actionsPanel", "White", { 990.0f, 852.0f }, { 930.0f, 228.0f }, { 0.0f, 0.0f }, { 0.045f, 0.08f, 0.13f, 0.9f }, 0.0f, true, Display::Hud },
+			{ "hud.actionsPanelTop", "White", { 990.0f, 852.0f }, { 930.0f, 4.0f }, { 0.0f, 0.0f }, { 0.9f, 0.95f, 1.0f, 0.95f }, 0.0f, true, Display::Hud },
+			{ "hud.actionsPanelSide", "White", { 990.0f, 852.0f }, { 4.0f, 228.0f }, { 0.0f, 0.0f }, { 0.9f, 0.95f, 1.0f, 0.95f }, 0.0f, true, Display::Hud },
+			{ "hud.playerLabel", "HudPlayer", { 106.0f, 68.0f }, { 172.0f, 52.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
+			{ "hud.bossLabel", "HudBoss", { 1387.0f, 68.0f }, { 128.0f, 52.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
+			{ "hud.optionLabel", "HudOptions", { 490.0f, 68.0f }, { 112.0f, 28.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
+			{ "menuButton", "menuButton", { 580.0f, 68.0f }, { 54.0f, 54.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Controller },
+			{ "hud.optionKey", "escapeKey", { 580.0f, 68.0f }, { 57.0f, 57.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
+			{ "player.hp.frame", "White", { 38.0f, 125.0f }, { 556.0f, 32.0f }, { 0.0f, 0.0f }, { 0.9f, 0.95f, 1.0f, 0.95f }, 0.0f },
+			{ "player.hp.background", "White", { 40.0f, 127.0f }, { 552.0f, 28.0f }, { 0.0f, 0.0f }, { 0.1f, 0.1f, 0.1f, 1.0f }, 0.0f },
+			{ "player.hp.damage", "White", { 40.0f, 127.0f }, { 552.0f, 28.0f }, { 0.0f, 0.0f }, { 0.9f, 0.15f, 0.15f, 1.0f }, 0.0f },
+			{ "player.hp.bar", "White", { 40.0f, 127.0f }, { 552.0f, 28.0f }, { 0.0f, 0.0f }, { 0.1f, 0.85f, 0.2f, 1.0f }, 0.0f },
+			{ "boss.hp.frame", "White", { 1324.0f, 125.0f }, { 556.0f, 32.0f }, { 0.0f, 0.0f }, { 0.9f, 0.95f, 1.0f, 0.95f }, 0.0f },
+			{ "boss.hp.background", "White", { 1326.0f, 127.0f }, { 552.0f, 28.0f }, { 0.0f, 0.0f }, { 0.1f, 0.1f, 0.1f, 1.0f }, 0.0f },
+			{ "boss.hp.damage", "White", { 1326.0f, 127.0f }, { 552.0f, 28.0f }, { 0.0f, 0.0f }, { 0.9f, 0.15f, 0.15f, 1.0f }, 0.0f },
+			{ "boss.hp.bar", "White", { 1326.0f, 127.0f }, { 552.0f, 28.0f }, { 0.0f, 0.0f }, { 0.1f, 0.85f, 0.2f, 1.0f }, 0.0f },
+			{ "hud.moveLabel", "HudMove", { 1093.0f, 888.0f }, { 104.0f, 27.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
+			{ "hud.attackLabel", "HudAttack", { 1273.0f, 888.0f }, { 122.0f, 27.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
+			{ "hud.weaponLabel", "HudWeapon", { 1453.0f, 888.0f }, { 129.0f, 27.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
+			{ "hud.dodgeLabel", "HudDodge", { 1633.0f, 888.0f }, { 115.0f, 27.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
+			{ "hud.cameraLabel", "HudCamera", { 1813.0f, 888.0f }, { 128.0f, 27.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
+			{ "player.move", "MoveUI", { 1093.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
+			{ "player.attack", "AttackUI", { 1273.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
+			{ "hud.weaponIcon", "HudSwap", { 1453.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
+			{ "player.dodge", "DodgeUI", { 1633.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
+			{ "hud.cameraIcon", "CameraUI", { 1813.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
+			{ "player.leftStick", "leftStick", { 1093.0f, 1024.0f }, { 62.0f, 62.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Controller },
+			{ "player.xButton", "xButton", { 1273.0f, 1024.0f }, { 57.0f, 57.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Controller },
+			{ "hud.weaponPad", "yButton", { 1453.0f, 1024.0f }, { 63.0f, 63.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Controller },
+			{ "player.aButton", "aButton", { 1633.0f, 1024.0f }, { 57.0f, 57.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Controller },
+			{ "hud.cameraPad", "rightStick", { 1813.0f, 1024.0f }, { 62.0f, 62.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Controller },
+			{ "hud.moveKeyW", "wKey", { 1093.0f, 1006.0f }, { 39.0f, 39.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
+			{ "hud.moveKeyA", "aKey", { 1055.0f, 1041.0f }, { 39.0f, 39.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
+			{ "hud.moveKeyS", "sKey", { 1093.0f, 1041.0f }, { 39.0f, 39.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
+			{ "hud.moveKeyD", "dKey", { 1131.0f, 1041.0f }, { 39.0f, 39.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
+			{ "hud.attackMouse", "leftMouseButton", { 1273.0f, 1024.0f }, { 59.0f, 59.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
+			{ "hud.weaponMouse", "scrollWheel", { 1453.0f, 1024.0f }, { 59.0f, 59.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
+			{ "hud.dodgeKey", "spaceKey", { 1633.0f, 1024.0f }, { 59.0f, 59.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
+			{ "hud.cameraMouse", "mouseHorizontal", { 1813.0f, 1024.0f }, { 59.0f, 59.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
+			{ "reticle.left", "White", { 936.0f, 540.0f }, { 24.0f, 4.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
+			{ "reticle.right", "White", { 984.0f, 540.0f }, { 24.0f, 4.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
+			{ "reticle.top", "White", { 960.0f, 516.0f }, { 4.0f, 24.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
+			{ "reticle.bottom", "White", { 960.0f, 564.0f }, { 4.0f, 24.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
 		};
 
 	case Screen::Title:
@@ -155,7 +211,7 @@ Layout Load(Screen screen, LoadStatus* status) {
 		const Json document = Json::parse(input);
 		const auto& version = document.at("version");
 		const auto& sprites = document.at("sprites");
-		if (!version.is_number_integer() || (version != 1 && version != kLayoutVersion) || !sprites.is_object()) {
+		if (!version.is_number_integer() || (version != 1 && version != kLayoutVersion && version != LayoutVersion(screen)) || !sprites.is_object()) {
 			return defaults;
 		}
 
@@ -164,27 +220,27 @@ Layout Load(Screen screen, LoadStatus* status) {
 		for (auto& sprite : layout) {
 			const auto item = sprites.find(sprite.id);
 			if (item == sprites.end()) {
-				sprite.included = missingUsesDefaults;
+				// 旧形式にまだ存在しなかったHUD項目を補う。
+				sprite.included = missingUsesDefaults || (screen == Screen::Game &&
+					version == kLayoutVersion && std::string_view(sprite.id).starts_with("hud."));
 				continue;
 			}
 
-			const auto position = ReadVector<2>(item->at("position"));
-			const auto size = ReadVector<2>(item->at("size"));
-			const auto anchor = ReadVector<2>(item->at("anchor"));
-			const auto color = ReadVector<4>(item->at("color"));
-			const auto& rotation = item->at("rotation");
-			if (!rotation.is_number()) {
+			if (!ReadSprite(*item, sprite)) {
 				return defaults;
 			}
-			sprite.texture = item->at("texture").get<std::string>();
-			sprite.position = { position[0], position[1] };
-			sprite.size = { size[0], size[1] };
-			sprite.anchor = { anchor[0], anchor[1] };
-			sprite.color = { color[0], color[1], color[2], color[3] };
-			sprite.rotation = rotation.get<float>();
-			if (!IsValid(sprite)) {
+		}
+		for (const auto& item : sprites.items()) {
+			if (!IsCustom(item.key())) {
+				continue;
+			}
+
+			Sprite sprite{};
+			sprite.id = item.key();
+			if (!ReadSprite(item.value(), sprite)) {
 				return defaults;
 			}
+			layout.push_back(std::move(sprite));
 		}
 		if (status) {
 			*status = LoadStatus::Loaded;
@@ -219,6 +275,18 @@ void InitializeSprite(Object2d& object, const Sprite& sprite, Vector2 scale, boo
 	object.Update();
 }
 
+std::vector<std::unique_ptr<Object2d>> CreateCustomSprites(const Layout& layout, Vector2 scale) {
+	std::vector<std::unique_ptr<Object2d>> sprites;
+	for (const auto& setting : layout) {
+		if (setting.included && IsCustom(setting.id)) {
+			auto sprite = std::make_unique<Object2d>();
+			InitializeSprite(*sprite, setting, scale);
+			sprites.push_back(std::move(sprite));
+		}
+	}
+	return sprites;
+}
+
 #ifdef USE_IMGUI
 bool Save(Screen screen, const Layout& layout) {
 	Json sprites = Json::object();
@@ -239,7 +307,7 @@ bool Save(Screen screen, const Layout& layout) {
 		};
 	}
 
-	const Json document = { { "version", kLayoutVersion }, { "sprites", std::move(sprites) } };
+	const Json document = { { "version", LayoutVersion(screen) }, { "sprites", std::move(sprites) } };
 	const std::filesystem::path path = Path(screen);
 	std::error_code error;
 	std::filesystem::create_directories(path.parent_path(), error);

@@ -47,6 +47,7 @@ void TitleUI::Initialize() {
 	selectSprite_.option_ = createSprite("option");
 	selectSprite_.exit_ = createSprite("exit");
 	selectSprite_.overlay_ = createSprite("overlay");
+	customSprites_ = UILayout::CreateCustomSprites(layout, scale);
 
 	const Object2d* items[] = {
 		selectSprite_.start_.get(), selectSprite_.option_.get(), selectSprite_.exit_.get()

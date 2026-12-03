@@ -38,6 +38,7 @@ void OptionUI::Initialize(Context context) {
 	volumeLabelColor_ = volumeLabel_.GetColor();
 	volumeFillColor_ = volumeFill_.GetColor();
 	closeLabelColor_ = closeLabel_.GetColor();
+	customSprites_ = UILayout::CreateCustomSprites(layout, scale);
 	SetVisible(false);
 }
 
@@ -92,6 +93,9 @@ void OptionUI::SetVisible(bool visible) {
 	volumeFill_.SetIsDraw(visible);
 	closeLabel_.SetIsDraw(visible);
 	titleLabel_.SetIsDraw(visible && context_ == Context::Game);
+	for (const auto& sprite : customSprites_) {
+		sprite->SetIsDraw(visible);
+	}
 }
 
 void OptionUI::UpdateSprites() {
