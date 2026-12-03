@@ -7,6 +7,7 @@
 #include "Engine/DataInfo/FunctionData.h"
 // c++
 #include <cassert>
+#include <algorithm>
 
 namespace MiiEngine {
 	// StringUtility
@@ -35,6 +36,30 @@ namespace MiiEngine {
 		const auto texture = textureDates_.find(Key);
 		return texture == textureDates_.end() ? D3D12_GPU_DESCRIPTOR_HANDLE{} : texture->second.srvHandleGPU;
 	}
+
+	bool TextureManager::IsSpriteTexture(const std::string& key) const {
+		const auto texture = textureDates_.find(key);
+		if (texture == textureDates_.end()) {
+			return false;
+		}
+
+		const auto& data = texture->second;
+		return data.srvHandleGPU.ptr != 0 &&
+			data.metadata.dimension == DirectX::TEX_DIMENSION_TEXTURE2D && data.metadata.arraySize == 1;
+	}
+
+#ifdef USE_IMGUI
+	std::vector<std::string> TextureManager::GetSpriteTextureKeys() const {
+		std::vector<std::string> keys;
+		for (const auto& texture : textureDates_) {
+			if (IsSpriteTexture(texture.first)) {
+				keys.push_back(texture.first);
+			}
+		}
+		std::sort(keys.begin(), keys.end());
+		return keys;
+	}
+#endif
 
 	///-------------------------------------------/// 
 	/// Setter

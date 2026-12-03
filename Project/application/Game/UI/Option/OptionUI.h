@@ -19,7 +19,11 @@ private:
 
 	Context context_ = Context::Title;
 	Row selectedRow_ = Row::Volume;
-	Vector2 scale_ = { 1.0f, 1.0f };
+	Vector2 volumeFillSize_{};
+	Vector4 volumeLabelColor_{};
+	Vector4 volumeFillColor_{};
+	Vector4 closeLabelColor_{};
+	Vector4 titleLabelColor_{};
 	int volume_ = 100;
 
 	Object2d dimSprite_;

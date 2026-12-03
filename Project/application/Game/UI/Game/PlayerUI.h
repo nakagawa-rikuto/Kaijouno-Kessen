@@ -19,8 +19,7 @@ public:
 	/// プレイヤーとウィンドウサイズを使用して初期化します。
 	/// </summary>
 	/// <param name="player">初期化するプレイヤーへのポインター。</param>
-	/// <param name="windowSize">ウィンドウのサイズ。</param>
-	void Initialize(Player* player, const Vector2& windowSize);
+	void Initialize(Player* player, const UILayout::Layout& layout, Vector2 scale);
 
 	/// <summary>
 	/// 更新処理
@@ -45,24 +44,21 @@ private:
 	std::unique_ptr<HpUI> hpUI_;			// HPUI
 
 	/// ===位置=== ///
-	Vector2 moveUIPos_ = { 100.0f, 500.0f };      // 移動UI位置
+	Vector2 moveUIPos_{};
+	Vector2 moveSize_{};
+	Vector2 attackSize_{};
+	Vector2 dodgeSize_{};
+	Vector2 attackDirectionOffset_{};
+	float attackDirectionRotation_ = 0.0f;
 
 	/// ===攻撃方向UI=== ///
 	float attackDirectionMinDistance_ = 0.0f; // 攻撃方向UIの最小距離
 
 	/// ===Color=== ///
-	Vector4 baseColor_ = { 0.0f, 0.0f, 0.0f, 1.0f };     // 基本カラー
+	Vector4 attackColor_{};
+	Vector4 dodgeColor_{};
 	Vector4 activeColor_ = { 1.0f, 0.0f, 0.0f, 1.0f };   // アクティブカラー
 	Vector4 cooldownColor_ = { 1.0f, 1.0f, 0.0f, 1.0f }; // クールダウンカラー
-
-	/// ===UI情報=== ///
-	struct UIInfo {
-		Vector2 size;
-		Vector2 activeSize;
-		Vector2 anchorPoint;
-		Vector4 color;
-	};
-	UIInfo uiInfo_{};
 
 	/// ===フラグ=== ///
 	struct ColorChange {
@@ -72,32 +68,7 @@ private:
 	};
 	ColorChange colorChange_;
 
-	/// ===参照スケール倍率=== ///
-	Vector2 scale_ = { 1.0f, 1.0f }; // スケール
-
 private:
-
-	/// <summary>
-	/// コントローラーUIをセットアップします。
-	/// </summary>
-	/// <param name="windowSize">ウィンドウのサイズ。</param>
-	void SetUpControllerUI(const Vector2& windowSize);
-
-	/// <summary>
-	/// 攻撃方向UIをセットアップします。
-	/// </summary>
-	/// <param name="windowSize">ウィンドウのサイズ。</param>
-	void SetUpAttackDirectionUI(const Vector2& windowSize);
-
-	/// <summary>
-	/// HPUIをセットアップします。
-	/// </summary>
-	/// <param name="windowSize">ウィンドウのサイズ。</param>
-	void SetUpHPUI(const Vector2& windowSize);
-
-	/// <summary>
-	/// スプライトの更新処理
-	/// </summary>
 	void SpriteUpdate();
 
 	/// <summary>

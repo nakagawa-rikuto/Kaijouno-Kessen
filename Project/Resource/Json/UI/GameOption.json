@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "sprites": {
+    "dim": {"texture": "White", "position": [0,0], "size": [1920,1080], "anchor": [0,0], "color": [0,0,0,0.7], "rotation": 0},
+    "volumeLabel": {"texture": "OptionVolume", "position": [960,360], "size": [180,60], "anchor": [0.5,0.5], "color": [1,1,1,1], "rotation": 0},
+    "volumeTrack": {"texture": "White", "position": [608,407], "size": [704,44], "anchor": [0,0], "color": [0.28,0.28,0.28,1], "rotation": 0},
+    "volumeFill": {"texture": "White", "position": [616,415], "size": [688,28], "anchor": [0,0], "color": [1,1,1,1], "rotation": 0},
+    "closeLabel": {"texture": "OptionClose", "position": [960,540], "size": [180,60], "anchor": [0.5,0.5], "color": [1,1,1,1], "rotation": 0},
+    "titleLabel": {"texture": "OptionTitle", "position": [960,650], "size": [312,60], "anchor": [0.5,0.5], "color": [1,1,1,1], "rotation": 0}
+  }
+}

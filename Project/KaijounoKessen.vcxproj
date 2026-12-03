@@ -116,6 +116,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="application\Game\Entity\GameCharacter\Collision\GameCharacterCollision.cpp" />
     <ClCompile Include="application\Scene\Game\GameScene.cpp" />
     <ClCompile Include="application\Scene\Debug\AttackEditorScene.cpp" />
+    <ClCompile Include="application\Scene\Debug\UIEditorScene.cpp" />
+    <ClCompile Include="application\Game\UI\UILayout.cpp" />
     <ClCompile Include="application\Game\UI\Game\BossUI.cpp" />
     <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\Bullet\BossEnemyBullet.cpp" />
     <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long\BossOrbitingOrbsState.cpp" />
@@ -333,6 +335,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="Engine\System\Editor\Attack\Data\AttackData.h" />
     <ClInclude Include="application\Game\Entity\GameCharacter\Collision\GameCharacterCollision.h" />
     <ClInclude Include="application\Scene\Debug\AttackEditorScene.h" />
+    <ClInclude Include="application\Scene\Debug\UIEditorScene.h" />
+    <ClInclude Include="Engine\System\Editor\TexturePicker.h" />
+    <ClInclude Include="application\Game\UI\UILayout.h" />
     <ClInclude Include="Engine\System\Editor\Attack\AttackDataSerializer.h" />
     <ClInclude Include="Engine\System\Editor\Attack\AttackEditor.h" />
     <ClInclude Include="Engine\DataInfo\CameraData.h" />

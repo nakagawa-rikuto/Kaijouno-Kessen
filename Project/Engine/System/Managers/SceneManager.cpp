@@ -145,6 +145,9 @@ namespace MiiEngine {
 			if (ImGui::Selectable("AttackEditor", currentSceneType_ == SceneType::AttackEditor)) {
 				ChangeScene(SceneType::AttackEditor);
 			}
+			if (ImGui::Selectable("UIEditor", currentSceneType_ == SceneType::UIEditor)) {
+				ChangeScene(SceneType::UIEditor);
+			}
 			ImGui::EndCombo();
 		}
 		ImGui::End();

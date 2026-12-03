@@ -1,5 +1,6 @@
 #include "OptionUI.h"
 
+#include "application/Game/UI/UILayout.h"
 #include "Service/Audio.h"
 #include "Service/Input.h"
 #include "Service/Sprite.h"
@@ -9,38 +10,35 @@
 namespace {
 	constexpr int kController = 0;
 	constexpr int kMaxVolume = 100;
-	constexpr float kVolumeBarWidth = 688.0f;
-	constexpr Vector4 kSelectedColor = { 1.0f, 1.0f, 0.0f, 1.0f };
-	constexpr Vector4 kNormalColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-
-	void InitializeSprite(Object2d& sprite, const char* texture, const Vector2& position,
-		const Vector2& size, const Vector2& scale, const Vector2& anchor) {
-		sprite.Initialize(texture);
-		sprite.SetPosition({ position.x * scale.x, position.y * scale.y });
-		sprite.SetSize({ size.x * scale.x, size.y * scale.y });
-		sprite.SetAnchorPoint(anchor);
-		sprite.SetIsDraw(false);
+	Vector4 Highlight(const Vector4& color, bool selected) {
+		return selected ? Vector4{ 1.0f, 1.0f, 0.0f, color.w } : color;
 	}
 }
 
 void OptionUI::Initialize(Context context) {
 	context_ = context;
-	scale_ = Service::Sprite::GetBaseScale();
-	const Vector2 topLeft = { 0.0f, 0.0f };
-	const Vector2 center = { 0.5f, 0.5f };
+	const auto screen = context_ == Context::Game ? UILayout::Screen::GameOption : UILayout::Screen::TitleOption;
+	const auto layout = UILayout::Load(screen);
+	const auto scale = Service::Sprite::GetBaseScale();
+	const auto initialize = [&](Object2d& sprite, const char* id) {
+		UILayout::InitializeSprite(sprite, UILayout::Get(layout, id), scale);
+	};
 
-	InitializeSprite(dimSprite_, "White", topLeft, { 1920.0f, 1080.0f }, scale_, topLeft);
-	dimSprite_.SetColor({ 0.0f, 0.0f, 0.0f, 0.7f });
-
-	InitializeSprite(volumeLabel_, "OptionVolume", { 960.0f, 360.0f }, { 180.0f, 60.0f }, scale_, center);
-	InitializeSprite(volumeTrack_, "White", { 608.0f, 407.0f }, { 704.0f, 44.0f }, scale_, topLeft);
-	volumeTrack_.SetColor({ 0.28f, 0.28f, 0.28f, 1.0f });
-	InitializeSprite(volumeFill_, "White", { 616.0f, 415.0f }, { kVolumeBarWidth, 28.0f }, scale_, topLeft);
-	InitializeSprite(closeLabel_, "OptionClose", { 960.0f, 540.0f }, { 180.0f, 60.0f }, scale_, center);
-
+	initialize(dimSprite_, "dim");
+	initialize(volumeLabel_, "volumeLabel");
+	initialize(volumeTrack_, "volumeTrack");
+	initialize(volumeFill_, "volumeFill");
+	initialize(closeLabel_, "closeLabel");
 	if (context_ == Context::Game) {
-		InitializeSprite(titleLabel_, "OptionTitle", { 960.0f, 650.0f }, { 312.0f, 60.0f }, scale_, center);
+		initialize(titleLabel_, "titleLabel");
+		titleLabelColor_ = titleLabel_.GetColor();
 	}
+
+	volumeFillSize_ = volumeFill_.GetSize();
+	volumeLabelColor_ = volumeLabel_.GetColor();
+	volumeFillColor_ = volumeFill_.GetColor();
+	closeLabelColor_ = closeLabel_.GetColor();
+	SetVisible(false);
 }
 
 void OptionUI::Open() {
@@ -97,12 +95,14 @@ void OptionUI::SetVisible(bool visible) {
 }
 
 void OptionUI::UpdateSprites() {
-	volumeLabel_.SetColor(selectedRow_ == Row::Volume ? kSelectedColor : kNormalColor);
-	volumeFill_.SetColor(selectedRow_ == Row::Volume ? kSelectedColor : kNormalColor);
-	closeLabel_.SetColor(selectedRow_ == Row::Close ? kSelectedColor : kNormalColor);
-	titleLabel_.SetColor(selectedRow_ == Row::Title ? kSelectedColor : kNormalColor);
+	volumeLabel_.SetColor(Highlight(volumeLabelColor_, selectedRow_ == Row::Volume));
+	volumeFill_.SetColor(Highlight(volumeFillColor_, selectedRow_ == Row::Volume));
+	closeLabel_.SetColor(Highlight(closeLabelColor_, selectedRow_ == Row::Close));
+	if (context_ == Context::Game) {
+		titleLabel_.SetColor(Highlight(titleLabelColor_, selectedRow_ == Row::Title));
+	}
 
 	const float fillRatio = static_cast<float>(volume_) / kMaxVolume;
 	volumeFill_.SetIsDraw(volume_ > 0);
-	volumeFill_.SetSize({ kVolumeBarWidth * fillRatio * scale_.x, 28.0f * scale_.y });
+	volumeFill_.SetSize({ volumeFillSize_.x * fillRatio, volumeFillSize_.y });
 }

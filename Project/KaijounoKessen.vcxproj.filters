@@ -442,6 +442,12 @@
     <ClCompile Include="application\Scene\Debug\AttackEditorScene.cpp">
       <Filter>application\Scene\Debug</Filter>
     </ClCompile>
+    <ClCompile Include="application\Scene\Debug\UIEditorScene.cpp">
+      <Filter>application\Scene\Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="application\Game\UI\UILayout.cpp">
+      <Filter>application\Game\UI</Filter>
+    </ClCompile>
     <ClCompile Include="application\Game\UI\Game\PlayerUI.cpp">
       <Filter>application\Game\UI\Game</Filter>
     </ClCompile>
@@ -1059,6 +1065,15 @@
     </ClInclude>
     <ClInclude Include="application\Scene\Debug\AttackEditorScene.h">
       <Filter>application\Scene\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="application\Scene\Debug\UIEditorScene.h">
+      <Filter>application\Scene\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\System\Editor\TexturePicker.h">
+      <Filter>Engine\System\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="application\Game\UI\UILayout.h">
+      <Filter>application\Game\UI</Filter>
     </ClInclude>
     <ClInclude Include="application\Game\UI\Game\PlayerUI.h">
       <Filter>application\Game\UI\Game</Filter>

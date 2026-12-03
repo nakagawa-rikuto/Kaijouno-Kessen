@@ -58,6 +58,8 @@ private:
 	float blackAlpha_ = 0.0f;        // ブラックアウトの透明度
 	Vector2 shakeOffset_ = { 0.0f, 0.0f };      // シェイクのオフセット
 	Vector2 originalSpritePos_ = { 0.0f, 0.0f }; // スプライトの元の位置
+	Vector4 resultColor_{};
+	Vector4 blackoutColor_{};
 
 	/// ===カメラ制御=== ///
 	Vector3 initialCameraOffset_ = { 0.0f, 0.5f, -20.0f }; // カメラの初期Orbitingオフセット

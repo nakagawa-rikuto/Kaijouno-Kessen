@@ -19,7 +19,7 @@ public:
 	/// 初期化処理
 	/// </summary>
 	/// <param name="boss">初期化するボスエネミーへのポインタ。</param>
-	void Initialize(BossEnemy* boss, const Vector2& windowSize);
+	void Initialize(BossEnemy* boss, const UILayout::Layout& layout, Vector2 scale);
 
 	/// <summary>
 	/// 更新処理
@@ -34,7 +34,5 @@ private:
 	// HPUI
 	std::unique_ptr<HpUI> hpUI_;
 
-	/// ===参照スケール倍率=== ///
-	Vector2 scale_ = { 1.0f, 1.0f }; // スケール
 };
 

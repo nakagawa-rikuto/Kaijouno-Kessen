@@ -5,6 +5,7 @@
 #include "application/Game/UI/Option/OptionUI.h"
 // C++
 #include <memory>
+#include <array>
 
 ///=====================================================/// 
 /// タイトルシーンのUIクラス
@@ -42,12 +43,6 @@ private: /// ===メンバ変数=== ///
 	};
 	SelectSprite selectSprite_;
 
-	/// ===基準値=== ///
-	Vector2 startPos_{}; // メニュー開始Y座標
-	float spaceY_ = 0.0f; // メニュー項目間のスペース
-	Vector2 centerScale_ = { 1.0f, 1.0f }; // 中央のスケール
-	Vector2 sideScale_ = { 0.6f, 0.6f };   // 側面のスケール
-
 	/// ===メニュー選択=== ///
 	enum class MenuSelection {
 		Start,    // 開始
@@ -62,30 +57,17 @@ private: /// ===メンバ変数=== ///
 	bool isOptionOpen_ = false;      // オプション画面が開いているか
 	bool isGameStart_ = false;      // ゲーム開始フラグ
 
-	/// ===アニメーションのY座標=== ///
-	struct AnimationPosY {
-		float itemStartY[selectionIndex_] = {};	// メニュー項目の開始Y座標
-		float itemTargetY[selectionIndex_] = {};	// メニュー項目の目標Y座標
-		float itemCurrentY[selectionIndex_] = {};	// メニュー項目の現在Y座標
-	};
-
-	/// ===アニメーションのスケール=== ///
-	struct AnimationScale {
-		Vector2 itemStartScale[selectionIndex_] = {};   // メニュー項目の開始スケール
-		Vector2 itemTargetScale[selectionIndex_] = {};  // メニュー項目の目標スケール
-		Vector2 itemCurrentScale[selectionIndex_] = {}; // メニュー項目の現在スケール
-	};
-
-	/// ===アニメーション用=== ///
 	struct SlotAnimation {
-		float animationTimer = 0.0f;	// アニメーションタイマー
-		float animationSpeed = 0.5f;	// アニメーション速度
-		bool isAnimating = false;		// アニメーション中かどうか
-		AnimationPosY posY;				// Y座標のアニメーションデータ
-		AnimationScale scale;			// スケールのアニメーションデータ
+		float animationTimer = 0.0f;
+		bool isAnimating = false;
+		std::array<Vector2, selectionIndex_> startPosition{};
+		std::array<Vector2, selectionIndex_> currentPosition{};
+		std::array<float, selectionIndex_> currentScale{};
 	};
 	SlotAnimation slotAnimation_;
-
+	std::array<Vector2, selectionIndex_> slotPositions_{};
+	std::array<Vector2, selectionIndex_> itemSizes_{};
+	std::array<Vector4, selectionIndex_> itemColors_{};
 	// スロットの各スロットが表すメニュー項目のインデックス
 	int slotIndex_[selectionIndex_] = { 2, 0, 1 }; 
 

@@ -2,13 +2,12 @@
 // Player
 #include "application/Game/Entity/Player/Player.h"
 // Service
-#include <Service/GraphicsResourceGetter.h>
-#include <Service/Sprite.h>
 #include <Service/Input.h>
 // Math
 #include <Math/MatrixMath.h>
 #include <Math/Matrix4x4.h>
 #include <Math/TransformationMath.h>
+#include <cmath>
 
 ///-------------------------------------------/// 
 /// デストラクタ
@@ -27,26 +26,36 @@ PlayerUI::~PlayerUI() {
 ///-------------------------------------------/// 
 /// 初期化処理
 ///-------------------------------------------///
-void PlayerUI::Initialize(Player* player, const Vector2& windowSize) {
-	// Playerの保存
+void PlayerUI::Initialize(Player* player, const UILayout::Layout& layout, Vector2 scale) {
 	player_ = player;
-	
-	/// ===基準スケール=== ///
-	scale_ = Service::Sprite::GetBaseScale();
 
-	// コントローラーUIのセットアップ
-	SetUpControllerUI(windowSize);
+	const auto createSprite = [&](const char* id) {
+		auto sprite = std::make_unique<Object2d>();
+		UILayout::InitializeSprite(*sprite, UILayout::Get(layout, id), scale);
+		return sprite;
+	};
 
-	/// ===攻撃方向UIのセットアップ=== ///
-	SetUpAttackDirectionUI(windowSize);
+	moveUI_ = createSprite("player.move");
+	leftStick_ = createSprite("player.leftStick");
+	attackUI_ = createSprite("player.attack");
+	xButton_ = createSprite("player.xButton");
+	dodgeUI_ = createSprite("player.dodge");
+	aButton_ = createSprite("player.aButton");
+	attackDirectionUI_ = createSprite("player.attackDirection");
 
-	/// ===HPUI=== ///
-	SetUpHPUI(windowSize);
-
-	// UIの位置の保存
 	moveUIPos_ = moveUI_->GetPosition();
+	moveSize_ = moveUI_->GetSize();
+	attackSize_ = attackUI_->GetSize();
+	dodgeSize_ = dodgeUI_->GetSize();
+	attackColor_ = attackUI_->GetColor();
+	dodgeColor_ = dodgeUI_->GetColor();
+	attackDirectionOffset_ = attackDirectionUI_->GetPosition();
+	attackDirectionOffset_ -= { UILayout::Width * 0.5f * scale.x, UILayout::Height * 0.5f * scale.y };
+	attackDirectionRotation_ = attackDirectionUI_->GetRotation();
+	attackDirectionMinDistance_ = Length(attackDirectionUI_->GetSize());
 
-	// デバイス毎の処理
+	hpUI_ = std::make_unique<HpUI>();
+	hpUI_->Initialize(layout, "player.hp", scale, static_cast<float>(player_->GetHP()));
 	ChangeDevice();
 }
 
@@ -62,18 +71,18 @@ void PlayerUI::Update() {
 	/// ===フラグと色のリセット=== ///
 	if (colorChange_.attackUI) {
 		colorChange_.attackUI = false;
-		attackUI_->SetSize(uiInfo_.size);
-		attackUI_->SetColor(baseColor_);
+		attackUI_->SetSize(attackSize_);
+		attackUI_->SetColor(attackColor_);
 	} 
 	if (colorChange_.dodgeActiveUI) {
 		colorChange_.dodgeActiveUI = false;
-		dodgeUI_->SetSize(uiInfo_.size);
-		dodgeUI_->SetColor(baseColor_);
+		dodgeUI_->SetSize(dodgeSize_);
+		dodgeUI_->SetColor(dodgeColor_);
 	} 
 	if (colorChange_.dodgeCooldownUI) {
 		colorChange_.dodgeCooldownUI = false;
-		dodgeUI_->SetSize(uiInfo_.size);
-		dodgeUI_->SetColor(baseColor_);
+		dodgeUI_->SetSize(dodgeSize_);
+		dodgeUI_->SetColor(dodgeColor_);
 	}
 
 	// スプライトの更新処理
@@ -88,113 +97,6 @@ void PlayerUI::Update() {
 	// HPUIの更新処理
 	float currentHp = static_cast<float>(player_->GetHP());
 	hpUI_->Update(player_->GetDeltaTime(), currentHp);
-}
-
-///-------------------------------------------/// 
-/// コントローラーUIのセットアップ
-///-------------------------------------------///
-void PlayerUI::SetUpControllerUI(const Vector2& windowSize) {
-	/// ===object2dの生成=== ///
-	moveUI_ = std::make_unique<Object2d>();
-	attackUI_ = std::make_unique<Object2d>();
-	dodgeUI_ = std::make_unique<Object2d>();
-
-	leftStick_ = std::make_unique<Object2d>();
-	xButton_ = std::make_unique<Object2d>();
-	aButton_ = std::make_unique<Object2d>();
-
-	/// ===基準の設定=== ///
-	// 基準点
-	Vector2 point = {
-		windowSize.x / 12.0f - (100.0f * scale_.x),
-		windowSize.y* (7.0f / 8.0f) - 30.0f * scale_.y
-	};
-	// 基準の間隔
-	float spaceX = point.x - 30.0f * scale_.x;
-	// デバイスUIのY座標
-	float devicePosY = point.y + (60.0f * scale_.y);
-
-	// UI情報
-	uiInfo_.size = { 60.0f * scale_.x, 60.0f * scale_.y };
-	uiInfo_.activeSize = uiInfo_.size * 1.2f;
-	uiInfo_.anchorPoint = { 0.5f, 0.5f };
-	uiInfo_.color = { 0.0f, 0.0f, 0.0f, 1.0f };
-
-	// デバイスUIのサイズ
-	Vector2 deviceUISize = { 30.0f * scale_.x, 30.0f * scale_.y };
-
-	// 移動UIの初期化
-	moveUI_->Initialize("MoveUI");
-	moveUI_->SetPosition({ point.x, point.y });
-	moveUI_->SetSize(uiInfo_.size);
-	moveUI_->SetAnchorPoint(uiInfo_.anchorPoint);
-	moveUI_->SetColor(uiInfo_.color);
-	moveUIPos_ = moveUI_->GetPosition();
-
-	// 左スティックUIの初期化
-	leftStick_->Initialize("leftStick");
-	leftStick_->SetPosition({ moveUI_->GetPosition().x, devicePosY });
-	leftStick_->SetSize(deviceUISize);
-	leftStick_->SetAnchorPoint(uiInfo_.anchorPoint);
-
-	// 攻撃UIの初期化
-	attackUI_->Initialize("AttackUI");
-	attackUI_->SetPosition({ point.x + (spaceX * 3.0f), point.y });
-	attackUI_->SetSize(uiInfo_.size);
-	attackUI_->SetAnchorPoint(uiInfo_.anchorPoint);
-	attackUI_->SetColor(uiInfo_.color);
-
-	// XボタンUIの初期化
-	xButton_->Initialize("xButton");
-	xButton_->SetPosition({ attackUI_->GetPosition().x,  devicePosY });
-	xButton_->SetSize(deviceUISize);
-	xButton_->SetAnchorPoint(uiInfo_.anchorPoint);
-
-	// 回避UIの初期化
-	dodgeUI_->Initialize("DodgeUI");
-	dodgeUI_->SetPosition({ point.x + (spaceX * 6.0f), point.y });
-	dodgeUI_->SetSize(uiInfo_.size);
-	dodgeUI_->SetAnchorPoint(uiInfo_.anchorPoint);
-	dodgeUI_->SetColor(uiInfo_.color);
-
-	// AボタンUIの初期化
-	aButton_->Initialize("aButton");
-	aButton_->SetPosition({ dodgeUI_->GetPosition().x, devicePosY });
-	aButton_->SetSize(deviceUISize);
-	aButton_->SetAnchorPoint(uiInfo_.anchorPoint);
-	aButton_->Update();
-}
-
-///-------------------------------------------/// 
-/// 攻撃方向UIのセットアップ
-///-------------------------------------------///
-void PlayerUI::SetUpAttackDirectionUI(const Vector2& windowSize) {
-	// 攻撃方向UIのサイズ設定
-	Vector2 attackDirectionUISize = { 90.0f * scale_.x, 90.0f * scale_.y };
-	// 最小距離を設定
-	attackDirectionMinDistance_ = Length(attackDirectionUISize);
-
-	// 攻撃方向UIの初期化
-	attackDirectionUI_ = std::make_unique<Object2d>();
-	attackDirectionUI_->Initialize("AttackDirection");
-	attackDirectionUI_->SetPosition({ windowSize.x * 0.5f, windowSize.y * 0.5f });
-	attackDirectionUI_->SetSize(attackDirectionUISize);
-	attackDirectionUI_->SetAnchorPoint({ 0.5f, 0.5f });
-	attackDirectionUI_->SetColor(baseColor_);
-}
-
-///-------------------------------------------/// 
-/// HPUIのセットアップ
-///-------------------------------------------///
-void PlayerUI::SetUpHPUI(const Vector2& windowSize) {
-	// HPUIのサイズの設定
-	Vector2 hpUISize = { 300.0f, 30.0f };
-	hpUISize *= scale_;
-	Vector2 hpUIPosition = { windowSize.x / 12.0f - hpUISize.x / 2.0f, windowSize.y * 7.0f / 8.0f + hpUISize.y * 2.0f * scale_.y };
-	// HPUIの初期化
-	hpUI_ = std::make_unique<HpUI>();
-	float maxHp = static_cast<float>(player_->GetHP());
-	hpUI_->Initialize(hpUIPosition, hpUISize, maxHp);
 }
 
 ///-------------------------------------------/// 
@@ -225,9 +127,9 @@ void PlayerUI::SpriteUpdate() {
 	moveUI_->SetPosition(moveUIPos_ + moveValue * 5.0f);
 	// 移動UIのサイズ更新
 	if (isValue) {
-		moveUI_->SetSize(uiInfo_.activeSize);
+		moveUI_->SetSize(moveSize_ * 1.2f);
 	} else {
-		moveUI_->SetSize(uiInfo_.size);
+		moveUI_->SetSize(moveSize_);
 	}
 }
 
@@ -239,15 +141,15 @@ void PlayerUI::ColorUpdate() {
 	// 攻撃UI
 	if (player_->GetActiveAttackFlag() && !colorChange_.attackUI) {
 		colorChange_.attackUI = true;
-		attackUI_->SetSize(uiInfo_.activeSize);
+		attackUI_->SetSize(attackSize_ * 1.2f);
 	}
 	// 回避UI
 	if (player_->GetActiveDodgeFlag() && !colorChange_.dodgeActiveUI) {
 		colorChange_.dodgeActiveUI = true;
-		dodgeUI_->SetSize(uiInfo_.activeSize);
+		dodgeUI_->SetSize(dodgeSize_ * 1.2f);
 	} else if (!player_->CanDodge() && !colorChange_.dodgeCooldownUI) {
 		colorChange_.dodgeCooldownUI = true;
-		dodgeUI_->SetSize(uiInfo_.size * 0.8f);
+		dodgeUI_->SetSize(dodgeSize_ * 0.8f);
 	}
 
 	/// ===UIの色更新=== ///
@@ -302,12 +204,12 @@ void PlayerUI::AttackDirectionUpdate() {
 	}
 
 	// 攻撃方向UIの位置を更新
-	attackDirectionUI_->SetPosition(uiPosition);
+	attackDirectionUI_->SetPosition(uiPosition + attackDirectionOffset_);
 
 	/// ===向きの計算=== ///
 	if (direction.x != 0.0f || direction.y != 0.0f) {
 		float rotation = std::atan2(direction.x, -direction.y);
-		attackDirectionUI_->SetRotation(rotation);
+		attackDirectionUI_->SetRotation(rotation + attackDirectionRotation_);
 	}
 }
 

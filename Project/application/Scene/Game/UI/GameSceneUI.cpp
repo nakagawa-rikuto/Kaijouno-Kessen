@@ -3,37 +3,33 @@
 #include "Math/TransformationMath.h"
 // Service
 #include "Service/GraphicsResourceGetter.h"
+#include "Service/Sprite.h"
 
 ///-------------------------------------------/// 
 /// 初期化処理
 ///-------------------------------------------///
 void GameSceneUI::Initialize(Player* player, BossEnemy* boss) {
 	player_ = player;
-	
-	/// ===ウィンドウサイズの取得=== ///
-	Vector2 windowSize = {
-		static_cast<float>(Service::GraphicsResourceGetter::GetWindowWidth()),
-		static_cast<float>(Service::GraphicsResourceGetter::GetWindowHeight())
-	};
+	const auto layout = UILayout::Load(UILayout::Screen::Game);
+	const auto scale = Service::Sprite::GetBaseScale();
+	const Vector2 center{ UILayout::Width * 0.5f * scale.x, UILayout::Height * 0.5f * scale.y };
 
-	/// ===PlayerUI=== ///
 	playerUI_ = std::make_unique<PlayerUI>();
-	playerUI_->Initialize(player, windowSize);
-
-	/// ===BossUi=== ///
+	playerUI_->Initialize(player, layout, scale);
 	bossUI_ = std::make_unique<BossUI>();
-	bossUI_->Initialize(boss, windowSize);
+	bossUI_->Initialize(boss, layout, scale);
 
-	/// ===OptionSprite=== ///
 	optionMenuSprite_ = std::make_unique<Object2d>();
-	optionMenuSprite_->Initialize("menuButton");
-	optionMenuSprite_->SetPosition({ windowSize.x - 100.0f, 100.0f});
-	optionMenuSprite_->SetSize({ 100.0f, 100.0f });
-	optionMenuSprite_->SetAnchorPoint({ 0.5f, 0.5f });
+	UILayout::InitializeSprite(*optionMenuSprite_, UILayout::Get(layout, "menuButton"), scale);
 
-	for (auto& mark : reticleMarks_) {
-		mark.Initialize("White");
-		mark.SetAnchorPoint({ 0.5f, 0.5f });
+	const char* ids[] = { "reticle.left", "reticle.right", "reticle.top", "reticle.bottom" };
+	for (size_t i = 0; i < reticleMarks_.size(); ++i) {
+		auto& mark = reticleMarks_[i];
+		UILayout::InitializeSprite(mark, UILayout::Get(layout, ids[i]), scale);
+		reticleOffsets_[i] = mark.GetPosition();
+		reticleOffsets_[i] -= center;
+		reticleSizes_[i] = mark.GetSize();
+		reticleColors_[i] = mark.GetColor();
 		mark.SetIsDraw(false);
 	}
 }
@@ -56,24 +52,21 @@ void GameSceneUI::UpdateReticle(const std::optional<Vector3>& lockTarget, bool i
 		return;
 	}
 
-	const Vector2 center = lockTarget ? Math::WorldToScreen(*lockTarget) : Vector2{
+	Vector2 center = lockTarget ? Math::WorldToScreen(*lockTarget) : Vector2{
 		static_cast<float>(Service::GraphicsResourceGetter::GetWindowWidth()) * 0.5f,
 		static_cast<float>(Service::GraphicsResourceGetter::GetWindowHeight()) * 0.5f
 	};
 	const float charge = player_->GetBeamChargeRatio();
-	const float radius = 24.0f - 16.0f * charge;
-	const float length = 12.0f - 7.0f * charge;
-	const Vector4 color = charge >= 0.99999f
-		? Vector4{ 0.30f, 1.0f, 0.75f, 1.0f } : Vector4{ 1.0f, 1.0f, 1.0f, 1.0f };
+	const float radiusScale = 1.0f - (16.0f / 24.0f) * charge;
+	const float lengthScale = 1.0f - (7.0f / 12.0f) * charge;
 
-	reticleMarks_[0].SetPosition({ center.x - radius, center.y });
-	reticleMarks_[1].SetPosition({ center.x + radius, center.y });
-	reticleMarks_[2].SetPosition({ center.x, center.y - radius });
-	reticleMarks_[3].SetPosition({ center.x, center.y + radius });
 	for (size_t i = 0; i < reticleMarks_.size(); ++i) {
 		auto& mark = reticleMarks_[i];
-		mark.SetSize(i < 2 ? Vector2{ length, 2.0f } : Vector2{ 2.0f, length });
-		mark.SetColor(color);
+		mark.SetPosition(center + reticleOffsets_[i] * radiusScale);
+		const auto& size = reticleSizes_[i];
+		mark.SetSize(i < 2 ? Vector2{ size.x * lengthScale, size.y } : Vector2{ size.x, size.y * lengthScale });
+		const auto& color = reticleColors_[i];
+		mark.SetColor(charge >= 0.99999f ? Vector4{ 0.30f, 1.0f, 0.75f, color.w } : color);
 		// カメラ更新後の座標を同じフレームのスプライト描画に反映する。
 		mark.Update();
 	}

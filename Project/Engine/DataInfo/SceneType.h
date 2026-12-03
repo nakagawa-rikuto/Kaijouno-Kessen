@@ -11,5 +11,6 @@ namespace MiiEngine {
 		GameOver,
 		ParticleEditor,
 		AttackEditor,
+		UIEditor,
 	};
 }

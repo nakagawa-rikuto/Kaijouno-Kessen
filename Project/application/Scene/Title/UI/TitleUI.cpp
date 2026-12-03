@@ -1,11 +1,19 @@
 #include "TitleUI.h"
 // Service
-#include <Service/GraphicsResourceGetter.h>
+#include "application/Game/UI/UILayout.h"
 #include <Service/Sprite.h>
 #include "Service/Input.h"
 #include "Service/DeltaTime.h"
 // Math
 #include "Math/EasingMath.h"
+#include <algorithm>
+#include <cmath>
+
+namespace {
+	constexpr float kSlotScale[] = { 0.6f, 1.0f, 0.6f };
+	constexpr int kInitialSlot[] = { 1, 2, 0 }; // Start, Option, Exit
+	constexpr float kAnimationDuration = 0.3f;
+}
 
 ///-------------------------------------------/// 
 /// デストラクタ
@@ -25,115 +33,40 @@ TitleUI::~TitleUI() {
 /// 初期化処理
 ///-------------------------------------------///
 void TitleUI::Initialize() {
-	/// ===ウィンドウサイズの取得=== ///
-	Vector2 windowSize = {
-		static_cast<float>(Service::GraphicsResourceGetter::GetWindowWidth()),
-		static_cast<float>(Service::GraphicsResourceGetter::GetWindowHeight())
+	const auto layout = UILayout::Load(UILayout::Screen::Title);
+	const auto scale = Service::Sprite::GetBaseScale();
+	const auto createSprite = [&](const char* id, bool background = false) {
+		auto sprite = std::make_unique<Object2d>();
+		UILayout::InitializeSprite(*sprite, UILayout::Get(layout, id), scale, background);
+		return sprite;
 	};
 
-	/// ===基準スケール=== ///
-	Vector2 scale_ = Service::Sprite::GetBaseScale();
+	backgroundSprite_ = createSprite("background", true);
+	titleSprite_ = createSprite("logo");
+	selectSprite_.start_ = createSprite("start");
+	selectSprite_.option_ = createSprite("option");
+	selectSprite_.exit_ = createSprite("exit");
+	selectSprite_.overlay_ = createSprite("overlay");
 
-	/// ===基準値の設定=== ///
-	spaceY_ = windowSize.y / 12.0f; // メニュー項目間の垂直スペース
-	// 開始項目のY位置
-	startPos_ = {
-		windowSize.x / 2.0f,
-		windowSize.y / 2.0f + windowSize.y / 8.0f
+	const Object2d* items[] = {
+		selectSprite_.start_.get(), selectSprite_.option_.get(), selectSprite_.exit_.get()
 	};
-
-	/// ===スロットアニメーションの初期位置設定=== ///
-	float slotYOffset[selectionIndex_] = { // 初期座標
-		startPos_.y - spaceY_, // 上
-		startPos_.y,           // 中央
-		startPos_.y + spaceY_  // 下
-	};
-	Vector2 slotScale[selectionIndex_] = { // 初期スケール
-		sideScale_ * scale_,   // 上
-		centerScale_ * scale_, // 中央
-		sideScale_ * scale_    // 下
-	};
-
-	// アニメーション情報の初期化
-	for (int i = 0; i < selectionIndex_; i++) {
-		slotAnimation_.posY.itemCurrentY[i] = slotYOffset[i];
-		slotAnimation_.posY.itemStartY[i] = slotYOffset[i];
-		slotAnimation_.posY.itemTargetY[i] = slotYOffset[i];
-		slotAnimation_.scale.itemCurrentScale[i] = slotScale[i];
-		slotAnimation_.scale.itemStartScale[i] = slotScale[i];
-		slotAnimation_.scale.itemTargetScale[i] = slotScale[i];
+	slotAnimation_ = {};
+	for (std::size_t item = 0; item < selectionIndex_; ++item) {
+		const int slot = kInitialSlot[item];
+		slotIndex_[slot] = static_cast<int>(item);
+		slotPositions_[slot] = items[item]->GetPosition();
+		slotAnimation_.currentPosition[slot] = slotPositions_[slot];
+		slotAnimation_.currentScale[slot] = kSlotScale[slot];
+		itemSizes_[item] = items[item]->GetSize();
+		itemColors_[item] = items[item]->GetColor();
 	}
-	slotAnimation_.animationSpeed = 0.3f;
-	slotAnimation_.animationTimer = 0.0f;
-	slotAnimation_.isAnimating = false;
 
-	// 初期のスロットインデックスの設定
-	slotIndex_[0] = 2; // 上 = Exit
-	slotIndex_[1] = 0; // 中央 = Start
-	slotIndex_[2] = 1; // 下 = Option
-
-	/// ===スプライトの初期化=== ///
-	// 背景スプライト
-	backgroundSprite_ = std::make_unique<Object2d>();
-	backgroundSprite_->Initialize("White", MiiEngine::GroundType::Back);
-	backgroundSprite_->SetSize({ 2000.0f, 2000.0f });
-	backgroundSprite_->SetColor({ 0.0f, 0.0f, 0.0f, 1.0f });
-	backgroundSprite_->Update();
-
-	// タイトルスプライト
-	titleSprite_ = std::make_unique<Object2d>();
-	titleSprite_->Initialize("Title");
-	titleSprite_->SetPosition({ startPos_.x, windowSize.y / 4.0f });
-	titleSprite_->SetSize({ 1000.0f * scale_.x, 1000.0f * scale_.y });
-	titleSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-	titleSprite_->Update();
-
-	// 開始スプライト
-	selectSprite_.start_ = std::make_unique<Object2d>();
-	selectSprite_.start_->Initialize("Start");
-	selectSprite_.start_->SetPosition({ startPos_.x, startPos_.y });
-	selectSprite_.start_->SetSize({ 200.0f * scale_.x, 50.0f * scale_.y });
-	selectSprite_.start_->SetAnchorPoint({ 0.5f, 0.5f });
-	selectSprite_.start_->SetColor({ 0.8f, 0.8f, 0.8f, 1.0f }); // 未選択は灰色
-	selectSprite_.start_->Update();
-
-	// オプションスプライト
-	selectSprite_.option_ = std::make_unique<Object2d>();
-	selectSprite_.option_->Initialize("Option");
-	selectSprite_.option_->SetPosition({ startPos_.x, startPos_.y + spaceY_ });
-	selectSprite_.option_->SetSize({ 200.0f * scale_.x, 50.0f * scale_.y });
-	selectSprite_.option_->SetAnchorPoint({ 0.5f, 0.5f });
-	selectSprite_.option_->SetColor({ 0.8f, 0.8f, 0.8f, 1.0f }); // 未選択は灰色
-	selectSprite_.option_->Update();
-
-	// 終了スプライト
-	selectSprite_.exit_ = std::make_unique<Object2d>();
-	selectSprite_.exit_->Initialize("Exit");
-	selectSprite_.exit_->SetPosition({ startPos_.x, startPos_.y + spaceY_ * 2.0f });
-	selectSprite_.exit_->SetSize({ 200.0f * scale_.x, 50.0f * scale_.y });
-	selectSprite_.exit_->SetAnchorPoint({ 0.5f, 0.5f });
-	selectSprite_.exit_->SetColor({ 0.8f, 0.8f, 0.8f, 1.0f }); // 未選択は灰色
-	selectSprite_.exit_->Update();
-
-	// 選択オーバーレイスプライト
-	selectSprite_.overlay_ = std::make_unique<Object2d>();
-	selectSprite_.overlay_->Initialize("OverLay"); // テクスチャファイルパスは適宜変更
-	selectSprite_.overlay_->SetPosition({ startPos_.x, startPos_.y }); // 初期位置は開始の位置
-	selectSprite_.overlay_->SetSize({ 400.0f * scale_.x, 80.0f * scale_.y }); // メニュー項目より少し大きめ
-	selectSprite_.overlay_->SetAnchorPoint({ 0.5f, 0.5f });
-	selectSprite_.overlay_->SetColor({ 0.8f, 0.8f, 0.8f, 0.8f }); // 半透明の灰色
-	selectSprite_.overlay_->Update();
-
-	/// ===OptionUIの初期化=== ///
 	optionUI_ = std::make_unique<OptionUI>();
 	optionUI_->Initialize(OptionUI::Context::Title);
-
-	/// ===フラグの初期化=== ///
+	currentSelection_ = MenuSelection::Start;
 	isOptionOpen_ = false;
 	isGameStart_ = false;
-
-	// スプライトの位置更新
-	UpdateSlotSprites();
 }
 
 ///-------------------------------------------/// 
@@ -157,24 +90,21 @@ void TitleUI::Update() {
 /// アニメーションの更新
 ///-------------------------------------------///
 void TitleUI::UpdateAnimation(float deltaTime) {
-	if (!slotAnimation_.isAnimating) return;
-
-	slotAnimation_.animationTimer += deltaTime;
-
-	// tをクランプ
-	float t = slotAnimation_.animationTimer / slotAnimation_.animationSpeed;
-	if (t >= 1.0f) {
-		t = 1.0f;
-		slotAnimation_.isAnimating = false; // アニメーション終了
+	if (!slotAnimation_.isAnimating) {
+		return;
 	}
 
-	float easedT = Easing::EaseOutCubic(t); // 補間
-	for (int i = 0; i < selectionIndex_; i++) {
-		slotAnimation_.posY.itemCurrentY[i] = slotAnimation_.posY.itemStartY[i] +
-			(slotAnimation_.posY.itemTargetY[i] - slotAnimation_.posY.itemStartY[i]) * easedT;
-
-		slotAnimation_.scale.itemCurrentScale[i] = slotAnimation_.scale.itemStartScale[i] +
-			(slotAnimation_.scale.itemTargetScale[i] - slotAnimation_.scale.itemStartScale[i]) * easedT;
+	slotAnimation_.animationTimer += deltaTime;
+	const float t = (std::min)(slotAnimation_.animationTimer / kAnimationDuration, 1.0f);
+	slotAnimation_.isAnimating = t < 1.0f;
+	const float easedT = Easing::EaseOutCubic(t);
+	for (std::size_t i = 0; i < selectionIndex_; ++i) {
+		const auto& start = slotAnimation_.startPosition[i];
+		const auto& target = slotPositions_[i];
+		slotAnimation_.currentPosition[i] = {
+			std::lerp(start.x, target.x, easedT), std::lerp(start.y, target.y, easedT)
+		};
+		slotAnimation_.currentScale[i] = std::lerp(kSlotScale[0], kSlotScale[i], easedT);
 	}
 }
 
@@ -182,31 +112,25 @@ void TitleUI::UpdateAnimation(float deltaTime) {
 /// スプライトの位置更新
 ///-------------------------------------------///
 void TitleUI::UpdateSlotSprites() {
-	// スプライトの配列（
-	Object2d* sprites[selectionIndex_] = {
-		selectSprite_.start_.get(),
-		selectSprite_.option_.get(),
-		selectSprite_.exit_.get()
+	Object2d* sprites[] = {
+		selectSprite_.start_.get(), selectSprite_.option_.get(), selectSprite_.exit_.get()
 	};
 
-	for (int slot = 0; slot < selectionIndex_; slot++) {
-		Object2d* sp = sprites[slotIndex_[slot]];
+	for (std::size_t slot = 0; slot < selectionIndex_; ++slot) {
+		const int item = slotIndex_[slot];
+		auto& sprite = *sprites[item];
+		const float initialScale = kSlotScale[kInitialSlot[item]];
+		sprite.SetPosition(slotAnimation_.currentPosition[slot]);
+		sprite.SetSize(itemSizes_[item] * (slotAnimation_.currentScale[slot] / initialScale));
 
-		sp->SetPosition({ startPos_.x, slotAnimation_.posY.itemCurrentY[slot] });
-		sp->SetSize({
-			200.0f * slotAnimation_.scale.itemCurrentScale[slot].x,
-			 50.0f * slotAnimation_.scale.itemCurrentScale[slot].y
-			});
-
-		if (slot == 1) {
-			sp->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-		} else {
-			sp->SetColor({ 0.6f, 0.6f, 0.6f, 0.6f });
-		}
+		const float tint = kSlotScale[slot] / initialScale;
+		const auto& color = itemColors_[item];
+		sprite.SetColor({
+			(std::min)(color.x * tint, 1.0f), (std::min)(color.y * tint, 1.0f),
+			(std::min)(color.z * tint, 1.0f), (std::min)(color.w * tint, 1.0f)
+		});
 	}
 }
-
-
 
 ///-------------------------------------------/// 
 /// 選択状態の更新
@@ -276,32 +200,17 @@ void TitleUI::UpdateMenuSelection() {
 ///-------------------------------------------/// 
 /// スロットアニメーションの開始
 ///-------------------------------------------///
-void TitleUI::StartSlotAnimation(bool flag) {
-	// 目標Y
-	float targetY[selectionIndex_] = {
-		startPos_.y - spaceY_,
-		startPos_.y,
-		startPos_.y + spaceY_
-	};
-	// 目標スケール
-	Vector2 targetScale[selectionIndex_] = {
-		sideScale_, centerScale_, sideScale_
-	};
-
-	// ★開始Y座標をローテーション方向の逆にずらす★
-   // 上キー(isUp=true)  → アイテムは下から上へ動く → 開始はひとつ下の位置
-   // 下キー(isUp=false) → アイテムは上から下へ動く → 開始はひとつ上の位置
-	float offset = flag ? -spaceY_ : spaceY_;
-
-	for (int i = 0; i < selectionIndex_; i++) {
-		slotAnimation_.posY.itemStartY[i] = targetY[i] + offset; // ずらした位置からスタート
-		slotAnimation_.posY.itemTargetY[i] = targetY[i];
-		slotAnimation_.scale.itemStartScale[i] = sideScale_;          // アニメ前は全部小さく
-		slotAnimation_.scale.itemTargetScale[i] = targetScale[i];
+void TitleUI::StartSlotAnimation(bool isUp) {
+	for (std::size_t slot = 0; slot < selectionIndex_; ++slot) {
+		if (isUp && slot > 0) {
+			slotAnimation_.startPosition[slot] = slotPositions_[slot - 1];
+		} else if (!isUp && slot + 1 < selectionIndex_) {
+			slotAnimation_.startPosition[slot] = slotPositions_[slot + 1];
+		} else {
+			const auto neighbor = isUp ? slot + 1 : slot - 1;
+			slotAnimation_.startPosition[slot] = slotPositions_[slot] * 2.0f - slotPositions_[neighbor];
+		}
 	}
-
-	// 中央スロットだけ開始スケールを少し大きめにする（見た目が自然になる）
-	slotAnimation_.scale.itemStartScale[1] = sideScale_;
 
 	slotAnimation_.animationTimer = 0.0f;
 	slotAnimation_.isAnimating = true;

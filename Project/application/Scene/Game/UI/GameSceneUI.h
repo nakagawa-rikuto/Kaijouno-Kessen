@@ -35,6 +35,9 @@ public:
 private:
 	Player* player_ = nullptr;
 	std::array<Object2d, 4> reticleMarks_;
+	std::array<Vector2, 4> reticleOffsets_{};
+	std::array<Vector2, 4> reticleSizes_{};
+	std::array<Vector4, 4> reticleColors_{};
 
 	/// ===Class=== ///
 	// PlayerUI

@@ -9,6 +9,9 @@
 #include "Engine/Scene/ParticleEditor/ParticleEditorScene.h"
 #include "application/Scene/Debug/AttackEditorScene.h"
 #endif // _DEBUG
+#ifdef USE_IMGUI
+#include "application/Scene/Debug/UIEditorScene.h"
+#endif
 
 namespace MiiEngine {
 	///-------------------------------------------/// 
@@ -39,6 +42,10 @@ namespace MiiEngine {
 			// 攻撃エディターシーン
 			return std::make_unique<AttackEditorScene>();
 #endif // _DEBUG
+#ifdef USE_IMGUI
+		} else if (type == SceneType::UIEditor) {
+			return std::make_unique<UIEditorScene>();
+#endif
 		}
 		return nullptr;
 	}
