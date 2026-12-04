@@ -281,8 +281,12 @@ namespace MiiEngine {
 			// デバッグレイヤーを有効化
 			debugController->EnableDebugLayer();
 
-			// さらにGPU側でもチェックを行うようにする
-			debugController->SetEnableGPUBasedValidation(TRUE);
+			// GPU側の検証は負荷が大きいため、調査時だけ有効にする。
+			wchar_t validationSetting[2]{};
+			const bool enableGpuValidation = GetEnvironmentVariableW(
+				L"KAIJOUNOKESSEN_GPU_VALIDATION", validationSetting, _countof(validationSetting)) == 1
+				&& validationSetting[0] == L'1';
+			debugController->SetEnableGPUBasedValidation(enableGpuValidation ? TRUE : FALSE);
 		}
 	}
 

@@ -62,19 +62,23 @@ namespace MiiEngine {
 
 		/// ===カメラの設定=== ///
 		camera_ = Service::Camera::GetActiveCamera();
+		if (!camera_) {
+			return;
+		}
 
-		/// ===Matrixの作成=== ///
-		const Matrix4x4& viewProjectionMatrix = camera_->GetViewProjectionMatrix();
-		Matrix4x4 worldViewProjectionMatrix = viewProjectionMatrix;
-
-		// Dataの代入
-		wvpData_->WVP = worldViewProjectionMatrix;
+		wvpData_->WVP = camera_->GetViewProjectionMatrix();
 	}
 
 	///-------------------------------------------/// 
 	/// 描画
 	///-------------------------------------------///
 	void LineObject3D::Draw() {
+		// カメラがないフレームのラインは破棄する
+		if (!camera_) {
+			Reset();
+			return;
+		}
+
 		/// ===線が描画されてなかったら早期リターン=== ///
 		if (lineIndex_ == 0) {
 			return;

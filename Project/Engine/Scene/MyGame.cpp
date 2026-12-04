@@ -81,7 +81,12 @@ namespace MiiEngine {
 		// シーンマネージャの初期化
 		sceneManager_ = std::make_unique<SceneManager>();
 		sceneManager_->Initialize(sceneFactory_.get(), spriteManager_.get());
-		sceneManager_->ChangeScene(SceneType::ParticleEditor);   //　スタートシーンの設定
+		// スタートシーンの設定
+#ifdef _DEBUG
+		sceneManager_->ChangeScene(SceneType::Select);
+#else
+		sceneManager_->ChangeScene(SceneType::Title);
+#endif
 	}
 
 	///-------------------------------------------/// 
