@@ -224,6 +224,7 @@ void GameScene::LoadParticle() {
 	Service::Particle::LoadParticleDefinition("followflame.json");           // 攻撃時の追尾炎
 	Service::Particle::LoadParticleDefinition("DiveArea.json");              // 危険エリア
 	Service::Particle::LoadParticleDefinition("Explosion.json");             // 危険エリアの着弾時
+	Service::Particle::LoadParticleDefinition("EnemyGroundSplash.json");     // 地面への着弾・着地時
 	Service::Particle::LoadParticleDefinition("EnemyHitEffect.json");        // 被弾時
 	Service::Particle::LoadParticleDefinition("EnemyDeathParticle.json");    // 死亡時
 	Service::Particle::LoadParticleDefinition("Charge.json");                // チャージ時

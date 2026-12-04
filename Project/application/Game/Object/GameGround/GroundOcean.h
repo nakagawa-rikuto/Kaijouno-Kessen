@@ -44,6 +44,9 @@ public:
 	/// <param name="strength">波紋の強度。</param>
 	void AddRipple(const Vector3& pos, float radius, float strength);
 
+	// 攻撃の着弾位置を水面に投影し、波紋と水しぶきを出す。
+	void AddImpactSplash(const Vector3& pos, float radius, float strength);
+
 public: /// ===衝突処理=== ///
 
 	/// <summary>

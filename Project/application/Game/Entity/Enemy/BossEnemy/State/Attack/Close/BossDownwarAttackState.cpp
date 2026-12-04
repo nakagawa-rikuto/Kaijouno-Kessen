@@ -10,6 +10,7 @@
 // Math
 #include <Math/sMath.h>
 #include <Math/EasingMath.h>
+#include <Math/MatrixMath.h>
 
 ///-------------------------------------------/// 
 /// 開始時に呼び出す
@@ -176,6 +177,11 @@ void BossDownwarAttackState::UpdateStrike() {
 
 	// フェーズ遷移
 	if (rawT >= 1.0f) {
+		const auto& bossTransform = boss_->GetTransform();
+		const auto strikeWorld = Math::MakeAffineQuaternionMatrix(bossTransform.scale, state_.rotation,
+			bossTransform.translate + state_.velocity);
+		const Vector3 impactPosition = Math::TransformCoordinates(state_.weaponPosition, strikeWorld);
+		boss_->GetGroundOcean()->AddImpactSplash(impactPosition, 3.0f, 1.0f);
 		// タイマーをリセット
 		state_.phaseTimer = 0.0f;
 		// ホールドダウンの有無で遷移先を変える
@@ -208,8 +214,6 @@ void BossDownwarAttackState::UpdateHoldDown() {
 
 	// フェーズ遷移
 	if (t >= 1.0f) {
-		// 波紋を生成
-		boss_->GetGroundOcean()->AddRipple(boss_->GetWeapon().GetWorldTranslate(), 1.0f, 50.0f);
 		// タイマーリセット
 		state_.phaseTimer = 0.0f;
 		// リカバリーへ遷移

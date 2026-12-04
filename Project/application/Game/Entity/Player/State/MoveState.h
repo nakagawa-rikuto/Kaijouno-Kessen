@@ -6,11 +6,6 @@
 #include "Math/Vector3.h"
 #include "Math/Quaternion.h"
 
-/// ===前方宣言=== ///
-namespace MiiEngine {
-	class ParticleGroup;
-}
-
 ///=====================================================/// 
 /// MoveState
 ///=====================================================///
@@ -31,6 +26,9 @@ public:
 	/// </summary>
 	void Update() override;
 
+	// アニメーションとワールド行列の更新後に接地エフェクトを出す。
+	void UpdateFootsteps(const Vector3& previousPosition);
+
 	/// <summary>
 	/// ステートの終了処理
 	/// </summary>
@@ -45,15 +43,9 @@ private:
 	};
 	State state_{}; // 現在の状態
 
-	// 移動パーティクル
-	MiiEngine::ParticleGroup* moveParticle_ = nullptr;
+	float previousRunPhase_ = 0.0f;
 
 private:
-
-	/// <summary>
-	/// パーティクルの停止
-	/// </summary>
-	void StopMoveParticle();
 
 	/// <summary>
 	/// 移動処理

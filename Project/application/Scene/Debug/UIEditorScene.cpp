@@ -112,6 +112,18 @@ namespace {
 		}
 		return true;
 	}
+
+	std::optional<std::size_t> FindIncluded(const UILayout::Layout& layout, std::optional<std::size_t> preferred) {
+		if (preferred && *preferred < layout.size() && layout[*preferred].included) {
+			return preferred;
+		}
+		for (std::size_t i = 0; i < layout.size(); ++i) {
+			if (layout[i].included) {
+				return i;
+			}
+		}
+		return std::nullopt;
+	}
 }
 
 void UIEditorScene::Initialize() {
@@ -128,9 +140,8 @@ void UIEditorScene::Initialize() {
 void UIEditorScene::Reload(Document& document) {
 	UILayout::LoadStatus status;
 	document.layout = UILayout::Load(screen_, &status);
-	document.selected = (std::min)(document.selected, document.layout.size() - 1);
+	SelectSprite(document, FindIncluded(document.layout, document.selected));
 	document.dirty = false;
-	dragging_ = false;
 	switch (status) {
 	case UILayout::LoadStatus::Loaded:
 		document.status = "読み込みました";
@@ -141,6 +152,17 @@ void UIEditorScene::Reload(Document& document) {
 	case UILayout::LoadStatus::Invalid:
 		document.status = "JSONを読み込めないため、既定値を表示しています。";
 		break;
+	}
+}
+
+void UIEditorScene::SelectSprite(Document& document, std::optional<std::size_t> index) {
+	document.selected = index;
+	dragging_ = false;
+	if (index) {
+		const auto display = document.layout[*index].display;
+		if (display == UILayout::Display::Keyboard || display == UILayout::Display::Controller) {
+			document.previewController = display == UILayout::Display::Controller;
+		}
 	}
 }
 
@@ -216,26 +238,27 @@ void UIEditorScene::Update() {
 
 void UIEditorScene::DrawProperties(Document& document) {
 	DrawAddSprite(document);
+	DrawRestoreSprite(document);
+	if (!document.selected) {
+		ImGui::TextDisabled("スプライトがありません。");
+		return;
+	}
+
 	const auto label = [](const UILayout::Sprite& sprite) {
-		std::string text = UILayout::IsCustom(sprite.id)
+		return UILayout::IsCustom(sprite.id)
 			? "追加 " + sprite.id.substr(UILayout::CustomPrefix.size()) + " / " + sprite.texture
 			: SpriteLabel(sprite.id.c_str());
-		if (!sprite.included) {
-			text += "（削除）";
-		}
-		return text;
 	};
-	if (ImGui::BeginCombo("スプライト", label(document.layout[document.selected]).c_str())) {
+	if (ImGui::BeginCombo("スプライト", label(document.layout[*document.selected]).c_str())) {
 		for (std::size_t i = 0; i < document.layout.size(); ++i) {
 			const auto& sprite = document.layout[i];
+			if (!sprite.included) {
+				continue;
+			}
 			ImGui::PushID(sprite.id.c_str());
 			const bool active = i == document.selected;
 			if (ImGui::Selectable(label(sprite).c_str(), active)) {
-				document.selected = i;
-				if (sprite.display == UILayout::Display::Keyboard || sprite.display == UILayout::Display::Controller) {
-					document.previewController = sprite.display == UILayout::Display::Controller;
-				}
-				dragging_ = false;
+				SelectSprite(document, i);
 			}
 			if (active) ImGui::SetItemDefaultFocus();
 			ImGui::PopID();
@@ -243,16 +266,7 @@ void UIEditorScene::DrawProperties(Document& document) {
 		ImGui::EndCombo();
 	}
 
-	auto& sprite = document.layout[document.selected];
-	if (!sprite.included) {
-		ImGui::TextWrapped("この項目はJSONに保存されません。");
-		if (ImGui::Button("既定値で復元")) {
-			sprite = UILayout::Get(UILayout::Defaults(screen_), sprite.id);
-			document.dirty = true;
-		}
-		return;
-	}
-
+	auto& sprite = document.layout[*document.selected];
 	document.dirty |= DrawTexturePicker(sprite.texture);
 
 	constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
@@ -269,13 +283,41 @@ void UIEditorScene::DrawProperties(Document& document) {
 	}
 	if (ImGui::Button("JSONから削除")) {
 		if (custom) {
-			document.layout.erase(document.layout.begin() + static_cast<std::ptrdiff_t>(document.selected));
-			document.selected = (std::min)(document.selected, document.layout.size() - 1);
+			document.layout.erase(document.layout.begin() + static_cast<std::ptrdiff_t>(*document.selected));
 		} else {
 			sprite.included = false;
 		}
+		SelectSprite(document, FindIncluded(document.layout, document.selected));
 		document.dirty = true;
-		dragging_ = false;
+	}
+}
+
+void UIEditorScene::DrawRestoreSprite(Document& document) {
+	const auto canRestore = [](const UILayout::Sprite& sprite) {
+		return !sprite.included && !UILayout::IsCustom(sprite.id);
+	};
+	if (!std::ranges::any_of(document.layout, canRestore)) {
+		return;
+	}
+
+	if (ImGui::Button("削除した既定項目を復元")) {
+		ImGui::OpenPopup("削除した既定項目");
+	}
+	if (ImGui::BeginPopup("削除した既定項目")) {
+		for (std::size_t i = 0; i < document.layout.size(); ++i) {
+			auto& sprite = document.layout[i];
+			if (!canRestore(sprite)) {
+				continue;
+			}
+			ImGui::PushID(sprite.id.c_str());
+			if (ImGui::Selectable(SpriteLabel(sprite.id.c_str()))) {
+				sprite = UILayout::Get(UILayout::Defaults(screen_), sprite.id);
+				SelectSprite(document, i);
+				document.dirty = true;
+			}
+			ImGui::PopID();
+		}
+		ImGui::EndPopup();
 	}
 }
 
@@ -306,9 +348,8 @@ void UIEditorScene::DrawAddSprite(Document& document) {
 			std::move(id), newTexture_, { UILayout::Width * 0.5f, UILayout::Height * 0.5f },
 			{ width * scale, height * scale }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f
 		});
-		document.selected = document.layout.size() - 1;
+		SelectSprite(document, document.layout.size() - 1);
 		document.dirty = true;
-		dragging_ = false;
 		ImGui::CloseCurrentPopup();
 	}
 	ImGui::SameLine();
@@ -363,16 +404,16 @@ void UIEditorScene::DrawPreview(Document& document) {
 	const ImVec2 canvasSize{ UILayout::Width * scale, UILayout::Height * scale };
 	const ImVec2 bottomRight{ origin.x + canvasSize.x, origin.y + canvasSize.y };
 	ImGui::InvisibleButton("Canvas", canvasSize);
-	auto& selected = document.layout[document.selected];
-	const bool selectedVisible = selected.included && UILayout::ShowsForDevice(selected.display, document.previewController);
+	auto* selected = document.selected ? &document.layout[*document.selected] : nullptr;
+	const bool selectedVisible = selected && UILayout::ShowsForDevice(selected->display, document.previewController);
 	const auto& io = ImGui::GetIO();
 	if (ImGui::IsItemActivated()) {
-		dragging_ = selectedVisible && Contains(SpriteCorners(selected, origin, scale), io.MousePos);
+		dragging_ = selectedVisible && Contains(SpriteCorners(*selected, origin, scale), io.MousePos);
 	}
-	if (dragging_ && ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left) &&
+	if (selectedVisible && dragging_ && ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left) &&
 		(io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f)) {
-		selected.position.x = std::clamp(selected.position.x + io.MouseDelta.x / scale, -100000.0f, 100000.0f);
-		selected.position.y = std::clamp(selected.position.y + io.MouseDelta.y / scale, -100000.0f, 100000.0f);
+		selected->position.x = std::clamp(selected->position.x + io.MouseDelta.x / scale, -100000.0f, 100000.0f);
+		selected->position.y = std::clamp(selected->position.y + io.MouseDelta.y / scale, -100000.0f, 100000.0f);
 		document.dirty = true;
 	}
 
@@ -393,9 +434,9 @@ void UIEditorScene::DrawPreview(Document& document) {
 			{ 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f }, color);
 	}
 	if (selectedVisible) {
-		const auto corners = SpriteCorners(selected, origin, scale);
+		const auto corners = SpriteCorners(*selected, origin, scale);
 		draw->AddPolyline(corners.data(), static_cast<int>(corners.size()), IM_COL32(94, 213, 255, 255), ImDrawFlags_Closed, 1.5f);
-		const ImVec2 anchor{ origin.x + selected.position.x * scale, origin.y + selected.position.y * scale };
+		const ImVec2 anchor{ origin.x + selected->position.x * scale, origin.y + selected->position.y * scale };
 		draw->AddCircleFilled(anchor, 3.0f, IM_COL32(94, 213, 255, 255));
 	}
 	draw->PopClipRect();

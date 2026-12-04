@@ -1,6 +1,7 @@
 #include "GroundOcean.h"
 // Service
 #include "Service/Camera.h"
+#include "Service/Particle.h"
 
 namespace {
 	constexpr char kSeabedModelName[] = "RockSebed";
@@ -81,6 +82,13 @@ void GroundOcean::ShowImGui() {
 void GroundOcean::AddRipple(const Vector3& pos, float radius, float strength) {
 	// 波紋の追加
 	fftOcean_->AddRipple(pos, radius, strength);
+}
+
+void GroundOcean::AddImpactSplash(const Vector3& pos, float radius, float strength) {
+	Vector3 surfacePosition{ pos.x, GetAABB().max.y, pos.z };
+	AddRipple(surfacePosition, radius, strength);
+	surfacePosition.y += 0.1f;
+	Service::Particle::Emit("EnemyGroundSplash", surfacePosition);
 }
 
 ///-------------------------------------------/// 

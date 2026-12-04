@@ -1,0 +1,84 @@
+{
+  "version": 2,
+  "name": "EnemyGroundSplash",
+  "emitters": [
+    {
+      "name": "ImpactDroplets",
+      "enabled": true,
+      "billboard": true,
+      "blend": 2,
+      "modules": [0, 2, 4, 5],
+      "colorKeys": [
+        { "time": 0.0, "value": [0.84, 0.96, 1.0, 0.93] },
+        { "time": 0.45, "value": [0.63, 0.87, 1.0, 0.76] },
+        { "time": 1.0, "value": [0.42, 0.72, 0.94, 0.0] }
+      ],
+      "scaleKeys": [
+        { "time": 0.0, "value": [0.48, 0.92, 1.0, 0.0] },
+        { "time": 0.35, "value": [0.52, 0.72, 1.0, 0.0] },
+        { "time": 1.0, "value": [0.15, 0.22, 1.0, 0.0] }
+      ],
+      "settings": {
+        "name": "ImpactDroplets",
+        "modelName": "plane",
+        "shape": "None",
+        "maxInstance": 32,
+        "emission": {
+          "isBurst": true,
+          "burstCount": 32,
+          "lifetimeMin": 0.46,
+          "lifetimeMax": 0.68
+        },
+        "appearance": {
+          "texturePath": "circle2"
+        },
+        "physics": {
+          "explosionRange": [0.65, 0.0, 0.65],
+          "velocityMin": [-6.5, 5.5, -6.5],
+          "velocityMax": [6.5, 8.5, 6.5],
+          "gravity": -24.0,
+          "useRandomVelocity": true
+        }
+      }
+    },
+    {
+      "name": "SurfaceSpray",
+      "enabled": true,
+      "billboard": true,
+      "blend": 2,
+      "modules": [0, 2, 4, 5],
+      "colorKeys": [
+        { "time": 0.0, "value": [0.69, 0.88, 1.0, 0.56] },
+        { "time": 0.4, "value": [0.65, 0.86, 0.98, 0.37] },
+        { "time": 1.0, "value": [0.52, 0.77, 0.94, 0.0] }
+      ],
+      "scaleKeys": [
+        { "time": 0.0, "value": [0.43, 0.3, 1.0, 0.0] },
+        { "time": 0.45, "value": [0.68, 0.44, 1.0, 0.0] },
+        { "time": 1.0, "value": [0.9, 0.57, 1.0, 0.0] }
+      ],
+      "settings": {
+        "name": "SurfaceSpray",
+        "modelName": "plane",
+        "shape": "None",
+        "maxInstance": 24,
+        "emission": {
+          "isBurst": true,
+          "burstCount": 24,
+          "lifetimeMin": 0.24,
+          "lifetimeMax": 0.4
+        },
+        "appearance": {
+          "texturePath": "circle"
+        },
+        "physics": {
+          "explosionRange": [0.4, 0.0, 0.4],
+          "velocityMax": [10.5, 0.0, 10.5],
+          "upwardForce": 2.6,
+          "gravity": -14.0,
+          "useRandomVelocity": false
+        }
+      }
+    }
+  ]
+}

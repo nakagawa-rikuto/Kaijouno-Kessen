@@ -169,7 +169,7 @@ void BossBulletManager::UpdateMissiles(Player& player, GroundOcean& ground, floa
 		missile.impactArea.Hide();
 		missile.bullet.reset();
 		const auto& impactPosition = missile.impactArea.GetPosition();
-		ground.AddRipple(impactPosition, 1.5f, 0.5f);
+		ground.AddImpactSplash(impactPosition, 3.0f, 0.5f);
 		if (missile.impactArea.Contains(playerPosition)) {
 			player.ReceiveDamage(1, impactPosition);
 		}

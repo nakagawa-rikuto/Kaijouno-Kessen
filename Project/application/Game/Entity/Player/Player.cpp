@@ -167,7 +167,11 @@ void Player::Update() {
 /// 開始アニメーション時の更新
 ///-------------------------------------------///
 void Player::UpdateAnimation() {
+	const Vector3 previousPosition = transform_.translate;
 	GameCharacter::Update();
+	if (auto* moveState = dynamic_cast<MoveState*>(currentState_.get())) {
+		moveState->UpdateFootsteps(previousPosition);
+	}
 	const auto* animation = static_cast<const MiiEngine::AnimationModel*>(object3d_->GetModelCommon());
 	weapon_->UpdateAnimationAttack(animation->GetAnimationTime(), animation->GetAnimationNormalizeTime(),
 		animation->IsAnimationFinished());

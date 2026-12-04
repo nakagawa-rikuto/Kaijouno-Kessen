@@ -184,9 +184,7 @@ void BossDiveAttackState::UpdateFall() {
 			boss_->GetPlayer()->ReceiveDamage(1, targetPosition_);
 		}
 		impactArea_.Hide();
-		// 波紋を生成
-		boss_->GetGroundOcean()->AddRipple(targetPosition_, 1.0f, 0.1f);
-		boss_->GetGroundOcean()->AddRipple(boss_->GetWeapon().GetWorldTranslate(), 1.5f, 0.5f);
+		boss_->GetGroundOcean()->AddImpactSplash(targetPosition_, 4.0f, 0.8f);
 		if (landing_ == Landing::GroundBattle) {
 			phase_ = Phase::Finished;
 			isFinished_ = true;

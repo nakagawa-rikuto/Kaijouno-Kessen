@@ -3,6 +3,7 @@
 #include "application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossDiveAttackState.h"
 #include "application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.h"
 #include "application/Game/Entity/Player/Player.h"
+#include "application/Game/Object/GameGround/GroundOcean.h"
 #include "Math/sMath.h"
 #include "Service/Particle.h"
 #include <algorithm>
@@ -78,6 +79,7 @@ void BossDangerAreaAttackState::ResolveDueAreas() {
 	while (!areas_.empty() && areas_.front().impactTime <= elapsed_) {
 		const auto& area = areas_.front().area;
 		Service::Particle::Emit("Explosion", area.GetPosition());
+		boss_->GetGroundOcean()->AddImpactSplash(area.GetPosition(), (std::max)(component_.radius, 2.0f), 0.7f);
 		if (area.Contains(playerPosition)) {
 			++damageCount;
 			damageSource = area.GetPosition();

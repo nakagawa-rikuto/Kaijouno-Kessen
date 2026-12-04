@@ -1,402 +1,16 @@
 {
+  "version": 3,
   "sprites": {
-    "boss.hp.background": {
-      "anchor": [
-        0.0,
-        0.0
-      ],
-      "color": [
-        0.10000000149011612,
-        0.10000000149011612,
-        0.10000000149011612,
-        1.0
-      ],
-      "position": [
-        1152.0,
-        86.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        700.0,
-        28.0
-      ],
-      "texture": "White"
-    },
-    "boss.hp.bar": {
-      "anchor": [
-        0.0,
-        0.0
-      ],
-      "color": [
-        0.10000000149011612,
-        0.8500000238418579,
-        0.20000000298023224,
-        1.0
-      ],
-      "position": [
-        1152.0,
-        86.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        700.0,
-        28.0
-      ],
-      "texture": "White"
-    },
-    "boss.hp.damage": {
-      "anchor": [
-        0.0,
-        0.0
-      ],
-      "color": [
-        0.8999999761581421,
-        0.15000000596046448,
-        0.15000000596046448,
-        1.0
-      ],
-      "position": [
-        1152.0,
-        86.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        700.0,
-        28.0
-      ],
-      "texture": "White"
-    },
-    "boss.hp.frame": {
-      "anchor": [
-        0.0,
-        0.0
-      ],
-      "color": [
-        0.8999999761581421,
-        0.949999988079071,
-        1.0,
-        0.949999988079071
-      ],
-      "position": [
-        1150.0,
-        85.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        704.0,
-        32.0
-      ],
-      "texture": "White"
-    },
-    "hud.attackMouse": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "position": [
-        1273.0,
-        1024.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        59.0,
-        59.0
-      ],
-      "texture": "leftMouseButton"
-    },
-    "hud.bossLabel": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "position": [
-        1200.0,
-        51.04933166503906
-      ],
-      "rotation": 0.0,
-      "size": [
-        128.0,
-        52.0
-      ],
-      "texture": "HudBoss"
-    },
-    "hud.cameraIcon": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        0.0,
-        0.0,
-        0.0,
-        1.0
-      ],
-      "position": [
-        1813.0,
-        945.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        58.0,
-        58.0
-      ],
-      "texture": "CameraUI"
-    },
-    "hud.cameraMouse": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "position": [
-        1813.0,
-        1024.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        59.0,
-        59.0
-      ],
-      "texture": "mouseHorizontal"
-    },
-    "hud.cameraPad": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "position": [
-        1813.0,
-        1024.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        62.0,
-        62.0
-      ],
-      "texture": "rightStick"
-    },
-    "hud.dodgeKey": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "position": [
-        1633.0,
-        1024.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        59.0,
-        59.0
-      ],
-      "texture": "spaceKey"
-    },
-    "hud.moveKeyA": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "position": [
-        1055.0,
-        1041.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        39.0,
-        39.0
-      ],
-      "texture": "aKey"
-    },
-    "hud.moveKeyD": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "position": [
-        1131.0,
-        1041.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        39.0,
-        39.0
-      ],
-      "texture": "dKey"
-    },
-    "hud.moveKeyS": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "position": [
-        1093.0,
-        1041.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        39.0,
-        39.0
-      ],
-      "texture": "sKey"
-    },
-    "hud.moveKeyW": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "position": [
-        1093.0,
-        1006.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        39.0,
-        39.0
-      ],
-      "texture": "wKey"
-    },
-    "hud.optionKey": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "position": [
-        180.0,
-        160.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        57.0,
-        57.0
-      ],
-      "texture": "escapeKey"
-    },
-    "hud.optionLabel": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "position": [
-        100.0,
-        160.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        112.0,
-        28.0
-      ],
-      "texture": "HudOptions"
-    },
     "hud.playerLabel": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
+      "texture": "HudPlayer",
       "position": [
         106.0,
-        51.04933166503906
+        68.0
       ],
-      "rotation": 0.0,
       "size": [
         172.0,
         52.0
       ],
-      "texture": "HudPlayer"
-    },
-    "hud.weaponIcon": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        0.0,
-        0.0,
-        0.0,
-        1.0
-      ],
-      "position": [
-        1453.0,
-        945.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        58.0,
-        58.0
-      ],
-      "texture": "HudSwap"
-    },
-    "hud.weaponMouse": {
       "anchor": [
         0.5,
         0.5
@@ -407,18 +21,18 @@
         1.0,
         1.0
       ],
-      "position": [
-        1453.0,
-        1024.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        59.0,
-        59.0
-      ],
-      "texture": "scrollWheel"
+      "rotation": 0.0
     },
-    "hud.weaponPad": {
+    "hud.bossLabel": {
+      "texture": "HudBoss",
+      "position": [
+        1200.0,
+        51.04933166503906
+      ],
+      "size": [
+        128.0,
+        52.0
+      ],
       "anchor": [
         0.5,
         0.5
@@ -429,40 +43,40 @@
         1.0,
         1.0
       ],
+      "rotation": 0.0
+    },
+    "hud.optionLabel": {
+      "texture": "HudOptions",
       "position": [
-        1453.0,
-        1024.0
+        100.0,
+        160.0
       ],
-      "rotation": 0.0,
       "size": [
-        63.0,
-        63.0
+        112.0,
+        28.0
       ],
-      "texture": "yButton"
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": 0.0
     },
     "menuButton": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
+      "texture": "menuButton",
       "position": [
         180.0,
         160.0
       ],
-      "rotation": 0.0,
       "size": [
         54.0,
         54.0
       ],
-      "texture": "menuButton"
-    },
-    "player.aButton": {
       "anchor": [
         0.5,
         0.5
@@ -473,128 +87,40 @@
         1.0,
         1.0
       ],
+      "rotation": 0.0
+    },
+    "hud.optionKey": {
+      "texture": "escapeKey",
       "position": [
-        1633.0,
-        1024.0
+        180.0,
+        160.0
       ],
-      "rotation": 0.0,
       "size": [
         57.0,
         57.0
       ],
-      "texture": "aButton"
-    },
-    "player.attack": {
       "anchor": [
         0.5,
         0.5
       ],
       "color": [
-        0.0,
-        0.0,
-        0.0,
+        1.0,
+        1.0,
+        1.0,
         1.0
       ],
-      "position": [
-        1273.0,
-        945.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        58.0,
-        58.0
-      ],
-      "texture": "AttackUI"
-    },
-    "player.dodge": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        0.0,
-        0.0,
-        0.0,
-        1.0
-      ],
-      "position": [
-        1633.0,
-        945.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        58.0,
-        58.0
-      ],
-      "texture": "DodgeUI"
-    },
-    "player.hp.background": {
-      "anchor": [
-        0.0,
-        0.0
-      ],
-      "color": [
-        0.10000000149011612,
-        0.10000000149011612,
-        0.10000000149011612,
-        1.0
-      ],
-      "position": [
-        41.0,
-        86.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        400.0,
-        28.0
-      ],
-      "texture": "White"
-    },
-    "player.hp.bar": {
-      "anchor": [
-        0.0,
-        0.0
-      ],
-      "color": [
-        0.10000000149011612,
-        0.8500000238418579,
-        0.20000000298023224,
-        1.0
-      ],
-      "position": [
-        41.0,
-        86.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        400.0,
-        28.0
-      ],
-      "texture": "White"
-    },
-    "player.hp.damage": {
-      "anchor": [
-        0.0,
-        0.0
-      ],
-      "color": [
-        0.8999999761581421,
-        0.15000000596046448,
-        0.15000000596046448,
-        1.0
-      ],
-      "position": [
-        41.0,
-        86.0
-      ],
-      "rotation": 0.0,
-      "size": [
-        400.0,
-        28.0
-      ],
-      "texture": "White"
+      "rotation": 0.0
     },
     "player.hp.frame": {
+      "texture": "White",
+      "position": [
+        40.0,
+        85.0
+      ],
+      "size": [
+        404.0,
+        32.0
+      ],
       "anchor": [
         0.0,
         0.0
@@ -605,62 +131,282 @@
         1.0,
         0.949999988079071
       ],
+      "rotation": 0.0
+    },
+    "player.hp.background": {
+      "texture": "White",
       "position": [
-        40.0,
+        41.0,
+        86.0
+      ],
+      "size": [
+        400.0,
+        28.0
+      ],
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "color": [
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "player.hp.damage": {
+      "texture": "White",
+      "position": [
+        41.0,
+        86.0
+      ],
+      "size": [
+        400.0,
+        28.0
+      ],
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "color": [
+        0.8999999761581421,
+        0.15000000596046448,
+        0.15000000596046448,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "player.hp.bar": {
+      "texture": "White",
+      "position": [
+        41.0,
+        86.0
+      ],
+      "size": [
+        400.0,
+        28.0
+      ],
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "color": [
+        0.10000000149011612,
+        0.8500000238418579,
+        0.20000000298023224,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "boss.hp.frame": {
+      "texture": "White",
+      "position": [
+        1150.0,
         85.0
       ],
-      "rotation": 0.0,
       "size": [
-        404.0,
+        704.0,
         32.0
       ],
-      "texture": "White"
-    },
-    "player.leftStick": {
       "anchor": [
-        0.5,
-        0.5
+        0.0,
+        0.0
       ],
       "color": [
+        0.8999999761581421,
+        0.949999988079071,
         1.0,
-        1.0,
-        1.0,
+        0.949999988079071
+      ],
+      "rotation": 0.0
+    },
+    "boss.hp.background": {
+      "texture": "White",
+      "position": [
+        1152.0,
+        86.0
+      ],
+      "size": [
+        700.0,
+        28.0
+      ],
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "color": [
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
         1.0
       ],
+      "rotation": 0.0
+    },
+    "boss.hp.damage": {
+      "texture": "White",
       "position": [
-        1093.0,
-        1024.0
+        1152.0,
+        86.0
       ],
-      "rotation": 0.0,
       "size": [
-        62.0,
-        62.0
+        700.0,
+        28.0
       ],
-      "texture": "leftStick"
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "color": [
+        0.8999999761581421,
+        0.15000000596046448,
+        0.15000000596046448,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "boss.hp.bar": {
+      "texture": "White",
+      "position": [
+        1152.0,
+        86.0
+      ],
+      "size": [
+        700.0,
+        28.0
+      ],
+      "anchor": [
+        0.0,
+        0.0
+      ],
+      "color": [
+        0.10000000149011612,
+        0.8500000238418579,
+        0.20000000298023224,
+        1.0
+      ],
+      "rotation": 0.0
     },
     "player.move": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        0.0,
-        0.0,
-        0.0,
-        1.0
-      ],
+      "texture": "MoveUI",
       "position": [
         1093.0,
         945.0
       ],
-      "rotation": 0.0,
       "size": [
         58.0,
         58.0
       ],
-      "texture": "MoveUI"
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rotation": 0.0
     },
-    "player.xButton": {
+    "player.attack": {
+      "texture": "AttackUI",
+      "position": [
+        1273.0,
+        945.0
+      ],
+      "size": [
+        58.0,
+        58.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "hud.weaponIcon": {
+      "texture": "HudSwap",
+      "position": [
+        1453.0,
+        945.0
+      ],
+      "size": [
+        58.0,
+        58.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "player.dodge": {
+      "texture": "DodgeUI",
+      "position": [
+        1633.0,
+        945.0
+      ],
+      "size": [
+        58.0,
+        58.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "hud.cameraIcon": {
+      "texture": "CameraUI",
+      "position": [
+        1813.0,
+        945.0
+      ],
+      "size": [
+        58.0,
+        58.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "player.leftStick": {
+      "texture": "leftStick",
+      "position": [
+        1093.0,
+        1024.0
+      ],
+      "size": [
+        62.0,
+        62.0
+      ],
       "anchor": [
         0.5,
         0.5
@@ -671,18 +417,18 @@
         1.0,
         1.0
       ],
+      "rotation": 0.0
+    },
+    "player.xButton": {
+      "texture": "xButton",
       "position": [
         1273.0,
         1024.0
       ],
-      "rotation": 0.0,
       "size": [
         57.0,
         57.0
       ],
-      "texture": "xButton"
-    },
-    "reticle.bottom": {
       "anchor": [
         0.5,
         0.5
@@ -693,40 +439,260 @@
         1.0,
         1.0
       ],
+      "rotation": 0.0
+    },
+    "hud.weaponPad": {
+      "texture": "yButton",
       "position": [
-        960.0,
-        564.0
+        1453.0,
+        1024.0
       ],
-      "rotation": 0.0,
       "size": [
-        4.0,
-        24.0
+        63.0,
+        63.0
       ],
-      "texture": "White"
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "player.aButton": {
+      "texture": "aButton",
+      "position": [
+        1633.0,
+        1024.0
+      ],
+      "size": [
+        57.0,
+        57.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "hud.cameraPad": {
+      "texture": "rightStick",
+      "position": [
+        1813.0,
+        1024.0
+      ],
+      "size": [
+        62.0,
+        62.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "hud.moveKeyW": {
+      "texture": "wKey",
+      "position": [
+        1093.0,
+        1006.0
+      ],
+      "size": [
+        39.0,
+        39.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "hud.moveKeyA": {
+      "texture": "aKey",
+      "position": [
+        1055.0,
+        1041.0
+      ],
+      "size": [
+        39.0,
+        39.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "hud.moveKeyS": {
+      "texture": "sKey",
+      "position": [
+        1093.0,
+        1041.0
+      ],
+      "size": [
+        39.0,
+        39.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "hud.moveKeyD": {
+      "texture": "dKey",
+      "position": [
+        1131.0,
+        1041.0
+      ],
+      "size": [
+        39.0,
+        39.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "hud.attackMouse": {
+      "texture": "leftMouseButton",
+      "position": [
+        1273.0,
+        1024.0
+      ],
+      "size": [
+        59.0,
+        59.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "hud.weaponMouse": {
+      "texture": "scrollWheel",
+      "position": [
+        1453.0,
+        1024.0
+      ],
+      "size": [
+        59.0,
+        59.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "hud.dodgeKey": {
+      "texture": "spaceKey",
+      "position": [
+        1633.0,
+        1024.0
+      ],
+      "size": [
+        59.0,
+        59.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "hud.cameraMouse": {
+      "texture": "mouseHorizontal",
+      "position": [
+        1813.0,
+        1024.0
+      ],
+      "size": [
+        59.0,
+        59.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": 0.0
     },
     "reticle.left": {
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "color": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
+      "texture": "White",
       "position": [
         936.0,
         540.0
       ],
-      "rotation": 0.0,
       "size": [
         24.0,
         4.0
       ],
-      "texture": "White"
-    },
-    "reticle.right": {
       "anchor": [
         0.5,
         0.5
@@ -737,18 +703,18 @@
         1.0,
         1.0
       ],
+      "rotation": 0.0
+    },
+    "reticle.right": {
+      "texture": "White",
       "position": [
         984.0,
         540.0
       ],
-      "rotation": 0.0,
       "size": [
         24.0,
         4.0
       ],
-      "texture": "White"
-    },
-    "reticle.top": {
       "anchor": [
         0.5,
         0.5
@@ -759,17 +725,51 @@
         1.0,
         1.0
       ],
+      "rotation": 0.0
+    },
+    "reticle.top": {
+      "texture": "White",
       "position": [
         960.0,
         516.0
       ],
-      "rotation": 0.0,
       "size": [
         4.0,
         24.0
       ],
-      "texture": "White"
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "reticle.bottom": {
+      "texture": "White",
+      "position": [
+        960.0,
+        564.0
+      ],
+      "size": [
+        4.0,
+        24.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": 0.0
     }
-  },
-  "version": 3
+  }
 }

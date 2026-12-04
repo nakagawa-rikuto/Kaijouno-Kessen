@@ -12,6 +12,7 @@
 #include "DodgeState.h"
 // Math
 #include "Math/sMath.h"
+#include "Math/MatrixMath.h"
 // C++
 #include <algorithm>
 
@@ -28,18 +29,9 @@ void MoveState::Enter(Player* player, MiiEngine::CameraCommon* camera) {
 	state_.velocity = { 0.0f, 0.0f, 0.0f };
 	state_.rotation = player_->GetTransform().rotate;
 
-	// 移動パーティクルの強制停止
-	if (moveParticle_) {
-		moveParticle_->Stop();
-		moveParticle_ = nullptr;
-	}
-	// 移動パーティクルの再生
-	Vector3 particlePosition = player_->GetTransform().translate - Vector3{ 0.0f, player_->GetOBB().halfSize.y, 0.0f };
-	moveParticle_ = Service::Particle::Emit("PlayerMove", particlePosition);
-	moveParticle_->SetEmitterPosition(player_->GetTransform().translate);
-
 	// アニメーションの設定
 	player_->PlayAnimation("Run", true);
+	previousRunPhase_ = player_->GetAnimationNormalizeTime();
 }
 
 ///-------------------------------------------/// 
@@ -52,15 +44,6 @@ void MoveState::Update() {
 
 	/// ===移動処理=== ///
 	Move();
-
-	/// ===演出の追加=== ///
-	// 水面の波紋を追加
-	player_->GetGroundOcean()->AddRipple(player_->GetTransform().translate, 0.5f, 0.01f);
-
-	// 移動パーティクルの位置更新
-	if (moveParticle_) {
-		moveParticle_->SetEmitterPosition(player_->GetTransform().translate);
-	}
 
 	/// ===Stateの変更=== ///
 	// 攻撃ボタンが押されたら攻撃状態へ
@@ -91,19 +74,46 @@ void MoveState::Finalize() {
 		followCamera->SetStick({ 0.0f, 0.0f });
 	}
 
-	// 移動パーティクルの停止
-	StopMoveParticle();
-
 	PlayerState::Finalize();
 }
 
 ///-------------------------------------------/// 
-/// パーティクルの停止
+/// 左右の足の接地に合わせて水面の演出を出す
 ///-------------------------------------------///
-void MoveState::StopMoveParticle() {
-	if (moveParticle_) {
-		moveParticle_->Stop();
-		moveParticle_ = nullptr;
+void MoveState::UpdateFootsteps(const Vector3& previousPosition) {
+	const float phase = player_->GetAnimationNormalizeTime();
+	const float previousPhase = previousRunPhase_;
+	previousRunPhase_ = phase;
+
+	const Vector3 displacement = player_->GetTransform().translate - previousPosition;
+	if (!player_->GetIsGrounded() || displacement.x * displacement.x + displacement.z * displacement.z < 0.000001f) {
+		return;
+	}
+
+	struct Footstep {
+		float phase;
+		const char* joint;
+		Vector3 soleOffset;
+	};
+	// Player.gltf の Run で左右の足を下ろすフレームと、脚ボーンから足裏までのオフセット。
+	static constexpr Footstep kFootsteps[] = {
+		{ 7.0f / 16.0f, "L_Leg", { 0.17f, 0.63f, 0.0f } },
+		{ 15.0f / 16.0f, "R_Leg", { -0.17f, 0.63f, 0.0f } },
+	};
+	for (const auto& footstep : kFootsteps) {
+		const bool crossed = previousPhase <= phase
+			? previousPhase < footstep.phase && footstep.phase <= phase
+			: previousPhase < footstep.phase || footstep.phase <= phase;
+		if (!crossed) {
+			continue;
+		}
+
+		const auto joint = player_->GetModelCommon()->GetJointWorldMatrix(footstep.joint);
+		Vector3 position = Math::TransformCoordinates(footstep.soleOffset, joint);
+		position.y = player_->GetGroundYPos();
+		player_->GetGroundOcean()->AddRipple(position, 2.0f, 0.12f);
+		position.y += 0.1f;
+		Service::Particle::Emit("PlayerMove", position);
 	}
 }
 

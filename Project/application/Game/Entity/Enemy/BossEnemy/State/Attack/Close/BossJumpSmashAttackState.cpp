@@ -207,9 +207,7 @@ void BossJumpSmashAttackState::UpdateLeap() {
 
 	// フェーズ遷移
 	if (t >= 1.0f) {
-		// 波紋を生成
-		boss_->GetGroundOcean()->AddRipple(boss_->GetTransform().translate, 1.0f, 0.1f);
-		boss_->GetGroundOcean()->AddRipple(boss_->GetWeapon().GetWorldTranslate(), 1.5f, 0.5f);
+		boss_->GetGroundOcean()->AddImpactSplash(targetPosition_, 4.0f, 0.8f);
 		// 着地時は targetPosition にスナップして誤差を除去
 		state_.position = targetPosition_;
 		// 次のフェーズへ

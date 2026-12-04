@@ -93,7 +93,7 @@ void BossParabolicShotState::UpdateFlying() {
 	const Vector3& target = warningArea_.GetPosition();
 	if (stopOnLanding_ && flightTime_ >= landingTime_) {
 		bullet_->UpdatePosition(target);
-		boss_->GetGroundOcean()->AddRipple(target, 1.0f, 1.0f);
+		boss_->GetGroundOcean()->AddImpactSplash(target, 3.0f, 1.0f);
 	} else {
 		// 予告地点までの直線に、発射点と着弾点で高さがゼロになる放物線を加える。
 		Vector3 position = launchPosition_ + (target - launchPosition_) * (flightTime_ / landingTime_);

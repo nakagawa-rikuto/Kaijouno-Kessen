@@ -4,6 +4,7 @@
 #include "Engine/Scene/IScene.h"
 #include "application/Game/UI/UILayout.h"
 #include <array>
+#include <optional>
 
 class UIEditorScene : public MiiEngine::IScene {
 public:
@@ -14,7 +15,7 @@ public:
 private:
 	struct Document {
 		UILayout::Layout layout;
-		std::size_t selected = 0;
+		std::optional<std::size_t> selected;
 		bool dirty = false;
 		bool solo = false;
 		bool previewController = false;
@@ -22,8 +23,10 @@ private:
 	};
 
 	void Reload(Document& document);
+	void SelectSprite(Document& document, std::optional<std::size_t> index);
 	void DrawProperties(Document& document);
 	void DrawAddSprite(Document& document);
+	void DrawRestoreSprite(Document& document);
 	bool DrawTexturePicker(std::string& texture);
 	void DrawPreview(Document& document);
 
