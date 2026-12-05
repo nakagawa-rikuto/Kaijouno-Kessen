@@ -5,6 +5,11 @@
 #include "Math/Vector2.h"
 #include "Math/Vector3.h"
 #include "Math/Quaternion.h"
+#include <memory>
+
+namespace MiiEngine {
+	class ParticleGroup;
+}
 
 ///=====================================================/// 
 /// MoveState
@@ -26,8 +31,8 @@ public:
 	/// </summary>
 	void Update() override;
 
-	// アニメーションとワールド行列の更新後に接地エフェクトを出す。
-	void UpdateFootsteps(const Vector3& previousPosition);
+	// 移動後の足元に水しぶきと波紋を出す。
+	void UpdateMovementSplash(const Vector3& previousPosition);
 
 	/// <summary>
 	/// ステートの終了処理
@@ -43,9 +48,11 @@ private:
 	};
 	State state_{}; // 現在の状態
 
-	float previousRunPhase_ = 0.0f;
+	std::weak_ptr<MiiEngine::ParticleGroup> moveParticle_;
+	float rippleCooldown_ = 0.0f;
 
 private:
+	void StopMovementSplash();
 
 	/// <summary>
 	/// 移動処理

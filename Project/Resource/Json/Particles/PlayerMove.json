@@ -3,7 +3,7 @@
   "name": "PlayerMove",
   "emitters": [
     {
-      "name": "FootstepDroplets",
+      "name": "MovementDroplets",
       "enabled": true,
       "billboard": true,
       "blend": 2,
@@ -19,13 +19,14 @@
         { "time": 1.0, "value": [0.12, 0.14, 1.0, 0.0] }
       ],
       "settings": {
-        "name": "FootstepDroplets",
+        "name": "MovementDroplets",
         "modelName": "plane",
         "shape": "None",
-        "maxInstance": 8,
+        "maxInstance": 32,
         "emission": {
-          "isBurst": true,
-          "burstCount": 8,
+          "isBurst": false,
+          "emissionRate": 60.0,
+          "frequency": 0.04,
           "lifetimeMin": 0.24,
           "lifetimeMax": 0.36
         },
