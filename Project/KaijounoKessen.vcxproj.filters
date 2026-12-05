@@ -88,6 +88,15 @@
     <FxCompile Include="Resource\Shaders\Ocean\FFTOcean.CS.hlsl">
       <Filter>Resource\Shaders\Ocean</Filter>
     </FxCompile>
+    <FxCompile Include="Resource\Shaders\Ocean\GerstnerOcean.VS.hlsl">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </FxCompile>
+    <FxCompile Include="Resource\Shaders\Ocean\UnderwaterOcean.PS.hlsl">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </FxCompile>
+    <FxCompile Include="Resource\Shaders\Ocean\OceanShader.PS.hlsl">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </FxCompile>
     <FxCompile Include="Resource\Shaders\Ocean\Ripples.CS.hlsl">
       <Filter>Resource\Shaders\Ocean</Filter>
     </FxCompile>
@@ -410,6 +419,9 @@
       <Filter>application\Game\Object\GameGround</Filter>
     </ClCompile>
     <ClCompile Include="application\Game\Object\GameGround\GroundOcean.cpp">
+      <Filter>application\Game\Object\GameGround</Filter>
+    </ClCompile>
+    <ClCompile Include="application\Game\Object\GameGround\OceanBuoyancy.cpp">
       <Filter>application\Game\Object\GameGround</Filter>
     </ClCompile>
     <ClCompile Include="application\Game\Object\GameStage.cpp">
@@ -1030,6 +1042,9 @@
     <ClInclude Include="application\Game\Object\GameGround\GroundOcean.h">
       <Filter>application\Game\Object\GameGround</Filter>
     </ClInclude>
+    <ClInclude Include="application\Game\Object\GameGround\OceanBuoyancy.h">
+      <Filter>application\Game\Object\GameGround</Filter>
+    </ClInclude>
     <ClInclude Include="application\Game\Object\GameStage.h">
       <Filter>application\Game\Object</Filter>
     </ClInclude>
@@ -1329,6 +1344,12 @@
     </None>
     <None Include="Resource\Shaders\3D\Skybox.hlsli">
       <Filter>Resource\Shaders\3D</Filter>
+    </None>
+    <None Include="Resource\Shaders\Ocean\OceanRender.hlsli">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </None>
+    <None Include="Resource\Shaders\Ocean\GerstnerSurface.hlsli">
+      <Filter>Resource\Shaders\Ocean</Filter>
     </None>
     <None Include="Resource\Shaders\Particle\ParticleState.hlsli">
       <Filter>Resource\Shaders\Particle</Filter>

@@ -1,6 +1,7 @@
 #include "GameStage.h"
 // Service
 #include "Service/GraphicsResourceGetter.h"
+#include "Service/DeltaTime.h"
 // Math
 #include "Math/TransformationMath.h"
 // ImGui
@@ -47,8 +48,10 @@ void GameStage::Update(const Vector3& playerPosition) {
 	}
 
 	// オブジェクトの更新
+	const float deltaTime = Service::DeltaTime::GetDeltaTime();
 	for (const auto& obj : objects_) {
 		if (obj) {
+			obj->UpdateBuoyancy(*Oceans_, deltaTime);
 			obj->Update();
 		}
 	}
@@ -117,6 +120,9 @@ void GameStage::LoadStageData(const std::string& stageData) {
 			object->SetTranslate(stage.translation);
 			object->SetRotate(Math::EulerToQuaternion(stage.rotation));
 			object->SetScale(stage.scaling);
+			if (stage.buoyancyDensity > 0.0f && stage.colliderType == LevelData::ColliderTypeLevel::OBB) {
+				object->EnableBuoyancy(stage.colliderInfo2 * 0.5f, stage.buoyancyDensity);
+			}
 			// 一回更新
 			object->Update();
 			// 配列に追加

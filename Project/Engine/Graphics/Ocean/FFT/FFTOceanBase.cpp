@@ -11,6 +11,8 @@
 #include "Service/Render.h"
 // C++
 #include <cassert>
+#include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 namespace MiiEngine {
@@ -30,6 +32,7 @@ namespace MiiEngine {
 		if (sceneSrvIndex_ != 0) {
 			srvManager_->Free(sceneSrvIndex_);
 			srvManager_->Free(sceneSrvIndex_ + 1);
+			srvManager_->Free(sceneSrvIndex_ + 2);
 		}
 	}
 
@@ -57,9 +60,11 @@ namespace MiiEngine {
 		auto* sceneDepth = Service::Locator::GetDSVManager()->GetDepthBuffer(0);
 		createSceneCopy(sceneColor, sceneColorCopy_.GetAddressOf());
 		createSceneCopy(sceneDepth, sceneDepthCopy_.GetAddressOf());
-		sceneSrvIndex_ = srvManager_->AllocateContiguous(2);
+		createSceneCopy(sceneDepth, sceneWithWaterDepthCopy_.GetAddressOf());
+		sceneSrvIndex_ = srvManager_->AllocateContiguous(3);
 		srvManager_->CreateSRVForTexture2D(sceneSrvIndex_, sceneColorCopy_.Get(), sceneColor->GetDesc().Format, 1);
 		srvManager_->CreateSRVForTexture2D(sceneSrvIndex_ + 1, sceneDepthCopy_.Get(), DXGI_FORMAT_R24_UNORM_X8_TYPELESS, 1);
+		srvManager_->CreateSRVForTexture2D(sceneSrvIndex_ + 2, sceneWithWaterDepthCopy_.Get(), DXGI_FORMAT_R24_UNORM_X8_TYPELESS, 1);
 
 		// OceanRenderCBバッファ生成
 		oceanBuffer_ = std::make_unique<BufferBase>();
@@ -90,17 +95,190 @@ namespace MiiEngine {
 			oceanRenderCB_.waterView = camera_->GetViewMatrix();
 			oceanRenderCB_.viewProjection = camera_->GetViewProjectionMatrix();
 		}
-		WriteOceanRenderCB();
 		WriteTransformCB(spectrumGridWidth);
+		UpdateWaterline();
+		WriteOceanRenderCB();
 	}
 
-	void FFTOceanBase::CaptureScene(ID3D12GraphicsCommandList* commandList) {
-		if (oceanRenderCB_.useShallowWater <= 0.5f) {
+	void FFTOceanBase::UpdateSurface(const GerstnerWaveSettings* waves, std::span<const OceanWaveEvent> events) {
+		oceanRenderCB_.gerstnerActive = waves ? 1.0f : 0.0f;
+		waveHeightBound_ = 0.0f;
+		lateralDisplacement_ = 0.0f;
+		if (!waves) return;
+
+		auto& transform = transformFrame_;
+		constexpr float twoPi = 6.28318530718f;
+		float totalSteepness = 0.0f;
+		for (int i = 0; i < 3; ++i) {
+			if (waves[i].amplitude > 0.0f) totalSteepness += (std::max)(waves[i].steepness, 0.0f);
+			waveHeightBound_ += std::abs(waves[i].amplitude);
+		}
+		const float steepnessScale = totalSteepness > 0.75f ? 0.75f / totalSteepness : 1.0f;
+		for (int i = 0; i < 3; ++i) {
+			const auto& wave = waves[i];
+			const float angle = wave.directionDegrees * (twoPi / 360.0f);
+			const float k = twoPi / (std::max)(wave.wavelength, 1.0f);
+			transform.gerstnerWaves[i] = {std::cos(angle), std::sin(angle), wave.amplitude, k};
+			gerstnerPhaseSpeeds_[i] = k * wave.speed;
+			transform.gerstnerPhases[i] = std::remainder(-gerstnerPhaseSpeeds_[i] * oceanRenderCB_.foamTime, twoPi);
+			transform.gerstnerHorizontal[i] = wave.amplitude > 0.0f
+				? (std::min)(wave.amplitude, (std::max)(wave.steepness, 0.0f) * steepnessScale / k) : 0.0f;
+			lateralDisplacement_ += transform.gerstnerHorizontal[i];
+		}
+
+		transform.waveEventCount = static_cast<uint32_t>(events.size());
+		for (uint32_t i = 0; i < transform.waveEventCount; ++i) {
+			const auto& event = events[i];
+			const float remaining = 1.0f - event.age / event.lifetime;
+			const float attack = std::clamp(event.age / (std::min)(0.15f, event.lifetime * 0.25f), 0.0f, 1.0f);
+			const float amplitude = event.amplitude * remaining * attack * attack * (3.0f - 2.0f * attack);
+			transform.waveEvents[i] = {event.center.x, event.center.y, event.speed * event.age, amplitude};
+			const bool directional = event.width > 0.0f;
+			const float inverseHalfLength = directional ? 2.0f / event.length : 1.0f / (event.length * 1.25f);
+			transform.waveEventShape[i] = {inverseHalfLength, directional ? 0.0f : twoPi / event.length, event.speed, 0.0f};
+			transform.waveEventFootprint[i] = {event.direction.x, event.direction.y, directional ? 2.0f / event.width : 0.0f, 0.0f};
+			waveHeightBound_ += std::abs(amplitude);
+		}
+	}
+
+	void FFTOceanBase::UpdateWaterline() {
+		auto& render = oceanRenderCB_;
+		render.cameraWaterDepth = 0.0f;
+		render.nearPlaneWaterline = 0.0f;
+		if (!camera_ || render.gerstnerActive <= 0.5f) return;
+		const auto& transform = transformFrame_;
+		render.waterCameraPosition = transform.cameraPos;
+		render.waterSurfaceY = worldMatrix_.m[3][1];
+		const auto& world = worldMatrix_.m;
+		const float determinant = world[0][0] * world[2][2] - world[0][2] * world[2][0];
+		if (std::abs(determinant) <= 1e-6f) return;
+		const float offsetX = transform.cameraPos.x - world[3][0];
+		const float offsetZ = transform.cameraPos.z - world[3][2];
+		const float localX = std::abs((offsetX * world[2][2] - offsetZ * world[2][0]) / determinant);
+		const float localZ = std::abs((world[0][0] * offsetZ - world[0][2] * offsetX) / determinant);
+
+		// カメラの中心が水上でも、ニアクリップ面の一部は水中に入り得る。
+		// 四隅を使い、視野角やニアクリップの変更にも追従する。
+		float nearPlaneVerticalSpan = 0.0f;
+		float nearPlaneReach = 0.0f;
+		const float corners[] = {-1.0f, 1.0f};
+		for (float ndcX : corners) {
+			for (float ndcY : corners) {
+				const Vector3 corner = Math::TransformCoordinates(
+					{ndcX, ndcY, 0.0f}, render.inverseViewProjection);
+				nearPlaneVerticalSpan = (std::max)(nearPlaneVerticalSpan, std::abs(corner.y - transform.cameraPos.y));
+				nearPlaneReach = (std::max)(nearPlaneReach,
+					std::hypot(corner.x - transform.cameraPos.x, corner.z - transform.cameraPos.z));
+			}
+		}
+		const float worldMargin = (nearPlaneReach + lateralDisplacement_) / std::abs(determinant);
+		const float marginX = worldMargin * std::hypot(world[2][2], world[2][0]);
+		const float marginZ = worldMargin * std::hypot(world[0][0], world[0][2]);
+		if (localX > 0.5f + marginX || localZ > 0.5f + marginZ) return;
+
+		const float meanDepth = render.waterSurfaceY - transform.cameraPos.y;
+		render.cameraWaterDepth = localX <= 0.5f && localZ <= 0.5f ? meanDepth : 0.0f;
+		const bool nearSurface = std::abs(meanDepth) <= waveHeightBound_ + nearPlaneVerticalSpan;
+		const bool nearEdge = localX >= 0.5f - marginX || localZ >= 0.5f - marginZ;
+		render.nearPlaneWaterline = (nearSurface || (meanDepth > 0.0f && nearEdge)) ? 1.0f : 0.0f;
+	}
+
+	std::optional<OceanSurfaceSample> FFTOceanBase::SampleSurface(const Vector2& worldXZ) const {
+		const auto& frame = transformFrame_;
+		const bool gerstner = oceanRenderCB_.gerstnerActive > 0.5f;
+		Vector2 origin = worldXZ;
+		const auto phase = [&frame](int i, const Vector2& xz) {
+			const auto& wave = frame.gerstnerWaves[i];
+			return wave.w * (wave.x * xz.x + wave.y * xz.y) + frame.gerstnerPhases[i];
+		};
+		// GerstnerSurface.hlsli と同じ逆算で、水平変位後の水面位置を求める。
+		if (gerstner) {
+			for (int iteration = 0; iteration < 16; ++iteration) {
+				Vector2 offset{};
+				for (int i = 0; i < 3; ++i) {
+					const float displacement = frame.gerstnerHorizontal[i] * std::cos(phase(i, origin));
+					offset.x += frame.gerstnerWaves[i].x * displacement;
+					offset.y += frame.gerstnerWaves[i].y * displacement;
+				}
+				const Vector2 next{worldXZ.x - offset.x, worldXZ.y - offset.y};
+				const Vector2 delta{next.x - origin.x, next.y - origin.y};
+				origin = next;
+				if (delta.x * delta.x + delta.y * delta.y < 1e-8f) break;
+			}
+		}
+
+		const auto& world = worldMatrix_.m;
+		const float determinant = world[0][0] * world[2][2] - world[0][2] * world[2][0];
+		if (std::abs(determinant) <= 1e-6f) return std::nullopt;
+		const float x = origin.x - world[3][0];
+		const float z = origin.y - world[3][2];
+		const float localX = (x * world[2][2] - z * world[2][0]) / determinant;
+		const float localZ = (world[0][0] * z - world[0][2] * x) / determinant;
+		if (std::abs(localX) > 0.5f || std::abs(localZ) > 0.5f) return std::nullopt;
+
+		OceanSurfaceSample sample{world[3][1], {}};
+		if (!gerstner) return sample; // FFT の変位は GPU にあるため平均水位を使う。
+		for (int i = 0; i < 3; ++i) {
+			const auto& wave = frame.gerstnerWaves[i];
+			const float crest = std::sin(phase(i, origin));
+			const float steepness = frame.gerstnerHorizontal[i] * wave.w;
+			const float orbitalSpeed = frame.gerstnerHorizontal[i] * gerstnerPhaseSpeeds_[i];
+			// 往復する水平速度に、波の進行方向への弱いストークスドリフトを加える。
+			const float speed = orbitalSpeed * (crest + 0.5f * steepness);
+			sample.height += wave.z * crest;
+			sample.horizontalVelocity.x += wave.x * speed;
+			sample.horizontalVelocity.y += wave.y * speed;
+		}
+		for (uint32_t i = 0; i < frame.waveEventCount; ++i) {
+			const auto& wave = frame.waveEvents[i];
+			const auto& shape = frame.waveEventShape[i];
+			const auto& footprint = frame.waveEventFootprint[i];
+			const float dx = origin.x - wave.x;
+			const float dz = origin.y - wave.y;
+			if (footprint.z > 0.0f) {
+				// GerstnerSurface.hlsli と同じ縦断面と横幅の減衰で高さを求める。
+				const float along = (dx * footprint.x + dz * footprint.y - wave.z) * shape.x;
+				const float across = (dz * footprint.x - dx * footprint.y) * footprint.z;
+				if (std::abs(along) >= 1.0f || std::abs(across) >= 1.0f) continue;
+
+				const float window = 1.0f - along * along;
+				const float edge = std::clamp((std::abs(across) - 0.65f) / 0.35f, 0.0f, 1.0f);
+				const float span = 1.0f - edge * edge * (3.0f - 2.0f * edge);
+				const float height = wave.w * window * window * span;
+				const float pushSpeed = shape.z * (std::min)(2.5f * height * shape.x, 0.85f);
+				sample.height += height;
+				sample.horizontalVelocity.x += footprint.x * pushSpeed;
+				sample.horizontalVelocity.y += footprint.y * pushSpeed;
+				continue;
+			}
+
+			const float smoothing = 0.12f / shape.x;
+			const float distance = std::sqrt(dx * dx + dz * dz + smoothing * smoothing);
+			const float offset = distance - smoothing - wave.z;
+			const float u = offset * shape.x;
+			if (std::abs(u) < 1.0f) {
+				const float window = 1.0f - u * u;
+				const float crest = wave.w * window * window * std::cos(offset * shape.y);
+				const float signedSteepness = crest * shape.y;
+				const float orbitalSpeed = signedSteepness * shape.z;
+				const float drift = 0.5f * std::abs(orbitalSpeed) * (std::min)(std::abs(signedSteepness), 0.75f);
+				const float radialSpeed = (orbitalSpeed + drift) / distance;
+				sample.height += crest;
+				sample.horizontalVelocity.x += dx * radialSpeed;
+				sample.horizontalVelocity.y += dz * radialSpeed;
+			}
+		}
+		return sample;
+	}
+
+	void FFTOceanBase::CaptureScene(ID3D12GraphicsCommandList* commandList, bool afterWater) {
+		if (oceanRenderCB_.useShallowWater <= 0.5f && oceanRenderCB_.gerstnerActive <= 0.5f) {
 			return;
 		}
 
 		auto* color = Service::Locator::GetOffScreenRenderer()->GetSceneBuffer();
 		auto* depth = Service::Locator::GetDSVManager()->GetDepthBuffer(0);
+		auto* depthCopy = afterWater ? sceneWithWaterDepthCopy_.Get() : sceneDepthCopy_.Get();
 		D3D12_RESOURCE_BARRIER barriers[4]{};
 		auto transition = [](ID3D12Resource* resource, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after) {
 			D3D12_RESOURCE_BARRIER barrier{};
@@ -111,10 +289,10 @@ namespace MiiEngine {
 		barriers[0] = transition(color, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_COPY_SOURCE);
 		barriers[1] = transition(depth, D3D12_RESOURCE_STATE_DEPTH_WRITE, D3D12_RESOURCE_STATE_COPY_SOURCE);
 		barriers[2] = transition(sceneColorCopy_.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST);
-		barriers[3] = transition(sceneDepthCopy_.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST);
+		barriers[3] = transition(depthCopy, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST);
 		commandList->ResourceBarrier(_countof(barriers), barriers);
 		commandList->CopyResource(sceneColorCopy_.Get(), color);
-		commandList->CopyResource(sceneDepthCopy_.Get(), depth);
+		commandList->CopyResource(depthCopy, depth);
 		for (auto& barrier : barriers) {
 			const auto before = barrier.Transition.StateBefore;
 			barrier.Transition.StateBefore = barrier.Transition.StateAfter;
@@ -200,16 +378,19 @@ namespace MiiEngine {
 		if (!transformCBData_ || !camera_) {
 			return;
 		}
-		transformCBData_->world = worldMatrix_;
-		transformCBData_->view = camera_->GetViewMatrix();
-		transformCBData_->projection = camera_->GetProjectionMatrix();
-		transformCBData_->cameraPos = camera_->GetTranslate();
-		transformCBData_->size = size_;
-		transformCBData_->tileScale = tileScale_;
-		transformCBData_->longWaveAmplitude = oceanRenderCB_.longWaveAmplitude;
-		transformCBData_->longWaveCycles = oceanRenderCB_.longWaveCycles;
-		transformCBData_->longWaveSpeed = oceanRenderCB_.longWaveSpeed;
-		transformCBData_->time = oceanRenderCB_.foamTime;
-		transformCBData_->spectrumGridWidth = spectrumGridWidth;
+		auto& frame = transformFrame_;
+		frame.world = worldMatrix_;
+		frame.view = camera_->GetViewMatrix();
+		frame.projection = camera_->GetProjectionMatrix();
+		const Matrix4x4& cameraWorld = camera_->GetWorldMatrix();
+		frame.cameraPos = {cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2]};
+		frame.size = size_;
+		frame.tileScale = tileScale_;
+		frame.longWaveAmplitude = oceanRenderCB_.longWaveAmplitude;
+		frame.longWaveCycles = oceanRenderCB_.longWaveCycles;
+		frame.longWaveSpeed = oceanRenderCB_.longWaveSpeed;
+		frame.time = oceanRenderCB_.foamTime;
+		frame.spectrumGridWidth = spectrumGridWidth;
+		*transformCBData_ = frame;
 	}
 }

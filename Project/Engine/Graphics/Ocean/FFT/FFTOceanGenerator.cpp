@@ -90,9 +90,11 @@ namespace MiiEngine {
 		// Compute側の時間更新
 		compute_->Update(deltaTime);
 		base_->GetOceanRenderCB().foamTime += deltaTime;
-
-		// Base側の更新
-		base_->Update(compute_->GetOceanParams().gridWidth);
+		for (auto& event : waveEvents_) {
+			event.age += deltaTime;
+		}
+		std::erase_if(waveEvents_, [](const OceanWaveEvent& event) { return event.age >= event.lifetime; });
+		base_->UpdateSurface(useGerstner_ ? gerstnerWaves_ : nullptr, waveEvents_);
 	}
 
 	///-------------------------------------------///
@@ -103,19 +105,19 @@ namespace MiiEngine {
 		ID3D12GraphicsCommandList* commandList = Service::GraphicsResourceGetter::GetDXCommandList();
 		assert(commandList);
 
-		// 波紋
-		FlushRipplenInjections(commandList);
-
-		// コンピュートシェーダーのディスパッチ
-		compute_->Dispatch(commandList);
-
-		// RippleのSRVインデックス（最新）をBaseに渡す
-		base_->SetRippleSRVIndex(compute_->GetRippleSimulator()->GetCurrentSRVIndex());
+		// 物体の浮力と同じ波の状態に、このフレームの最終カメラ姿勢を反映する。
+		base_->Update(compute_->GetOceanParams().gridWidth);
+		if (!useGerstner_) {
+			FlushRipplenInjections(commandList);
+			compute_->Dispatch(commandList);
+			base_->SetRippleSRVIndex(compute_->GetRippleSimulator()->GetCurrentSRVIndex());
+		}
 
 		base_->CaptureScene(commandList);
 
 		// パイプラインのセット
-		Service::Render::SetPSO(commandList, PipelineType::FFTOcean, mode);
+		Service::Render::SetPSO(commandList, useGerstner_ ? PipelineType::GerstnerOcean : PipelineType::FFTOcean,
+			useGerstner_ ? BlendMode::kBlendModeNone : mode);
 
 		// 頂点バッファ・インデックスバッファをセット
 		commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
@@ -128,8 +130,17 @@ namespace MiiEngine {
 		// 描画
 		commandList->DrawIndexedInstanced(indexCount_, 1, 0, 0, 0);
 
-		// 次フレームのためにリソース状態をリセット
-		compute_->ResetResourceStatesForNextFrame(commandList);
+		if (useGerstner_) {
+			const auto& render = base_->GetOceanRenderCB();
+			if (render.cameraWaterDepth > 0.0f || render.nearPlaneWaterline > 0.5f) {
+				base_->CaptureScene(commandList, true);
+				Service::Render::SetPSO(commandList, PipelineType::UnderwaterOcean, BlendMode::kBlendModeNone);
+				base_->Bind(commandList);
+				commandList->DrawInstanced(3, 1, 0, 0);
+			}
+		} else {
+			compute_->ResetResourceStatesForNextFrame(commandList);
+		}
 	}
 
 	///-------------------------------------------///
@@ -137,7 +148,61 @@ namespace MiiEngine {
 	///-------------------------------------------///
 	void FFTOceanGenerator::ShowImGui() {
 #ifdef USE_IMGUI
-		if (ImGui::Begin("FFTOcean")) {
+		if (ImGui::Begin("Ocean")) {
+			bool gerstner = useGerstner_;
+			if (ImGui::Checkbox("OceanShader を使用", &gerstner)) {
+				SetGerstnerEnabled(gerstner);
+			}
+			if (useGerstner_ && ImGui::CollapsingHeader("手動で波を発生", ImGuiTreeNodeFlags_DefaultOpen)) {
+				ImGui::RadioButton("直進波", &manualWaveType_, 0);
+				ImGui::SameLine();
+				ImGui::RadioButton("円形波", &manualWaveType_, 1);
+				if (manualWaveType_ == 0) {
+					auto& wave = directionalWaveTest_;
+					const float minimumSize = MinimumWaveSize();
+					wave.width = (std::max)(wave.width, minimumSize);
+					wave.length = (std::max)(wave.length, minimumSize);
+					ImGui::DragFloat2("発生位置 (ワールド XZ)", &directionalWaveCenter_.x, 0.5f);
+					ImGui::SliderFloat("進行方向 (0° = +X / 90° = +Z)", &wave.directionDegrees, -180.0f, 180.0f, "%.0f°");
+					ImGui::DragFloat("横幅", &wave.width, 0.5f, minimumSize, (std::max)(240.0f, minimumSize + 1.0f), "%.1f", ImGuiSliderFlags_AlwaysClamp);
+					ImGui::DragFloat("前後の長さ", &wave.length, 0.25f, minimumSize, (std::max)(80.0f, minimumSize + 1.0f), "%.1f", ImGuiSliderFlags_AlwaysClamp);
+					ImGui::DragFloat("強さ (振幅)", &wave.amplitude, 0.025f, 0.01f, 4.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+					ImGui::DragFloat("速度 (単位/秒)", &wave.speed, 0.25f, 0.25f, 60.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+					ImGui::DragFloat("寿命 (秒)", &wave.lifetime, 0.1f, 0.1f, 15.0f, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+					if (ImGui::Button("直進波を発生")) {
+						EmitDirectionalWave({directionalWaveCenter_.x, 0.0f, directionalWaveCenter_.y}, wave);
+					}
+				} else {
+					ImGui::DragFloat2("発生位置 (ワールド XZ)", &waveTestCenter_.x, 0.5f);
+					ImGui::DragFloat("波長", &waveTestWavelength_, 0.25f, 1.0f, 80.0f);
+					ImGui::DragFloat("振幅", &waveTestAmplitude_, 0.025f, 0.01f, 4.0f);
+					ImGui::DragFloat("速度", &waveTestSpeed_, 0.25f, 0.25f, 60.0f);
+					ImGui::DragFloat("寿命 (秒)", &waveTestLifetime_, 0.1f, 0.1f, 15.0f);
+					if (ImGui::Button("円形波を発生")) {
+						EmitWave({waveTestCenter_.x, 0.0f, waveTestCenter_.y}, waveTestWavelength_,
+							waveTestAmplitude_, waveTestSpeed_, waveTestLifetime_);
+					}
+				}
+			}
+			if (useGerstner_ && ImGui::CollapsingHeader("Gerstner 波")) {
+				for (int i = 0; i < 3; ++i) {
+					ImGui::PushID(i);
+					ImGui::Text("波 %d", i + 1);
+					auto& wave = gerstnerWaves_[i];
+					ImGui::SliderFloat("方向 (度)", &wave.directionDegrees, -180.0f, 180.0f);
+					ImGui::DragFloat("高さ (振幅)", &wave.amplitude, 0.01f, 0.0f, 4.0f);
+					ImGui::DragFloat("波長", &wave.wavelength, 0.2f, 2.0f, 140.0f);
+					ImGui::DragFloat("進む速さ", &wave.speed, 0.1f, 0.0f, 25.0f);
+					ImGui::SliderFloat("険しさ", &wave.steepness, 0.0f, 0.75f);
+					ImGui::PopID();
+				}
+			}
+			if (useGerstner_ && ImGui::CollapsingHeader("水中の設定")) {
+				auto& render = base_->GetOceanRenderCB();
+				ImGui::ColorEdit3("水中の色", &render.underwaterColor.x);
+				ImGui::DragFloat("水中の視界距離", &render.underwaterVisibility, 0.25f, 1.0f, 200.0f);
+				ImGui::DragFloat("水中にも適用するコースティクスの強さ", &render.causticsStrength, 0.01f, 0.0f, 2.0f);
+			}
 
 			// --- Transform ---
 			if (ImGui::CollapsingHeader("Transform")) {
@@ -148,7 +213,7 @@ namespace MiiEngine {
 			}
 
 			// --- TransformCB（VS用）---
-			if (ImGui::CollapsingHeader("TransformCB")) {
+			if (!useGerstner_ && ImGui::CollapsingHeader("TransformCB")) {
 				float tileScale = base_->GetTileScale();
 				ImGui::DragFloat("タイルスケール", &tileScale, 0.1f, 0.1f, 10.0f);
 				base_->SetTileScale(tileScale);
@@ -191,7 +256,7 @@ namespace MiiEngine {
 			}
 
 			// --- OceanParams（CS用）---
-			if (ImGui::CollapsingHeader("波のパラメータ")) {
+			if (!useGerstner_ && ImGui::CollapsingHeader("波のパラメータ")) {
 				OceanParams& p = compute_->GetOceanParams();
 				float gridWidth = p.gridWidth;
 				if (ImGui::DragFloat("グリッド幅", &gridWidth, 0.1f, 0.1f, 50000.0f)) {
@@ -213,7 +278,7 @@ namespace MiiEngine {
 			}
 
 			/// ===Ripple（波紋）=== ///
-			if (ImGui::CollapsingHeader("波紋の設定")) {
+			if (!useGerstner_ && ImGui::CollapsingHeader("波紋の設定")) {
 				RippleSimulator* ripple = compute_->GetRippleSimulator();
 
 				float waveSpeed = ripple->GetWaveSpeed();
@@ -275,6 +340,10 @@ namespace MiiEngine {
 	/// 波紋の追加
 	///-------------------------------------------///
 	void FFTOceanGenerator::AddRipple(const Vector3& worldPos, float radius, float strength) {
+		if (useGerstner_) {
+			EmitWave(worldPos, radius * 3.0f, strength, 6.0f, 2.0f);
+			return;
+		}
 
 		float posX = (worldPos.x - transform_.translate.x) / transform_.scale.x;
 		float posZ = (worldPos.z - transform_.translate.z) / transform_.scale.z;
@@ -291,6 +360,56 @@ namespace MiiEngine {
 		ripplenInjections_.push_back({ {uvX, uvY}, rippleRadius, strength });
 	}
 
+	void FFTOceanGenerator::EmitWave(const Vector3& worldPos, float wavelength, float amplitude, float speed, float lifetime) {
+		AddWaveEvent({{worldPos.x, worldPos.z}, wavelength, amplitude, speed, lifetime, 0.0f});
+	}
+
+	void FFTOceanGenerator::EmitDirectionalWave(const Vector3& worldPos, const DirectionalOceanWaveSettings& settings) {
+		if (!std::isfinite(settings.directionDegrees) || !std::isfinite(settings.width) ||
+			settings.width <= 0.0f || settings.amplitude <= 0.0f) {
+			return;
+		}
+		constexpr float radiansPerDegree = 0.01745329252f;
+		const float angle = std::remainder(settings.directionDegrees, 360.0f) * radiansPerDegree;
+		AddWaveEvent({{worldPos.x, worldPos.z}, settings.length, settings.amplitude, settings.speed, settings.lifetime,
+			0.0f, {std::cos(angle), std::sin(angle)}, (std::max)(settings.width, MinimumWaveSize())});
+	}
+
+	float FFTOceanGenerator::MinimumWaveSize() const {
+		// 波の形を表示できるようにグリッドの4区間を確保する。
+		const float span = (std::max)(std::abs(transform_.scale.x), std::abs(transform_.scale.z));
+		return (std::max)(0.01f, span * 4.0f / static_cast<float>(gridSize_));
+	}
+
+	void FFTOceanGenerator::AddWaveEvent(OceanWaveEvent event) {
+		if (!useGerstner_ || !std::isfinite(event.center.x) || !std::isfinite(event.center.y) ||
+			!std::isfinite(event.length) || !std::isfinite(event.amplitude) || !std::isfinite(event.speed) || !std::isfinite(event.lifetime) ||
+			event.length <= 0.0f || event.amplitude == 0.0f || event.speed <= 0.0f || event.lifetime <= 0.0f) {
+			return;
+		}
+		event.length = (std::max)(event.length, MinimumWaveSize());
+		if (waveEvents_.size() == kMaxOceanWaveEvents) {
+			// 足元の連続した小波で、まだ見えている大きな波を押し出さない。
+			const auto weakest = std::ranges::min_element(waveEvents_, {}, [](const OceanWaveEvent& event) {
+				return std::abs(event.amplitude) * (1.0f - event.age / event.lifetime);
+			});
+			if (std::abs(event.amplitude) <= std::abs(weakest->amplitude) * (1.0f - weakest->age / weakest->lifetime)) {
+				return;
+			}
+			*weakest = event;
+			return;
+		}
+		waveEvents_.push_back(event);
+	}
+
+	void FFTOceanGenerator::SetGerstnerEnabled(bool enabled) {
+		if (useGerstner_ != enabled) {
+			useGerstner_ = enabled;
+			waveEvents_.clear();
+			ripplenInjections_.clear();
+		}
+	}
+
 	///-------------------------------------------///
 	/// Getter
 	///-------------------------------------------///
@@ -298,6 +417,9 @@ namespace MiiEngine {
 	OceanParams& FFTOceanGenerator::GetOceanParams() const { return compute_->GetOceanParams(); }
 	// OceanRenderCBの取得
 	OceanRenderCB& FFTOceanGenerator::GetOceanRenderCB() const { return base_->GetOceanRenderCB(); }
+	std::optional<OceanSurfaceSample> FFTOceanGenerator::SampleSurface(const Vector2& worldXZ) const {
+		return base_->SampleSurface(worldXZ);
+	}
 
 	///-------------------------------------------///
 	/// Setter

@@ -47,6 +47,8 @@ namespace MiiEngine {
 		HighLuminance,
 		// BloomComposite
 		BloomComposite,
+		GerstnerOcean,
+		UnderwaterOcean,
 
 		// 総数(これは最後にしなければいけない)
 		CountOfPipelineType,
@@ -93,6 +95,8 @@ namespace MiiEngine {
 			PipelineType::ShatterGlass,
 			PipelineType::HighLuminance,
 			PipelineType::BloomComposite,
+			PipelineType::GerstnerOcean,
+			PipelineType::UnderwaterOcean,
 		};
 	}
 

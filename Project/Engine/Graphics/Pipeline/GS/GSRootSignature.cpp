@@ -481,15 +481,15 @@ namespace MiiEngine {
 			psEnvironmentSrvRange.BaseShaderRegister = 4; // t4
 			D3D12_DESCRIPTOR_RANGE sceneSrvRange = {};
 			sceneSrvRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-			sceneSrvRange.NumDescriptors = 2;
-			sceneSrvRange.BaseShaderRegister = 5; // t5: color, t6: depth
+			sceneSrvRange.NumDescriptors = 3;
+			sceneSrvRange.BaseShaderRegister = 5; // t5: color, t6: opaque depth, t7: depth with ocean
 
 			/// RootParameterの生成
 			D3D12_ROOT_PARAMETER rootParameters[7] = {};
-			// VS（b0）
+			// VS と水位線の PS で同じ波パラメータを使う（b0）
 			rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 			rootParameters[0].Descriptor.ShaderRegister = 0;
-			rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+			rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
 			// PS（b1）
 			rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 			rootParameters[1].Descriptor.ShaderRegister = 1;
@@ -503,7 +503,7 @@ namespace MiiEngine {
 			rootParameters[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
 			rootParameters[3].DescriptorTable.NumDescriptorRanges = 1;
 			rootParameters[3].DescriptorTable.pDescriptorRanges = &vsRippleSrvRange;
-			rootParameters[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+			rootParameters[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
 			// PSのSRVテクスチャ用（t3）
 			rootParameters[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
 			rootParameters[4].DescriptorTable.NumDescriptorRanges = 1;
@@ -971,6 +971,8 @@ namespace MiiEngine {
 			{ PipelineType::Obj3D,				Type3D },
 			{ PipelineType::PrimitiveSkyBox,	Type3D },
 			{ PipelineType::FFTOcean,			TypeFFTOcean },
+			{ PipelineType::GerstnerOcean,      TypeFFTOcean },
+			{ PipelineType::UnderwaterOcean,    TypeFFTOcean },
 			{ PipelineType::Particle,			TypeParticle },
 			{ PipelineType::Skinning3D,			TypeSkinning3D  },
 			{ PipelineType::Line3D,				TypeLine3D },

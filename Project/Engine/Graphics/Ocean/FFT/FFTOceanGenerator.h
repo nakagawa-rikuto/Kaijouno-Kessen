@@ -54,6 +54,11 @@ namespace MiiEngine {
 		/// <param name="strength">波紋の強度（推奨: 0.5〜2.0）</param>
 		void AddRipple(const Vector3& worldPos, float radius = 5.0f, float strength = 1.0f);
 
+		// 発生点はワールド XZ。波長と振幅はワールド単位、速度は単位/秒、寿命は秒。
+		void EmitWave(const Vector3& worldPos, float wavelength = 12.0f, float amplitude = 0.85f,
+			float speed = 9.0f, float lifetime = 5.0f);
+		void EmitDirectionalWave(const Vector3& worldPos, const DirectionalOceanWaveSettings& settings = {});
+
 		/// 指定名のJSONプリセットを保存・読み込みします（Resource/Json/OceanPresets 配下）。
 		bool SavePreset(const std::string& name);
 		bool LoadPreset(const std::string& name);
@@ -65,6 +70,7 @@ namespace MiiEngine {
 		OceanParams& GetOceanParams() const;
 		// OceanRenderCBの取得
 		OceanRenderCB& GetOceanRenderCB() const;
+		std::optional<OceanSurfaceSample> SampleSurface(const Vector2& worldXZ) const;
 
 	public: /// ===Setter=== ///
 
@@ -84,11 +90,27 @@ namespace MiiEngine {
 		void SetTileScale(float tileScale);
 		// サイズの設定
 		void SetSize(float size);
+		void SetGerstnerEnabled(bool enabled);
 
 	private:
 
 		// グリッドサイズ
 		int gridSize_ = 256;
+		bool useGerstner_ = false;
+		std::vector<OceanWaveEvent> waveEvents_;
+		int manualWaveType_ = 0;
+		Vector2 directionalWaveCenter_{-10.0f, -5.0f};
+		DirectionalOceanWaveSettings directionalWaveTest_;
+		Vector2 waveTestCenter_{0.0f, -5.0f};
+		float waveTestWavelength_ = 12.0f;
+		float waveTestAmplitude_ = 0.85f;
+		float waveTestSpeed_ = 9.0f;
+		float waveTestLifetime_ = 5.0f;
+		GerstnerWaveSettings gerstnerWaves_[3]{
+			{72.0f, 0.68f, 38.0f, 6.4f, 0.26f},
+			{38.0f, 0.24f, 17.0f, 4.7f, 0.18f},
+			{114.0f, 0.13f, 10.0f, 3.8f, 0.12f},
+		};
 
 		/// ===バッファリソース=== ///
 		std::unique_ptr<BufferBase> vertex_; // 頂点バッファ
@@ -146,6 +168,8 @@ namespace MiiEngine {
 		/// </summary>
 		/// <param name="commandList">グラフィックスコマンドを記録するためのD3D12コマンドリスト。</param>
 		void FlushRipplenInjections(ID3D12GraphicsCommandList* commandList);
+		void AddWaveEvent(OceanWaveEvent event);
+		float MinimumWaveSize() const;
 
 		FFTOceanPreset CapturePreset() const;
 		void ApplyPreset(const FFTOceanPreset& preset);

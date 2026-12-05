@@ -5,6 +5,12 @@
 
 namespace {
 	constexpr char kSeabedModelName[] = "RockSebed";
+	constexpr float kSeabedDepth = 6.0f;
+	constexpr float kOceanSize = 1000.0f;
+	constexpr float kOceanHalfSize = kOceanSize * 0.5f;
+	const MiiEngine::AABB kOceanBounds{
+		{-kOceanHalfSize, -2.0f, -kOceanHalfSize}, {kOceanHalfSize, 0.0f, kOceanHalfSize}
+	};
 }
 
 ///-------------------------------------------/// 
@@ -21,11 +27,11 @@ void GroundOcean::Initialize() {
 
 	// AABBコライダーの初期化と設定
 	GameObject::Initialize();
-	GameObject::SetAABB({ { -500.0f, -2.0f, -500.0f }, { 500.0f, 0.0f, 500.0f } });
+	SetAABB(kOceanBounds);
 
 	// 水底の仮モデル。岩場モデルに差し替えたら位置と大きさを調整する。
 	seabed_.Init(std::make_unique<MiiEngine::Model>(), kSeabedModelName);
-	seabed_.SetTranslate({ 0.0f, -2.5f, 0.0f });
+	seabed_.SetTranslate({ 0.0f, -kSeabedDepth, 0.0f });
 	seabed_.SetScale({ 1.0f, 1.0f, 1.0f });
 	seabed_.Update();
 
@@ -33,13 +39,14 @@ void GroundOcean::Initialize() {
 	fftOcean_ = std::make_unique<MiiEngine::FFTOceanGenerator>();
 	fftOcean_->Initialize(512);
 	fftOcean_->SetTranslate({ 0.0f, 0.0f, 0.0f });
-	fftOcean_->SetSize(1000.0f);
+	fftOcean_->SetSize(kOceanSize);
 
 	// アクティブカメラを設定
 	fftOcean_->SetCamera(Service::Camera::GetActiveCamera());
 	
 	// プリセットの読み込み
 	fftOcean_->LoadPresetIfExists("GameOcean2");
+	fftOcean_->SetGerstnerEnabled(true);
 
 	// 初回更新
 	fftOcean_->Update();
@@ -51,8 +58,6 @@ void GroundOcean::Initialize() {
 void GroundOcean::Update() {
 	seabed_.Update();
 
-	// アクティブカメラを毎フレーム同期
-	fftOcean_->SetCamera(Service::Camera::GetActiveCamera());
 	// オーシャンの更新
 	fftOcean_->Update();
 }
@@ -63,6 +68,7 @@ void GroundOcean::Update() {
 void GroundOcean::Draw(MiiEngine::BlendMode mode) {
 	// 色と深度をキャプチャする前に水底を描く。
 	seabed_.Draw(MiiEngine::BlendMode::kBlendModeNone);
+	fftOcean_->SetCamera(Service::Camera::GetActiveCamera());
 	fftOcean_->Draw(mode);
 }
 
@@ -82,6 +88,25 @@ void GroundOcean::ShowImGui() {
 void GroundOcean::AddRipple(const Vector3& pos, float radius, float strength) {
 	// 波紋の追加
 	fftOcean_->AddRipple(pos, radius, strength);
+}
+
+void GroundOcean::EmitWave(const Vector3& pos, float wavelength, float amplitude, float speed, float lifetime) {
+	fftOcean_->EmitWave(pos, wavelength, amplitude, speed, lifetime);
+}
+
+void GroundOcean::EmitDirectionalWave(const Vector3& pos, const MiiEngine::DirectionalOceanWaveSettings& settings) {
+	fftOcean_->EmitDirectionalWave(pos, settings);
+}
+
+std::optional<MiiEngine::OceanSurfaceSample> GroundOcean::SampleSurface(const Vector2& worldXZ) const {
+	return fftOcean_->SampleSurface(worldXZ);
+}
+
+void GroundOcean::SetTranslate(const Vector3& translate) {
+	MiiEngine::Collider::SetTranslate(translate);
+	SetAABB(kOceanBounds);
+	fftOcean_->SetTranslate(translate);
+	seabed_.SetTranslate({translate.x, translate.y - kSeabedDepth, translate.z});
 }
 
 void GroundOcean::AddImpactSplash(const Vector3& pos, float radius, float strength) {

@@ -5,6 +5,8 @@
 #include "Math/Matrix4x4.h"
 // c++
 #include <memory>
+#include <optional>
+#include <span>
 #include <d3d12.h>
 
 namespace MiiEngine {
@@ -31,13 +33,15 @@ namespace MiiEngine {
 		/// 更新処理
 		/// </summary>
 		void Update(float spectrumGridWidth);
+		void UpdateSurface(const GerstnerWaveSettings* waves, std::span<const OceanWaveEvent> events);
+		std::optional<OceanSurfaceSample> SampleSurface(const Vector2& worldXZ) const;
 
 		/// <summary>
 		/// 指定されたコマンドリストにバインドします。
 		/// </summary>
 		/// <param name="commandList">バインド先のDirect3D 12グラフィックスコマンドリスト。</param>
 		void Bind(ID3D12GraphicsCommandList* commandList);
-		void CaptureScene(ID3D12GraphicsCommandList* commandList);
+		void CaptureScene(ID3D12GraphicsCommandList* commandList, bool afterWater = false);
 
 	public: /// ===Getter=== ///
 		// OceanRenderCBの取得
@@ -85,6 +89,7 @@ namespace MiiEngine {
 		std::string environmentMapName_; // t4
 		ComPtr<ID3D12Resource> sceneColorCopy_;
 		ComPtr<ID3D12Resource> sceneDepthCopy_;
+		ComPtr<ID3D12Resource> sceneWithWaterDepthCopy_;
 		uint32_t sceneSrvIndex_ = 0;
 
 		/// ===カメラ=== ///
@@ -131,6 +136,12 @@ namespace MiiEngine {
 		/// TransformCBの書き込み処理
 		/// </summary>
 		void WriteTransformCB(float spectrumGridWidth);
+		void UpdateWaterline();
+
+		TransformCB transformFrame_{};
+		float gerstnerPhaseSpeeds_[3]{};
+		float waveHeightBound_ = 0.0f;
+		float lateralDisplacement_ = 0.0f;
 	};
 }
 

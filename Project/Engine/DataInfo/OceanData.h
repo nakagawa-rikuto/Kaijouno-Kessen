@@ -2,6 +2,7 @@
 #include <cstdint>
 #include "Math/Vector2.h"
 #include "Math/Vector3.h"
+#include "Math/Vector4.h"
 #include "Math/Matrix4x4.h"
 
 namespace MiiEngine {
@@ -149,12 +150,47 @@ namespace MiiEngine {
         Matrix4x4 inverseViewProjection{};
         Matrix4x4 waterView{};
         Matrix4x4 viewProjection{};
+        Vector3 underwaterColor{0.025f, 0.21f, 0.25f};
+        float underwaterVisibility = 18.0f; // 距離単位。透過率が約 5% になる距離
+        Vector3 waterCameraPosition{};
+        float cameraWaterDepth = 0.0f;
+        float gerstnerActive = 0.0f;
+        float waterSurfaceY = 0.0f;
+        float nearPlaneWaterline = 0.0f;
+        float underwaterPadding = 0.0f;
     };
 
     ///=====================================================/// 
     /// VS用定数バッファ構造体
     ///=====================================================///
     
+    inline constexpr uint32_t kMaxOceanWaveEvents = 24;
+
+    struct DirectionalOceanWaveSettings {
+        float directionDegrees = 0.0f; // 0° は +X、90° は +Z
+        float width = 32.0f;            // 進行方向に直交する波の全幅
+        float length = 14.0f;           // 進行方向に沿った波の全長
+        float amplitude = 1.35f;
+        float speed = 9.0f;             // ワールド単位/秒
+        float lifetime = 5.0f;          // 秒
+    };
+
+    struct OceanWaveEvent {
+        Vector2 center;
+        float length;    // 円形波の波長、または直進波の前後の長さ
+        float amplitude;
+        float speed;
+        float lifetime;
+        float age;
+        Vector2 direction{};
+        float width = 0.0f;
+    };
+
+    struct OceanSurfaceSample {
+        float height;
+        Vector2 horizontalVelocity; // ワールド XZ、単位/秒
+    };
+
     struct TransformCB {
         Matrix4x4 world;
         Matrix4x4 view;
@@ -168,6 +204,22 @@ namespace MiiEngine {
         float time;
         float spectrumGridWidth;
         Vector2 cbPad;
+        Vector4 gerstnerWaves[3]{}; // direction XZ, amplitude, wavenumber
+        float gerstnerPhases[4]{}; // phase offset at the current time
+        float gerstnerHorizontal[4]{}; // horizontal amplitude
+        uint32_t waveEventCount = 0;
+        float waveEventPadding[3]{};
+        Vector4 waveEvents[kMaxOceanWaveEvents]{}; // center XZ, travel distance, amplitude
+        Vector4 waveEventShape[kMaxOceanWaveEvents]{}; // inverse half-width, wavenumber, propagation speed
+        Vector4 waveEventFootprint[kMaxOceanWaveEvents]{}; // direction XZ, inverse lateral half-width (0 for radial waves)
+    };
+
+    struct GerstnerWaveSettings {
+        float directionDegrees;
+        float amplitude;
+        float wavelength;
+        float speed; // world units per second
+        float steepness; // maximum horizontal slope contribution
     };
 
     ///-------------------------------------------/// 

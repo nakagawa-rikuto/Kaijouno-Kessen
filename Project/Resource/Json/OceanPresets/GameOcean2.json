@@ -16,31 +16,31 @@
         "OceanOpacity": 1.0,
         "causticsScale": 0.7200000286102295,
         "causticsSpeed": 0.5,
-        "causticsStrength": 0.12999999523162842,
+        "causticsStrength": 0.35,
         "deepColor": [
-            0.017999999225139618,
-            0.07500000298023224,
-            0.10999999940395355
+            0.015,
+            0.13,
+            0.23
         ],
-        "detailNormalStrength": 0.009999999776482582,
+        "detailNormalStrength": 0.085,
         "foamColor": [
             1.0,
             1.0,
             1.0
         ],
         "foamScrollSpeed": 1.0,
-        "foamSoftness": 1.0,
+        "foamSoftness": 0.5,
         "fresnelBias": 0.019999999552965164,
         "longWaveAmplitude": 0.25999999046325684,
         "longWaveCycles": 20.0,
         "longWaveSpeed": 2.0,
         "refractionStrength": 0.3499999940395355,
         "roughness": 0.36000001430511475,
-        "screenRefraction": 0.10000000149011612,
+        "screenRefraction": 0.03,
         "shallowColor": [
-            0.18000000715255737,
-            0.4399999976158142,
-            0.4300000071525574
+            0.08,
+            0.56,
+            0.61
         ],
         "skyColorHorizon": [
             0.6000000238418579,
@@ -52,7 +52,7 @@
             0.20000000298023224,
             0.5
         ],
-        "sssStrength": 0.009999999776482582,
+        "sssStrength": 0.11,
         "sunColor": [
             1.0,
             1.0,
@@ -66,7 +66,7 @@
         "sunPower": 1.2999999523162842,
         "useEnvironmentMap": 0.0,
         "useShallowWater": 1.0,
-        "waterAbsorption": 0.03999999910593033
+        "waterAbsorption": 0.12
     },
     "ripple": {
         "damping": 0.9929999709129333,
