@@ -12,7 +12,6 @@
 #include "DodgeState.h"
 // Math
 #include "Math/sMath.h"
-#include "Math/MatrixMath.h"
 // C++
 #include <algorithm>
 
@@ -31,7 +30,6 @@ void MoveState::Enter(Player* player, MiiEngine::CameraCommon* camera) {
 
 	// アニメーションの設定
 	player_->PlayAnimation("Run", true);
-	previousRunPhase_ = player_->GetAnimationNormalizeTime();
 }
 
 ///-------------------------------------------/// 
@@ -74,47 +72,48 @@ void MoveState::Finalize() {
 		followCamera->SetStick({ 0.0f, 0.0f });
 	}
 
+	StopMovementSplash();
 	PlayerState::Finalize();
 }
 
 ///-------------------------------------------/// 
-/// 左右の足の接地に合わせて水面の演出を出す
+/// 地上を移動している間は足元の水しぶきと波紋を出し続ける
 ///-------------------------------------------///
-void MoveState::UpdateFootsteps(const Vector3& previousPosition) {
-	const float phase = player_->GetAnimationNormalizeTime();
-	const float previousPhase = previousRunPhase_;
-	previousRunPhase_ = phase;
-
-	const Vector3 displacement = player_->GetTransform().translate - previousPosition;
-	if (!player_->GetIsGrounded() || displacement.x * displacement.x + displacement.z * displacement.z < 0.000001f) {
+void MoveState::UpdateMovementSplash(const Vector3& previousPosition) {
+	auto* groundOcean = player_->GetGroundOcean();
+	Vector3 position = player_->GetTransform().translate;
+	const Vector3 displacement = position - previousPosition;
+	if (!groundOcean || !player_->GetIsGrounded() ||
+		displacement.x * displacement.x + displacement.z * displacement.z < 0.000001f) {
+		StopMovementSplash();
 		return;
 	}
 
-	struct Footstep {
-		float phase;
-		const char* joint;
-		Vector3 soleOffset;
-	};
-	// Player.gltf の Run で左右の足を下ろすフレームと、脚ボーンから足裏までのオフセット。
-	static constexpr Footstep kFootsteps[] = {
-		{ 7.0f / 16.0f, "L_Leg", { 0.17f, 0.63f, 0.0f } },
-		{ 15.0f / 16.0f, "R_Leg", { -0.17f, 0.63f, 0.0f } },
-	};
-	for (const auto& footstep : kFootsteps) {
-		const bool crossed = previousPhase <= phase
-			? previousPhase < footstep.phase && footstep.phase <= phase
-			: previousPhase < footstep.phase || footstep.phase <= phase;
-		if (!crossed) {
-			continue;
-		}
+	position.y = player_->GetGroundYPos();
 
-		const auto joint = player_->GetModelCommon()->GetJointWorldMatrix(footstep.joint);
-		Vector3 position = Math::TransformCoordinates(footstep.soleOffset, joint);
-		position.y = player_->GetGroundYPos();
-		player_->GetGroundOcean()->AddRipple(position, 2.0f, 0.12f);
-		position.y += 0.1f;
-		Service::Particle::Emit("PlayerMove", position);
+	constexpr float kRippleInterval = 0.1f;
+	constexpr float kRippleRadius = 0.5f;
+	constexpr float kRippleStrength = 0.5f;
+	rippleCooldown_ -= player_->GetDeltaTime();
+	if (rippleCooldown_ <= 0.0f) {
+		groundOcean->AddRipple(position, kRippleRadius, kRippleStrength);
+		rippleCooldown_ = kRippleInterval;
 	}
+
+	const Vector3 particlePosition = position + Vector3{ 0.0f, 0.1f, 0.0f };
+	if (const auto particle = moveParticle_.lock()) {
+		particle->SetEmitterPosition(particlePosition);
+	} else {
+		moveParticle_ = Service::Particle::Emit("PlayerMove", particlePosition, { 1.0f, 1.0f, 1.0f });
+	}
+}
+
+void MoveState::StopMovementSplash() {
+	if (const auto particle = moveParticle_.lock()) {
+		particle->Stop();
+	}
+	moveParticle_.reset();
+	rippleCooldown_ = 0.0f;
 }
 
 ///-------------------------------------------/// 
