@@ -16,6 +16,37 @@
 #include <stdexcept>
 
 namespace MiiEngine {
+	namespace {
+		// 履歴テクスチャの解像度と、記録するワールド XZ 領域の一辺。
+		constexpr uint32_t kFoamResolution = 384;
+		constexpr uint32_t kFoamThreads = 8;
+		constexpr float kFoamRegionSize = 384.0f;
+		constexpr float kSwellHeightVariation = 0.55f;
+		constexpr float kSwellWarpLength = 6.0f;
+		constexpr float kSwellBendSlopeBound = 0.13f;
+		constexpr auto kFoamReadState = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
+
+		struct FoamStepConstants {
+			Vector2 currentOrigin;
+			Vector2 previousOrigin;
+			float regionSize;
+			float deltaTime;
+			float halfLife;
+			uint32_t hasHistory;
+		};
+		static_assert(sizeof(FoamStepConstants) == 8 * sizeof(uint32_t));
+
+		// GerstnerSurface.hlsli の連続ノイズと同じ式で水面の高さと流れを求める。
+		float SwellHeightNoise(const Vector2& xz) {
+			return 0.65f * std::sin(0.085f * xz.x + 0.052f * xz.y + 0.7f)
+				+ 0.35f * std::sin(-0.117f * xz.x + 0.072f * xz.y + 2.1f);
+		}
+
+		float SwellBendNoise(const Vector2& xz) {
+			return 0.6f * std::sin(0.041f * xz.x - 0.095f * xz.y + 1.3f)
+				+ 0.4f * std::sin(0.138f * xz.x + 0.038f * xz.y - 0.5f);
+		}
+	}
 	///-------------------------------------------/// 
 	/// デストラクタ
 	///-------------------------------------------///
@@ -34,6 +65,9 @@ namespace MiiEngine {
 			srvManager_->Free(sceneSrvIndex_ + 1);
 			srvManager_->Free(sceneSrvIndex_ + 2);
 		}
+		if (foamDescriptorBase_ != 0) {
+			for (uint32_t i = 0; i < 4; ++i) srvManager_->Free(foamDescriptorBase_ + i);
+		}
 	}
 
 	///-------------------------------------------/// 
@@ -43,6 +77,7 @@ namespace MiiEngine {
 		assert(device);
 
 		srvManager_ = Service::Locator::GetSRVManager();
+		InitializeFoam(device);
 
 		// 水面を描く直前の色と深度を別リソースに保存する。
 		auto createSceneCopy = [device](ID3D12Resource* source, ID3D12Resource** copy) {
@@ -86,6 +121,88 @@ namespace MiiEngine {
 		WriteOceanRenderCB();
 	}
 
+	void FFTOceanBase::InitializeFoam(ID3D12Device* device) {
+		D3D12_RESOURCE_DESC texture{};
+		texture.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+		texture.Width = kFoamResolution;
+		texture.Height = kFoamResolution;
+		texture.DepthOrArraySize = 1;
+		texture.MipLevels = 1;
+		// R は泡の密度、GB は密度を掛けた XZ の移動速度。
+		texture.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
+		texture.SampleDesc.Count = 1;
+		texture.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+		D3D12_HEAP_PROPERTIES heap{};
+		heap.Type = D3D12_HEAP_TYPE_DEFAULT;
+		D3D12_UNORDERED_ACCESS_VIEW_DESC uav{};
+		uav.Format = texture.Format;
+		uav.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D;
+
+		foamDescriptorBase_ = srvManager_->AllocateContiguous(4);
+		for (uint32_t i = 0; i < 2; ++i) {
+			const HRESULT hr = device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &texture,
+				kFoamReadState, nullptr, IID_PPV_ARGS(foamTextures_[i].GetAddressOf()));
+			if (FAILED(hr)) throw std::runtime_error("Failed to create the ocean foam history texture");
+			srvManager_->CreateSRVForTexture2D(foamDescriptorBase_ + i, foamTextures_[i].Get(), texture.Format, 1);
+			device->CreateUnorderedAccessView(foamTextures_[i].Get(), nullptr, &uav,
+				srvManager_->GetCPUDescriptorHandle(foamDescriptorBase_ + 2 + i));
+		}
+	}
+
+	void FFTOceanBase::ResetFoam() {
+		// 次の更新は前回のテクスチャを参照せず、全セルを新しく書く。
+		foamHistoryValid_ = false;
+		oceanRenderCB_.foamHistoryEnabled = 0.0f;
+	}
+
+	void FFTOceanBase::UpdateFoam(ID3D12GraphicsCommandList* commandList, float deltaTime, float halfLife) {
+		if (!camera_ || (foamHistoryValid_ && deltaTime <= 0.0f)) return;
+
+		// 見下ろすときは視線と水面の交点に寄せ、画面手前の水面も範囲に含める。
+		constexpr float cellSize = kFoamRegionSize / static_cast<float>(kFoamResolution);
+		constexpr float halfRegion = kFoamRegionSize * 0.5f;
+		const auto& camera = transformFrame_.cameraPos;
+		const auto& view = oceanRenderCB_.waterView.m;
+		const float height = (std::max)(camera.y - oceanRenderCB_.waterSurfaceY, 0.0f);
+		const float downward = -view[1][2];
+		const float lookAhead = (std::min)(0.5f * height / (std::max)(downward, 0.05f), halfRegion * 0.5f)
+			* std::clamp(downward / 0.15f, 0.0f, 1.0f);
+		// 原点をセル単位で動かすと、重なる範囲の泡を再サンプリングでぼかさずに追跡できる。
+		const Vector2 origin{
+			std::floor((camera.x + view[0][2] * lookAhead) / cellSize) * cellSize - halfRegion,
+			std::floor((camera.z + view[2][2] * lookAhead) / cellSize) * cellSize - halfRegion
+		};
+		const FoamStepConstants step{origin, foamHistoryOrigin_, kFoamRegionSize,
+			std::clamp(deltaTime, 0.0f, 0.1f), (std::max)(halfLife, 0.1f), foamHistoryValid_ ? 1u : 0u};
+		// 読み取り用と書き込み用を分け、更新後に役割を入れ替える。
+		const uint32_t writeIndex = foamReadIndex_ ^ 1u;
+		D3D12_RESOURCE_BARRIER barrier{};
+		barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+		barrier.Transition = {foamTextures_[writeIndex].Get(), D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+			kFoamReadState, D3D12_RESOURCE_STATE_UNORDERED_ACCESS};
+		commandList->ResourceBarrier(1, &barrier);
+
+		ID3D12DescriptorHeap* heaps[] = {srvManager_->GetDescriptorHeap()};
+		commandList->SetDescriptorHeaps(1, heaps);
+		Service::Render::SetCSPSO(commandList, CSPipelineType::OceanFoam);
+		commandList->SetComputeRootConstantBufferView(0, transformBuffer_->GetBuffer()->GetGPUVirtualAddress());
+		commandList->SetComputeRoot32BitConstants(1, 8, &step, 0);
+		commandList->SetComputeRootDescriptorTable(2, srvManager_->GetGPUDescriptorHandle(foamDescriptorBase_ + foamReadIndex_));
+		commandList->SetComputeRootDescriptorTable(3, srvManager_->GetGPUDescriptorHandle(foamDescriptorBase_ + 2 + writeIndex));
+		constexpr uint32_t groups = (kFoamResolution + kFoamThreads - 1) / kFoamThreads;
+		commandList->Dispatch(groups, groups, 1);
+
+		std::swap(barrier.Transition.StateBefore, barrier.Transition.StateAfter);
+		commandList->ResourceBarrier(1, &barrier);
+		foamReadIndex_ = writeIndex;
+		foamHistoryValid_ = true;
+		foamHistoryOrigin_ = origin;
+		oceanRenderCB_.foamOrigin = origin;
+		oceanRenderCB_.foamRegionSize = kFoamRegionSize;
+		oceanRenderCB_.foamHistoryEnabled = 1.0f;
+		WriteOceanRenderCB();
+	}
+
 	///-------------------------------------------/// 
 	/// 更新
 	///-------------------------------------------///
@@ -100,10 +217,12 @@ namespace MiiEngine {
 		WriteOceanRenderCB();
 	}
 
-	void FFTOceanBase::UpdateSurface(const GerstnerWaveSettings* waves, std::span<const OceanWaveEvent> events) {
+	void FFTOceanBase::UpdateSurface(const GerstnerWaveSettings* waves, std::span<const OceanWaveEvent> events, float variation) {
 		oceanRenderCB_.gerstnerActive = waves ? 1.0f : 0.0f;
 		waveHeightBound_ = 0.0f;
 		lateralDisplacement_ = 0.0f;
+		// 常時波の設定をシェーダーと CPU のサンプリングで共有する。
+		transformFrame_.surfaceVariation = variation;
 		if (!waves) return;
 
 		auto& transform = transformFrame_;
@@ -111,16 +230,19 @@ namespace MiiEngine {
 		float totalSteepness = 0.0f;
 		for (int i = 0; i < 3; ++i) {
 			if (waves[i].amplitude > 0.0f) totalSteepness += (std::max)(waves[i].steepness, 0.0f);
-			waveHeightBound_ += std::abs(waves[i].amplitude);
+			// 水面判定の範囲に、ノイズで高くなった波頭も含める。
+			waveHeightBound_ += std::abs(waves[i].amplitude) * (1.0f + kSwellHeightVariation * variation);
 		}
-		const float steepnessScale = totalSteepness > 0.75f ? 0.75f / totalSteepness : 1.0f;
+		// 位相を曲げたときも、水平変位の勾配を逆算が収束する範囲に保つ。
+		const float steepnessBound = totalSteepness * (1.0f + kSwellWarpLength * kSwellBendSlopeBound * variation);
+		const float steepnessScale = steepnessBound > 0.75f ? 0.75f / steepnessBound : 1.0f;
 		for (int i = 0; i < 3; ++i) {
 			const auto& wave = waves[i];
 			const float angle = wave.directionDegrees * (twoPi / 360.0f);
 			const float k = twoPi / (std::max)(wave.wavelength, 1.0f);
 			transform.gerstnerWaves[i] = {std::cos(angle), std::sin(angle), wave.amplitude, k};
-			gerstnerPhaseSpeeds_[i] = k * wave.speed;
-			transform.gerstnerPhases[i] = std::remainder(-gerstnerPhaseSpeeds_[i] * oceanRenderCB_.foamTime, twoPi);
+			transform.gerstnerPhaseSpeeds[i] = k * wave.speed;
+			transform.gerstnerPhases[i] = std::remainder(-transform.gerstnerPhaseSpeeds[i] * oceanRenderCB_.foamTime, twoPi);
 			transform.gerstnerHorizontal[i] = wave.amplitude > 0.0f
 				? (std::min)(wave.amplitude, (std::max)(wave.steepness, 0.0f) * steepnessScale / k) : 0.0f;
 			lateralDisplacement_ += transform.gerstnerHorizontal[i];
@@ -187,16 +309,19 @@ namespace MiiEngine {
 		const auto& frame = transformFrame_;
 		const bool gerstner = oceanRenderCB_.gerstnerActive > 0.5f;
 		Vector2 origin = worldXZ;
-		const auto phase = [&frame](int i, const Vector2& xz) {
+		const auto phase = [&frame](int i, const Vector2& xz, float bend) {
 			const auto& wave = frame.gerstnerWaves[i];
-			return wave.w * (wave.x * xz.x + wave.y * xz.y) + frame.gerstnerPhases[i];
+			const float bendScale = (std::min)(kSwellWarpLength * wave.w, 1.35f) * (i == 1 ? -1.0f : 1.0f);
+			return wave.w * (wave.x * xz.x + wave.y * xz.y) + frame.gerstnerPhases[i] + bendScale * bend;
 		};
+		const float variation = frame.surfaceVariation;
 		// GerstnerSurface.hlsli と同じ逆算で、水平変位後の水面位置を求める。
 		if (gerstner) {
 			for (int iteration = 0; iteration < 16; ++iteration) {
 				Vector2 offset{};
+				const float bend = variation > 0.0f ? variation * SwellBendNoise(origin) : 0.0f;
 				for (int i = 0; i < 3; ++i) {
-					const float displacement = frame.gerstnerHorizontal[i] * std::cos(phase(i, origin));
+					const float displacement = frame.gerstnerHorizontal[i] * std::cos(phase(i, origin, bend));
 					offset.x += frame.gerstnerWaves[i].x * displacement;
 					offset.y += frame.gerstnerWaves[i].y * displacement;
 				}
@@ -218,14 +343,17 @@ namespace MiiEngine {
 
 		OceanSurfaceSample sample{world[3][1], {}};
 		if (!gerstner) return sample; // FFT の変位は GPU にあるため平均水位を使う。
+		// 逆算した座標で描画と同じ波高と位相を求め、浮力と水流に反映する。
+		const float bend = variation > 0.0f ? variation * SwellBendNoise(origin) : 0.0f;
+		const float heightGain = variation > 0.0f ? 1.0f + kSwellHeightVariation * variation * SwellHeightNoise(origin) : 1.0f;
 		for (int i = 0; i < 3; ++i) {
 			const auto& wave = frame.gerstnerWaves[i];
-			const float crest = std::sin(phase(i, origin));
+			const float crest = std::sin(phase(i, origin, bend));
 			const float steepness = frame.gerstnerHorizontal[i] * wave.w;
-			const float orbitalSpeed = frame.gerstnerHorizontal[i] * gerstnerPhaseSpeeds_[i];
+			const float orbitalSpeed = frame.gerstnerHorizontal[i] * frame.gerstnerPhaseSpeeds[i];
 			// 往復する水平速度に、波の進行方向への弱いストークスドリフトを加える。
 			const float speed = orbitalSpeed * (crest + 0.5f * steepness);
-			sample.height += wave.z * crest;
+			sample.height += wave.z * heightGain * crest;
 			sample.horizontalVelocity.x += wave.x * speed;
 			sample.horizontalVelocity.y += wave.y * speed;
 		}
@@ -322,8 +450,12 @@ namespace MiiEngine {
 		commandList->SetGraphicsRootDescriptorTable(2, srvManager_->GetGPUDescriptorHandle(srvDisplaceIndex_));
 		// [3] t2:RippleTexture
 		commandList->SetGraphicsRootDescriptorTable(3, srvManager_->GetGPUDescriptorHandle(srvRippleIndex_));
-		// [4] t3:FoamTexture
-		Service::Render::SetGraphicsRootDescriptorTable(commandList, 4, foamTextureName_);
+		// [4] t3: Gerstner の泡の履歴、または FFT の泡模様。
+		if (oceanRenderCB_.gerstnerActive > 0.5f) {
+			commandList->SetGraphicsRootDescriptorTable(4, srvManager_->GetGPUDescriptorHandle(foamDescriptorBase_ + foamReadIndex_));
+		} else {
+			Service::Render::SetGraphicsRootDescriptorTable(commandList, 4, foamTextureName_);
+		}
 		// [5] t4:Environment cubemap
 		Service::Render::SetGraphicsRootDescriptorTable(commandList, 5, environmentMapName_);
 		commandList->SetGraphicsRootDescriptorTable(6, srvManager_->GetGPUDescriptorHandle(sceneSrvIndex_));

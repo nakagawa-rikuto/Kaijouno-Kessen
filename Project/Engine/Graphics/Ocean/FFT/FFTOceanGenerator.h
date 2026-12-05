@@ -97,6 +97,10 @@ namespace MiiEngine {
 		// グリッドサイズ
 		int gridSize_ = 256;
 		bool useGerstner_ = false;
+		float surfaceVariation_ = 0.65f;
+		bool useFoamHistory_ = true;
+		float foamHalfLife_ = 2.5f;
+		float foamDeltaTime_ = 0.0f;
 		std::vector<OceanWaveEvent> waveEvents_;
 		int manualWaveType_ = 0;
 		Vector2 directionalWaveCenter_{-10.0f, -5.0f};

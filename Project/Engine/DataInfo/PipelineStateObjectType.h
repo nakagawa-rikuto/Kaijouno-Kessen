@@ -63,6 +63,7 @@ namespace MiiEngine {
 		// Ripples
 		Ripples,
 		Particle,
+		OceanFoam,
 
 		// 総数(これは最後にしなければいけない)
 		CountOfCSPipelineType,
@@ -108,6 +109,7 @@ namespace MiiEngine {
 			CSPipelineType::FFTOcean,
 			CSPipelineType::Ripples,
 			CSPipelineType::Particle,
+			CSPipelineType::OceanFoam,
 		};
 	}
 }

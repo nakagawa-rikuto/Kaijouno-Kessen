@@ -45,6 +45,10 @@ cbuffer OceanRenderCB : register(b1)
     float WaterSurfaceY;
     float NearPlaneWaterline;
     float UnderwaterPadding;
+    // 泡の履歴テクスチャを、ワールド座標上の記録範囲に対応付ける。
+    float2 FoamOrigin;
+    float FoamRegionSize;
+    float FoamHistoryEnabled;
 }
 
 float3 ReconstructWorldPosition(float2 uv, float depth)

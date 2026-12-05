@@ -90,11 +90,13 @@ namespace MiiEngine {
 		// Compute側の時間更新
 		compute_->Update(deltaTime);
 		base_->GetOceanRenderCB().foamTime += deltaTime;
+		// 泡は描画時に更新するため、前回の描画から経過した時間を蓄積する。
+		foamDeltaTime_ += deltaTime;
 		for (auto& event : waveEvents_) {
 			event.age += deltaTime;
 		}
 		std::erase_if(waveEvents_, [](const OceanWaveEvent& event) { return event.age >= event.lifetime; });
-		base_->UpdateSurface(useGerstner_ ? gerstnerWaves_ : nullptr, waveEvents_);
+		base_->UpdateSurface(useGerstner_ ? gerstnerWaves_ : nullptr, waveEvents_, surfaceVariation_);
 	}
 
 	///-------------------------------------------///
@@ -106,12 +108,16 @@ namespace MiiEngine {
 		assert(commandList);
 
 		// 物体の浮力と同じ波の状態に、このフレームの最終カメラ姿勢を反映する。
+		if (!useGerstner_ || !useFoamHistory_) base_->ResetFoam();
 		base_->Update(compute_->GetOceanParams().gridWidth);
-		if (!useGerstner_) {
+		if (useGerstner_) {
+			if (useFoamHistory_) base_->UpdateFoam(commandList, foamDeltaTime_, foamHalfLife_);
+		} else {
 			FlushRipplenInjections(commandList);
 			compute_->Dispatch(commandList);
 			base_->SetRippleSRVIndex(compute_->GetRippleSimulator()->GetCurrentSRVIndex());
 		}
+		foamDeltaTime_ = 0.0f;
 
 		base_->CaptureScene(commandList);
 
@@ -149,9 +155,20 @@ namespace MiiEngine {
 	void FFTOceanGenerator::ShowImGui() {
 #ifdef USE_IMGUI
 		if (ImGui::Begin("Ocean")) {
-			bool gerstner = useGerstner_;
-			if (ImGui::Checkbox("OceanShader を使用", &gerstner)) {
-				SetGerstnerEnabled(gerstner);
+			if (ImGui::RadioButton("FFT", !useGerstner_)) {
+				SetGerstnerEnabled(false);
+			}
+			ImGui::SameLine();
+			if (ImGui::RadioButton("Gerstner波", useGerstner_)) {
+				SetGerstnerEnabled(true);
+			}
+			// どちらの方式でも、常時流れている波の高さと位相を調整する。
+			ImGui::SliderFloat("常時の波のばらつき", &surfaceVariation_, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+			if (useGerstner_ && ImGui::CollapsingHeader("泡の残り方")) {
+				// 波頭を離れた泡の履歴を調整する。波頭に出る泡はシェーダーが別に計算する。
+				ImGui::Checkbox("水面に泡を残す", &useFoamHistory_);
+				ImGui::DragFloat("泡の半減期 (秒)", &foamHalfLife_, 0.05f, 0.2f, 10.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+				if (ImGui::Button("泡を消す")) base_->ResetFoam();
 			}
 			if (useGerstner_ && ImGui::CollapsingHeader("手動で波を発生", ImGuiTreeNodeFlags_DefaultOpen)) {
 				ImGui::RadioButton("直進波", &manualWaveType_, 0);
@@ -405,6 +422,7 @@ namespace MiiEngine {
 	void FFTOceanGenerator::SetGerstnerEnabled(bool enabled) {
 		if (useGerstner_ != enabled) {
 			useGerstner_ = enabled;
+			if (base_) base_->ResetFoam();
 			waveEvents_.clear();
 			ripplenInjections_.clear();
 		}

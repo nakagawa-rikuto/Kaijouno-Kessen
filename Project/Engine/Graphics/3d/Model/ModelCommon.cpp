@@ -198,17 +198,15 @@ namespace MiiEngine {
 	/// 更新
 	///-------------------------------------------///
 	void ModelCommon::Update() {
-		/// ===カメラの設定=== ///
-		camera_ = Service::Camera::GetActiveCamera();
+		RebuildWorldMatrix();
+		worldTransformCacheDirtyTag_.translate = true;
+		worldTransformCacheDirtyTag_.rotate = true;
+		worldTransformCacheDirtyTag_.scale = true;
 
 		// MaterialDataの書き込み
 		MaterialDataWrite();
-		// Transform情報の書き込み
-		TransformDataWrite();
 		// Lightの書き込み
 		LightDataWrite();
-		// Cameraの書き込み
-		CameraDataWrite();
 		// 環境マップの書き込み
 		EnvironmentMapDataWrite();
 	}
@@ -276,6 +274,10 @@ namespace MiiEngine {
 	/// 描画
 	///-------------------------------------------///
 	void ModelCommon::Bind(ID3D12GraphicsCommandList* commandList) {
+		// 水面と深度を比較できるよう、カメラ更新後の行列で描画データを作る。
+		camera_ = Service::Camera::GetActiveCamera();
+		TransformDataWrite();
+		CameraDataWrite();
 
 		/// ===コマンドリストに設定=== ///
 		// Commonの設定
@@ -330,22 +332,8 @@ namespace MiiEngine {
 	/// Transform情報の書き込み
 	///-------------------------------------------///
 	void ModelCommon::TransformDataWrite() {
-		// ワールド行列の再構築
-		RebuildWorldMatrix();
-		Matrix4x4 worldViewProjectionMatrix;
-
-		// キャッシュを無効化
-		worldTransformCacheDirtyTag_.translate = true;
-		worldTransformCacheDirtyTag_.rotate = true;
-		worldTransformCacheDirtyTag_.scale = true;
-
-		/// ===Matrixの作成=== ///
-		const Matrix4x4& viewProjectionMatrix = camera_->GetViewProjectionMatrix();
-		worldViewProjectionMatrix = Multiply(worldMatrix_, viewProjectionMatrix);
-
-		/// ===値の代入=== ///
 		common_->SetTransformData(
-			worldViewProjectionMatrix,
+			Multiply(worldMatrix_, camera_->GetViewProjectionMatrix()),
 			Multiply(modelData_.rootNode.localMatrix, worldMatrix_),
 			Math::Inverse4x4(worldMatrix_)
 		);
@@ -389,7 +377,8 @@ namespace MiiEngine {
 	/// カメラの書き込み
 	///-------------------------------------------///
 	void ModelCommon::CameraDataWrite() {
-		common_->SetCameraForGPU(camera_->GetTranslate()); // カメラの位置をワールド座標系で取得
+		const auto& world = camera_->GetWorldMatrix().m;
+		common_->SetCameraForGPU({world[3][0], world[3][1], world[3][2]});
 	}
 
 	///-------------------------------------------/// 

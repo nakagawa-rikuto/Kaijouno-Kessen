@@ -158,6 +158,9 @@ namespace MiiEngine {
         float waterSurfaceY = 0.0f;
         float nearPlaneWaterline = 0.0f;
         float underwaterPadding = 0.0f;
+        Vector2 foamOrigin{};
+        float foamRegionSize = 0.0f;
+        float foamHistoryEnabled = 0.0f;
     };
 
     ///=====================================================/// 
@@ -203,7 +206,8 @@ namespace MiiEngine {
         float longWaveSpeed;
         float time;
         float spectrumGridWidth;
-        Vector2 cbPad;
+        float surfaceVariation = 0.0f;
+        float cbPad = 0.0f;
         Vector4 gerstnerWaves[3]{}; // direction XZ, amplitude, wavenumber
         float gerstnerPhases[4]{}; // phase offset at the current time
         float gerstnerHorizontal[4]{}; // horizontal amplitude
@@ -212,6 +216,7 @@ namespace MiiEngine {
         Vector4 waveEvents[kMaxOceanWaveEvents]{}; // center XZ, travel distance, amplitude
         Vector4 waveEventShape[kMaxOceanWaveEvents]{}; // inverse half-width, wavenumber, propagation speed
         Vector4 waveEventFootprint[kMaxOceanWaveEvents]{}; // direction XZ, inverse lateral half-width (0 for radial waves)
+        float gerstnerPhaseSpeeds[4]{}; // angular frequencies in radians per second
     };
 
     struct GerstnerWaveSettings {

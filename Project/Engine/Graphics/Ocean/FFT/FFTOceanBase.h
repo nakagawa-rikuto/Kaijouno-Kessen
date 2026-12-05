@@ -33,7 +33,9 @@ namespace MiiEngine {
 		/// 更新処理
 		/// </summary>
 		void Update(float spectrumGridWidth);
-		void UpdateSurface(const GerstnerWaveSettings* waves, std::span<const OceanWaveEvent> events);
+		void UpdateFoam(ID3D12GraphicsCommandList* commandList, float deltaTime, float halfLife);
+		void ResetFoam();
+		void UpdateSurface(const GerstnerWaveSettings* waves, std::span<const OceanWaveEvent> events, float variation);
 		std::optional<OceanSurfaceSample> SampleSurface(const Vector2& worldXZ) const;
 
 		/// <summary>
@@ -139,9 +141,14 @@ namespace MiiEngine {
 		void UpdateWaterline();
 
 		TransformCB transformFrame_{};
-		float gerstnerPhaseSpeeds_[3]{};
 		float waveHeightBound_ = 0.0f;
 		float lateralDisplacement_ = 0.0f;
+		ComPtr<ID3D12Resource> foamTextures_[2];
+		uint32_t foamDescriptorBase_ = 0; // SRV 2枚、続けて同じ2枚のUAV
+		uint32_t foamReadIndex_ = 0;
+		bool foamHistoryValid_ = false;
+		Vector2 foamHistoryOrigin_{};
+		void InitializeFoam(ID3D12Device* device);
 	};
 }
 

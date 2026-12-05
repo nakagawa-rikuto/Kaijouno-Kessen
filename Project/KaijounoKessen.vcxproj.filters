@@ -97,6 +97,9 @@
     <FxCompile Include="Resource\Shaders\Ocean\OceanShader.PS.hlsl">
       <Filter>Resource\Shaders\Ocean</Filter>
     </FxCompile>
+    <FxCompile Include="Resource\Shaders\Ocean\OceanFoam.CS.hlsl">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </FxCompile>
     <FxCompile Include="Resource\Shaders\Ocean\Ripples.CS.hlsl">
       <Filter>Resource\Shaders\Ocean</Filter>
     </FxCompile>

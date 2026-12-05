@@ -1,22 +1,5 @@
 
-/// ================================================================
-/// 定数バッファ
-/// ================================================================
-cbuffer TransformCB : register(b0)
-{
-    matrix World;       // ワールド行列
-    matrix View;        // ビュー行列
-    matrix Projection;  // プロジェクション行列
-    float3 CameraPos;   // カメラ世界座標
-    float OceanSize;    // タイル実空間サイズ（CS の L と一致）
-    float TileScale;    // テクスチャタイリング倍率
-    float LongWaveAmplitude;
-    float LongWaveCycles;
-    float LongWaveSpeed;
-    float Time;
-    float SpectrumGridWidth;
-    float2 CbPad;
-}
+#include "GerstnerSurface.hlsli"
 
 /// ================================================================
 /// テクスチャ
@@ -53,13 +36,6 @@ VSOutput main(VSInput input)
 {
     VSOutput output = (VSOutput) 0;
 
-    // タイリング UV（テクスチャをリピートして広大な海を表現）
-    float2 uv = input.TexCoord * TileScale;
-
-    // Displacement Map をサンプリング（Vertex Shader でのサンプリング）
-    float4 displace = DisplaceMap.SampleLevel(LinearWrap, uv, 0);
-    float4 normalFoam = NormalFoamMap.SampleLevel(LinearWrap, uv, 0);
-
     // メッシュの拡縮と、実空間単位で計算した FFT の変位を分ける。
     float3 meshX = mul(float3(1, 0, 0), (float3x3) World);
     float3 meshY = mul(float3(0, 1, 0), (float3x3) World);
@@ -69,18 +45,29 @@ VSOutput main(VSInput input)
     float3 axisY = meshY / max(length(meshY), 1e-4);
     float3 axisZ = meshZ / axisSize.y;
     float4 worldPos = mul(float4(input.Position, 1.0), World);
-    worldPos.xyz += displace.x * axisX + displace.y * axisY + displace.z * axisZ;
 
-    // 方向と波長の異なるうねりを重ねる。
-    float cycles = max(round(LongWaveCycles), 1.0);
+    // ワールド座標のノイズでサンプル位置を曲げ、FFT タイルごとの波頭をずらす。
+    float3 heightNoise = SwellHeightNoise(worldPos.xz);
+    float3 bend = SwellBendNoise(worldPos.xz);
+    float2 warp = SwellWarpLength * float2(bend.x, -heightNoise.x);
+    // ワールド単位のずれをメッシュの UV に換算する。
+    float2 surfaceUV = input.TexCoord + warp / axisSize;
+    float2 uv = surfaceUV * TileScale;
+    float4 displace = DisplaceMap.SampleLevel(LinearWrap, uv, 0);
+    float4 normalFoam = NormalFoamMap.SampleLevel(LinearWrap, uv, 0);
+    float heightGain = 1.0 + SwellHeightVariation * heightNoise.x;
+
+    // FFT の変位に重ねる長いうねりも、同じサンプル位置のずれと波高倍率を使う。
+    float cycles = max(round(LegacySwell.y), 1.0);
     float2 wave1 = 6.28318530 * float2(cycles, round(cycles * 0.37));
     float2 wave2 = 6.28318530 * float2(-round(cycles * 0.52), max(round(cycles * 0.77), 1.0));
-    float phase1 = dot(wave1, input.TexCoord) - Time * LongWaveSpeed;
-    float phase2 = dot(wave2, input.TexCoord) - Time * LongWaveSpeed * 0.73;
+    float phase1 = dot(wave1, surfaceUV) - Time * LegacySwell.z;
+    float phase2 = dot(wave2, surfaceUV) - Time * LegacySwell.z * 0.73;
     float sin1, cos1, sin2, cos2;
     sincos(phase1, sin1, cos1);
     sincos(phase2, sin2, cos2);
-    worldPos.xyz += axisY * LongWaveAmplitude * (sin1 + 0.5 * sin2);
+    float height = displace.y + LegacySwell.x * (sin1 + 0.5 * sin2);
+    worldPos.xyz += displace.x * axisX + (height * heightGain) * axisY + displace.z * axisZ;
 
     output.WorldPos = worldPos.xyz;
 
@@ -91,12 +78,16 @@ VSOutput main(VSInput input)
     // 法線をアンパック（[0,1] → [-1,1]）
     float3 normal = normalFoam.rgb * 2.0 - 1.0;
     float2 fftSlopeScale = SpectrumGridWidth * TileScale / axisSize;
-    float2 swellSlope = LongWaveAmplitude * (wave1 * cos1 + 0.5 * wave2 * cos2) / axisSize;
-    float2 horizontalNormal = normal.xz * fftSlopeScale - normal.y * swellSlope;
+    float2 swellSlope = LegacySwell.x * (wave1 * cos1 + 0.5 * wave2 * cos2) / axisSize;
+    float2 baseNormal = normal.xz * fftSlopeScale - normal.y * swellSlope;
+    // サンプル位置の歪みと波高倍率の勾配で法線を補正し、反射を変位後の波頭に合わせる。
+    float2 warpNormal = SwellWarpLength * (bend.yz * baseNormal.x - heightNoise.yz * baseNormal.y);
+    float2 heightNormal = heightGain * warpNormal - (normal.y * height * SwellHeightVariation) * heightNoise.yz;
+    float2 horizontalNormal = heightGain * baseNormal + float2(dot(heightNormal, axisX.xz), dot(heightNormal, axisZ.xz));
     output.Normal = normalize(horizontalNormal.x * axisX + normal.y * axisY + horizontalNormal.y * axisZ);
 
-    // 泡強度
-    output.Foam = normalFoam.a;
+    // 変位と同じ UV の泡を使い、波高倍率で強弱を付ける。
+    output.Foam = saturate(normalFoam.a * heightGain);
 
     // テクスチャ UV（タイリングなし版もPSに渡す）
     output.UV = input.TexCoord;
