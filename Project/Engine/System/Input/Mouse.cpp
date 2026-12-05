@@ -47,15 +47,12 @@ namespace MiiEngine {
 	/// 更新
 	///-------------------------------------------///
 	void Mouse::Update() {
-		HRESULT hr;
-
 		// 前回の入力を保持
 		preMouseState_ = mouseState_;
 
-		// 状態を取得
-		hr = mouse_->Acquire();
-		if (SUCCEEDED(hr)) {
-			mouse_->GetDeviceState(sizeof(DIMOUSESTATE), &mouseState_);
+		// フォーカスを失った場合などに、前回の入力を残さない。
+		if (FAILED(mouse_->Acquire()) || FAILED(mouse_->GetDeviceState(sizeof(DIMOUSESTATE), &mouseState_))) {
+			mouseState_ = {};
 		}
 	}
 

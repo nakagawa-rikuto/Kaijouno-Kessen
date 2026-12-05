@@ -16,6 +16,8 @@
 // Debug
 #ifdef _DEBUG
 #include "Service/Input.h"
+#include <algorithm>
+#include <cmath>
 #endif // _DEBUG
 
 namespace MiiEngine {
@@ -93,42 +95,36 @@ namespace MiiEngine {
 	///-------------------------------------------///
 	void CameraCommon::DebugUpdate() {
 #ifdef _DEBUG
-		// カメラのローカルX軸（右方向ベクトル）を取得
-		Vector3 right = Math::RotateVector({ 1.0f, 0.0f, 0.0f }, transform_.rotate);
+		if (!Service::Input::PushMouse(MouseButtonType::Right)) {
+			return;
+		}
 
-		/// ===カメラの移動=== ///
-		if (Service::Input::PushKey(DIK_D)) {
-			transform_.translate.x += 1.0f;
-		} else if (Service::Input::PushKey(DIK_A)) {
-			transform_.translate.x -= 1.0f;
+		constexpr float mouseSensitivity = 0.04f; // マウス感度の調整値
+		const float yaw = static_cast<float>(Service::Input::GetMouseDeltaX()) * mouseSensitivity;
+		float pitch = static_cast<float>(Service::Input::GetMouseDeltaY()) * mouseSensitivity;
+		Quaternion rotation = Normalize(transform_.rotate);
+
+		// 真上や真下を越えてカメラが反転しないようにする。
+		if (pitch != 0.0f) {
+			const Vector3 forward = Math::RotateVector({ 0.0f, 0.0f, 1.0f }, rotation);
+			const float currentPitch = std::atan2(-forward.y, std::hypot(forward.x, forward.z));
+			constexpr float maxPitch = 1.55f;
+			pitch = std::clamp(currentPitch + pitch, -maxPitch, maxPitch) - currentPitch;
 		}
-		if (Service::Input::PushKey(DIK_W)) {
-			transform_.translate.z += 1.0f;
-		} else if (Service::Input::PushKey(DIK_S)) {
-			transform_.translate.z -= 1.0f;
+		if (yaw != 0.0f || pitch != 0.0f) {
+			// ヨーはワールドY軸、ピッチはカメラのローカルX軸を中心に回す。
+			rotation = Normalize(Math::RotateY(yaw) * rotation * Math::RotateX(pitch));
+			transform_.rotate = rotation;
 		}
+
+		// 回転後のカメラを基準に、WASDで前後左右へ移動する。
+		const Vector2 move = Service::Input::GetKeybordWASDValue();
+		transform_.translate += Math::RotateVector({ move.x, 0.0f, move.y }, rotation);
+
 		if (Service::Input::PushKey(DIK_SPACE)) {
 			transform_.translate.y += 1.0f;
 		} else if (Service::Input::PushKey(DIK_LSHIFT)) {
 			transform_.translate.y -= 1.0f;
-		}
-
-		// ピッチ（縦回転）
-		if (Service::Input::PushKey(DIK_UP)) {
-			Quaternion delta = Math::MakeRotateAxisAngle(right, -0.05f);
-			transform_.rotate = delta * transform_.rotate;
-		} else if (Service::Input::PushKey(DIK_DOWN)) {
-			Quaternion delta = Math::MakeRotateAxisAngle(right, +0.05f);
-			transform_.rotate = delta * transform_.rotate;
-		}
-
-		// ヨー（左右回転）
-		if (Service::Input::PushKey(DIK_LEFT)) {
-			Quaternion delta = Math::RotateY(-0.05f);
-			transform_.rotate = delta * transform_.rotate;
-		} else if (Service::Input::PushKey(DIK_RIGHT)) {
-			Quaternion delta = Math::RotateY(+0.05f);
-			transform_.rotate = delta * transform_.rotate;
 		}
 #endif // _DEBUG
 	}
