@@ -38,16 +38,8 @@ namespace MiiEngine {
 			srvRange.NumDescriptors = 3; // t0〜t2
 			srvRange.BaseShaderRegister = 0; // t0から開始
 			srvRange.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-			// SRV用のRippleMap (t3)
-			D3D12_DESCRIPTOR_RANGE rippleRange = {};
-			rippleRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-			rippleRange.NumDescriptors = 1; // t0〜t2
-			rippleRange.BaseShaderRegister = 3; // t0から開始
-			rippleRange.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-
 			/// RootParameterの生成
-			D3D12_ROOT_PARAMETER rootParameters[5] = {};
+			D3D12_ROOT_PARAMETER rootParameters[4] = {};
 			// パラメータ0: CBV - OceanParams (b0)
 			rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 			rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
@@ -67,12 +59,6 @@ namespace MiiEngine {
 			rootParameters[3].DescriptorTable.NumDescriptorRanges = 1;
 			rootParameters[3].DescriptorTable.pDescriptorRanges = &srvRange;
 			rootParameters[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-			// パラメータ4: SRV(t3)
-			rootParameters[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-			rootParameters[4].DescriptorTable.NumDescriptorRanges = 1;
-			rootParameters[4].DescriptorTable.pDescriptorRanges = &rippleRange;
-			rootParameters[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-
 			/// RootSignatureの生成
 			D3D12_ROOT_SIGNATURE_DESC desc{};
 			desc.Flags = D3D12_ROOT_SIGNATURE_FLAG_NONE;

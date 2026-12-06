@@ -15,6 +15,9 @@ Texture2D<float4> PreviousFoam : register(t0);
 RWTexture2D<float4> NextFoam : register(u0);
 SamplerState LinearClamp : register(s0);
 
+/// ================================================================
+/// 泡の密度と運動量を読み取り、履歴範囲の外ではゼロを返す
+/// ================================================================
 float3 ReadFoam(float2 uv)
 {
     // 記録範囲の外側は泡の密度と運動量をゼロとして扱う。
@@ -23,12 +26,18 @@ float3 ReadFoam(float2 uv)
     return PreviousFoam.SampleLevel(LinearClamp, uv, 0).xyz;
 }
 
+/// ================================================================
+/// 上下左右の泡のサンプルを平均する
+/// ================================================================
 float3 ReadFoamNeighbors(float2 uv, float2 texel)
 {
     return (ReadFoam(uv + float2(texel.x, 0.0)) + ReadFoam(uv - float2(texel.x, 0.0))
           + ReadFoam(uv + float2(0.0, texel.y)) + ReadFoam(uv - float2(0.0, texel.y))) * 0.25;
 }
 
+/// ================================================================
+/// 泡の発生・移動・減衰を計算し、次の履歴テクスチャに書き込む
+/// ================================================================
 [numthreads(8, 8, 1)]
 void main(uint3 id : SV_DispatchThreadID)
 {
@@ -38,6 +47,7 @@ void main(uint3 id : SV_DispatchThreadID)
         return;
 
     float2 worldXZ = CurrentOrigin + (float2(id.xy) + 0.5) * (RegionSize / float2(width, height));
+
     // 泡は変位後のワールド座標で記録し、波の計算には変位前の座標を使う。
     float2 origin = GerstnerOrigin(worldXZ, 4);
     float2 oceanUV = OceanUV(origin);
@@ -50,9 +60,10 @@ void main(uint3 id : SV_DispatchThreadID)
     float3 foamTransport;
     float frontFoam;
     float3 localWave = EvaluateWaveEvents(origin, true, foamTransport, frontFoam);
+
     // 頂点シェーダーと同じ位相・波高で圧縮を評価し、見えている波頭に泡を発生させる。
     float3 bend = SwellBendNoise(origin);
-    float heightGain = 1.0 + SwellHeightVariation * SwellHeightNoise(origin).x;
+    float heightGain = 1.0 + GetSwellHeightVariation() * SwellHeightNoise(origin).x;
     float2 ambientFlow = 0.0;
     float2 tangentX = float2(1.0, 0.0);
     float2 tangentZ = float2(0.0, 1.0);
@@ -85,6 +96,7 @@ void main(uint3 id : SV_DispatchThreadID)
         float2 previousUV = (worldXZ - PreviousOrigin) / RegionSize;
         float2 texel = 1.0 / float2(width, height);
         float3 nearby = ReadFoam(previousUV);
+
         // 泡の先端の外側でも、隣接する泡の速度を使って流入を追跡する。
         if (nearby.x < 0.05)
             nearby += ReadFoamNeighbors(previousUV, texel);

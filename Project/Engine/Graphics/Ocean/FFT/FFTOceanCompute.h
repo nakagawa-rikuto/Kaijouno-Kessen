@@ -14,59 +14,86 @@ namespace MiiEngine {
 	/// ===前方宣言=== ///
 	class SRVManager;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// FFTOceanCompute
 	///=====================================================///
 	class FFTOceanCompute {
 	public:
-
+		/// <summary>
+		/// FFT 計算リソースの初期化前の状態を作る。
+		/// </summary>
 		FFTOceanCompute() = default;
+
+		/// <summary>
+		/// 波紋シミュレーターと FFT 計算用のリソースを解放する。
+		/// </summary>
 		~FFTOceanCompute();
 
 		/// <summary>
-		/// 初期化処理
+		/// FFT 計算用のバッファとテクスチャを作り、波紋シミュレーターを初期化する。
 		/// </summary>
 		/// <param name="device">使用するID3D12Deviceへのポインタ。</param>
 		/// <param name="gridSize">グリッドサイズ。</param>
 		void Initialize(ID3D12Device* device, int gridSize);
 
 		/// <summary>
-		/// 更新処理（OceanParamsの時間等を更新）
+		/// 計算時刻と波紋を更新し、波の設定変更に応じてスペクトルの再生成を予約する。
 		/// </summary>
 		/// <param name="deltaTime">前フレームからの経過時間。</param>
 		void Update(float deltaTime);
 
 		/// <summary>
-		/// コンピュートシェーダーのディスパッチ処理
+		/// 波のスペクトルを逆 FFT にかけ、描画用の変位・法線・泡を生成する。
 		/// </summary>
 		/// <param name="commandList">使用するコマンドリスト。</param>
 		void Dispatch(ID3D12GraphicsCommandList* commandList);
 
 		/// <summary>
-		/// 次のフレームのためにリソース状態をリセットします。
+		/// 変位と法線・泡のマップを次回の計算で書き込める状態に戻す。
 		/// </summary>
 		/// <param name="commandList">リソース状態の遷移を記録するために使用されるDirect3D 12グラフィックスコマンドリスト。</param>
 		void ResetResourceStatesForNextFrame(ID3D12GraphicsCommandList* commandList);
 
-
 	public: /// ===Getter=== ///
-		// 最終変位マップ（SRVとして使用）
+		/// <summary>
+		/// 海面の変位マップを返す。
+		/// </summary>
 		ID3D12Resource* GetDisplacementMap() const;
-		// 法線・泡マップ（SRVとして使用）
+
+		/// <summary>
+		/// 法線と泡を格納したマップを返す。
+		/// </summary>
 		ID3D12Resource* GetNormalFoamMap() const;
-		// OceanParamsの取得
+
+		/// <summary>
+		/// FFT 計算パラメータへの参照を返す。
+		/// </summary>
 		OceanParams& GetOceanParams();
-		// SRVインデックスの取得
+
+		/// <summary>
+		/// 変位マップの SRV インデックスを返す。
+		/// </summary>
 		uint32_t GetSRVDisplaceIndex() const;
+
+		/// <summary>
+		/// 法線と泡のマップの SRV インデックスを返す。
+		/// </summary>
 		uint32_t GetSRVNormalFoamIndex() const;
-		// RippleSimulatorの取得
+
+		/// <summary>
+		/// 波紋シミュレーターを返す。
+		/// </summary>
 		RippleSimulator* GetRippleSimulator() const;
 
 	public: /// ===Setter=== ///
-
-		// OceanParamsの設定
+		/// <summary>
+		/// FFT 計算パラメータを設定し、グリッド幅を波紋側と同期する。
+		/// </summary>
 		void SetOceanParams(const OceanParams& params);
-		// グリッドサイズの設定
+
+		/// <summary>
+		/// FFT 計算パラメータのグリッドサイズを設定する。
+		/// </summary>
 		void SetGridSize(uint32_t gridSize);
 
 	private:
@@ -142,9 +169,8 @@ namespace MiiEngine {
 		OceanParams preParams_;
 
 	private:
-
 		/// <summary>
-		/// テクスチャUAVリソースの生成
+		/// FFT 計算用の 2D テクスチャを作り、指定スロットに UAV を登録する。
 		/// </summary>
 		void CreateTextureUAV(
 			ID3D12Device* device,
@@ -155,25 +181,25 @@ namespace MiiEngine {
 			DXGI_FORMAT format = DXGI_FORMAT_R32G32B32A32_FLOAT);
 
 		/// <summary>
-		/// SRVリソースの生成
+		/// 指定したテクスチャを読み取るための SRV を作る。
 		/// </summary>
 		/// <param name="index">SRVインデックス。</param>
 		void CreateTextureSRV(
-			uint32_t index, 
+			uint32_t index,
 			std::unique_ptr<BufferBase>& outResource);
 
 		/// <summary>
-		/// OceanParamsバッファの書き込み
+		/// FFT 計算パラメータをマップ済みの定数バッファに書き込む。
 		/// </summary>
 		void WriteOceanParams();
 
 		/// <summary>
-		/// UAVバリア
+		/// 先行する UAV アクセスの完了を待つバリアを記録する。
 		/// </summary>
 		void UAVBarrier(ID3D12GraphicsCommandList* commandList, ID3D12Resource* resource);
 
 		/// <summary>
-		/// リソースの状態遷移バリアを設定します。
+		/// 指定したリソースの状態を切り替えるバリアを記録する。
 		/// </summary>
 		/// <param name="commandList">バリアを記録するコマンドリスト。</param>
 		/// <param name="resource">状態を遷移するリソース。</param>
@@ -186,5 +212,3 @@ namespace MiiEngine {
 			D3D12_RESOURCE_STATES after);
 	};
 }
-
-

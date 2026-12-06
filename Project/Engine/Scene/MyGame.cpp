@@ -83,7 +83,7 @@ namespace MiiEngine {
 		sceneManager_->Initialize(sceneFactory_.get(), spriteManager_.get());
 		// スタートシーンの設定
 #ifdef _DEBUG
-		sceneManager_->ChangeScene(SceneType::Select);
+		sceneManager_->ChangeScene(SceneType::Game);
 #else
 		sceneManager_->ChangeScene(SceneType::Title);
 #endif

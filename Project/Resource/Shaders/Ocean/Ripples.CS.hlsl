@@ -11,7 +11,7 @@ cbuffer RippleParams : register(b0)
     float CellSize; // 実空間上のセルサイズ (gridWidth / GridSize)
     float WaveSpeed; // 波の伝播速度 [m/s]
     float DeltaTime; // フレーム時間
-    float Damping; // 減衰係数（0.98〜0.999）
+    float Damping; // １ステップごとの減衰係数
     uint PingPong; // 0=Ping読みPong書き, 1=Pong読みPing書き
     float2 RipplePad;
 }
@@ -20,22 +20,21 @@ cbuffer RippleParams : register(b0)
 RWTexture2D<float2> RipplePing : register(u0); // .x=現在高さ, .y=前フレーム高さ
 RWTexture2D<float2> RipplePong : register(u1);
 
-// ----------------------------------------------------------------
-// Kernel 0: SimulateRipple
-//   波動方程式を1ステップ前進させる
-// ----------------------------------------------------------------
+/// ================================================================
+/// 隣接セルの高さから波動方程式を１ステップ進める
+/// ================================================================
 [numthreads(16, 16, 1)]
 void SimulateRipple(uint3 DTid : SV_DispatchThreadID)
 {
     if (DTid.x >= GridSize || DTid.y >= GridSize) return;
     int2 id = (int2) DTid.xy;
-    uint N = GridSize;
+    int edge = (int) GridSize - 1;
 
-    // トーラス（ラップアラウンド）対応の隣接インデックス
-    int2 idL = int2((id.x - 1 + N) % N, id.y);
-    int2 idR = int2((id.x + 1) % N, id.y);
-    int2 idD = int2(id.x, (id.y - 1 + N) % N);
-    int2 idU = int2(id.x, (id.y + 1) % N);
+    // 波紋が海面の反対側へ回り込まないよう、境界では端のセルを使う。
+    int2 idL = int2(max(id.x - 1, 0), id.y);
+    int2 idR = int2(min(id.x + 1, edge), id.y);
+    int2 idD = int2(id.x, max(id.y - 1, 0));
+    int2 idU = int2(id.x, min(id.y + 1, edge));
 
     // 隣接4セルの現在高さを取得
     float2 cur, left, right, up, down;
@@ -62,7 +61,7 @@ void SimulateRipple(uint3 DTid : SV_DispatchThreadID)
     // ラプラシアン（有限差分）
     float laplacian = left.x + right.x + up.x + down.x - 4.0 * h;
 
-    // c² * Δt² / Δx²（CFL条件: この値が1未満である必要がある）
+    // ２次元の波動方程式を安定して解くため、セル幅と時間刻みから求めた係数に上限を設ける。
     float c = WaveSpeed;
     float dt = DeltaTime;
     float dx = CellSize;
@@ -79,10 +78,7 @@ void SimulateRipple(uint3 DTid : SV_DispatchThreadID)
         RipplePing[id] = float2(hNext, h);
 }
 
-// ----------------------------------------------------------------
-// Kernel 1: AddRipplePoint
-//   CPU から指定された点に波紋を注入する
-// ----------------------------------------------------------------
+// CPU から渡す波紋の位置・半径・強度
 struct RippleData
 {
     float2 UV;          // 注入位置 UV [0,1]
@@ -97,6 +93,9 @@ cbuffer RippleInjectionArray : register(b1)
     RippleData Injections[32]; // Max 32 ripples per frame
 }
 
+/// ================================================================
+/// CPU から指定された複数の点の波紋をグリッドに加える
+/// ================================================================
 [numthreads(16, 16, 1)]
 void AddRipplePoint(uint3 DTid : SV_DispatchThreadID)
 {
@@ -107,15 +106,12 @@ void AddRipplePoint(uint3 DTid : SV_DispatchThreadID)
     // UV化
     float2 uv = (float2) id / N;
 
+    // 各注入点の半径内で波紋の高さを求め、同じセルへの寄与を合計する。
     float totalBump = 0.0;
 
     for (uint i = 0; i < InjectionCount; ++i)
     {
-        // ラップ考慮（UV版）
-        float2 diff = abs(uv - Injections[i].UV);
-        diff = min(diff, 1.0 - diff); // ← ここが修正ポイント
-
-        float dist = length(diff);
+        float dist = length(uv - Injections[i].UV);
 
         if (dist <= Injections[i].Radius)
         {
@@ -126,6 +122,7 @@ void AddRipplePoint(uint3 DTid : SV_DispatchThreadID)
         }
     }
 
+    // 注入量を現在の高さに加える。
     if (totalBump > 0.0)
     {
         // 加算

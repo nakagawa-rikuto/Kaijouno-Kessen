@@ -14,62 +14,128 @@ namespace MiiEngine {
 	class CameraCommon;
 	class SRVManager;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// FFTOceanBase
 	///=====================================================///
 	class FFTOceanBase {
 	public:
-
+		/// <summary>
+		/// 描画リソースの初期化前の状態を作る。
+		/// </summary>
 		FFTOceanBase() = default;
+
+		/// <summary>
+		/// 定数バッファのマップを解除し、シーンと泡のディスクリプタを解放する。
+		/// </summary>
 		~FFTOceanBase();
 
 		/// <summary>
-		/// 初期化処理
+		/// 泡の履歴、シーンのコピー、海面描画用の定数バッファを作る。
 		/// </summary>
 		/// <param name="device">初期化に使用するD3D12デバイスへのポインタ。</param>
 		void Initialize(ID3D12Device* device);
 
 		/// <summary>
-		/// 更新処理
+		/// カメラ行列と水面判定を更新し、描画用の定数バッファに反映する。
 		/// </summary>
-		void Update(float spectrumGridWidth);
+		void Update(const OceanParams& params);
+
+		/// <summary>
+		/// カメラ周辺の泡の履歴を更新し、描画用の参照先を切り替える。
+		/// </summary>
 		void UpdateFoam(ID3D12GraphicsCommandList* commandList, float deltaTime, float halfLife);
+
+		/// <summary>
+		/// 泡の履歴を無効化し、次回の更新で履歴を作り直す。
+		/// </summary>
 		void ResetFoam();
+
+		/// <summary>
+		/// Gerstner 波と波のイベントを CPU とシェーダーで使う形式に変換する。
+		/// </summary>
 		void UpdateSurface(const GerstnerWaveSettings* waves, std::span<const OceanWaveEvent> events, float variation);
+
+		/// <summary>
+		/// 指定のワールド座標で海面の高さと水平流速を求める。
+		/// </summary>
 		std::optional<OceanSurfaceSample> SampleSurface(const Vector2& worldXZ) const;
 
 		/// <summary>
-		/// 指定されたコマンドリストにバインドします。
+		/// 海面描画に使う定数バッファとテクスチャをバインドする。
 		/// </summary>
 		/// <param name="commandList">バインド先のDirect3D 12グラフィックスコマンドリスト。</param>
 		void Bind(ID3D12GraphicsCommandList* commandList);
+
+		/// <summary>
+		/// 海面を描画する前後のシーン色と深度を用途に応じてコピーする。
+		/// </summary>
 		void CaptureScene(ID3D12GraphicsCommandList* commandList, bool afterWater = false);
 
 	public: /// ===Getter=== ///
-		// OceanRenderCBの取得
+		/// <summary>
+		/// 海面の描画パラメータへの参照を返す。
+		/// </summary>
 		OceanRenderCB& GetOceanRenderCB();
+
+		/// <summary>
+		/// テクスチャのタイリング倍率を返す。
+		/// </summary>
 		float GetTileScale() const;
+
+		/// <summary>
+		/// 海面のサイズを返す。
+		/// </summary>
 		float GetSize() const;
 
 	public: /// ===Setter=== ///
-		// カメラの設定
+		/// <summary>
+		/// 海面の描画と水面判定に使うカメラを設定する。
+		/// </summary>
 		void SetCamera(CameraCommon* camera);
-		// OceanRenderCBの設定
+
+		/// <summary>
+		/// 海面の描画パラメータを設定する。
+		/// </summary>
 		void SetOceanRenderCB(const OceanRenderCB& data);
-		// ワールド行列の設定
+
+		/// <summary>
+		/// 海面のワールド行列を設定する。
+		/// </summary>
 		void SetWorldMatrix(const Matrix4x4& world);
-		// タイルスケールの設定
+
+		/// <summary>
+		/// テクスチャのタイリング倍率を設定する。
+		/// </summary>
 		void SetTileScale(float tileScale);
-		// サイズの設定
+
+		/// <summary>
+		/// 海面のサイズを設定する。
+		/// </summary>
 		void SetSize(float size);
-		// CS側のSRVインデックスを受け取る
+
+		/// <summary>
+		/// 変位マップの SRV インデックスを設定する。
+		/// </summary>
 		void SetDisplaceSRVIndex(uint32_t index);
-		// CS側のSRVインデックスを受け取る
+
+		/// <summary>
+		/// 法線と泡のマップの SRV インデックスを設定する。
+		/// </summary>
 		void SetNormalFoamSRVIndex(uint32_t index);
-		// CS側のSRVインデックスを受け取る
+
+		/// <summary>
+		/// 波紋テクスチャの SRV インデックスを設定する。
+		/// </summary>
 		void SetRippleSRVIndex(uint32_t index);
-		// 泡テクスチャ名の設定
+
+		/// <summary>
+		/// FFT 描画で使う泡テクスチャの名前を設定する。
+		/// </summary>
 		void SetFoamTextureName(const std::string& name);
+
+		/// <summary>
+		/// 反射と屈折に使う環境マップの名前を設定する。
+		/// </summary>
 		void SetEnvironmentMapName(const std::string& name);
 
 	protected:
@@ -83,7 +149,7 @@ namespace MiiEngine {
 		// OceanRenderCB(b1)PS
 		std::unique_ptr<BufferBase> oceanBuffer_;
 		OceanRenderCB* oceanRenderCBData_ = nullptr;
-		// テクスチャ３つ(t0~t1)
+		// 海面描画用のテクスチャ（t0〜t4）
 		uint32_t srvDisplaceIndex_ = 0;	  // t0
 		uint32_t srvNormalFoamIndex_ = 0; // t1
 		uint32_t srvRippleIndex_ = 0;      // t2
@@ -128,16 +194,32 @@ namespace MiiEngine {
 		};
 
 	private:
+		// 履歴テクスチャの解像度と、記録するワールド XZ 領域の一辺。
+		static constexpr uint32_t kFoamResolution_ = 384;
+		static constexpr uint32_t kFoamThreads_ = 8;
+		static constexpr float kFoamRegionSize_ = 384.0f;
+		static constexpr auto kFoamReadState_ = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
+
+		// シェーダーと共通の波高・位相ノイズ定数
+		static constexpr float kSwellHeightVariation_ = 0.85f;
+		static constexpr float kSwellWarpLength_ = 14.0f;
+		static constexpr float kSwellMaxPhaseOffset_ = 2.6f;
+		// 2 層の位相ノイズの合成勾配の上限。各軸の補間勾配は最大で周波数の 3 倍。
+		static constexpr float kSwellBendSlopeBound_ = 0.146f;
 
 		/// <summary>
-		/// OceanRenderCBの書き込み処理
+		/// 海面の描画パラメータをマップ済みの定数バッファに書き込む。
 		/// </summary>
 		void WriteOceanRenderCB();
 
 		/// <summary>
-		/// TransformCBの書き込み処理
+		/// 頂点変換と波の定数を更新し、定数バッファに書き込む。
 		/// </summary>
-		void WriteTransformCB(float spectrumGridWidth);
+		void WriteTransformCB(const OceanParams& params);
+
+		/// <summary>
+		/// カメラの水深とニアクリップ面が波面に触れる可能性を判定する。
+		/// </summary>
 		void UpdateWaterline();
 
 		TransformCB transformFrame_{};
@@ -148,8 +230,10 @@ namespace MiiEngine {
 		uint32_t foamReadIndex_ = 0;
 		bool foamHistoryValid_ = false;
 		Vector2 foamHistoryOrigin_{};
+
+		/// <summary>
+		/// 泡の履歴を交互に読み書きするテクスチャとビューを作る。
+		/// </summary>
 		void InitializeFoam(ID3D12Device* device);
 	};
 }
-
-

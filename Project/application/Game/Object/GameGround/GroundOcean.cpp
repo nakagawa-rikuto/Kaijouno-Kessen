@@ -45,8 +45,8 @@ void GroundOcean::Initialize() {
 	fftOcean_->SetCamera(Service::Camera::GetActiveCamera());
 	
 	// プリセットの読み込み
-	fftOcean_->LoadPresetIfExists("GameOcean2");
-	fftOcean_->SetGerstnerEnabled(true);
+	fftOcean_->LoadPresetIfExists("FFTOcean_Mihon");
+	fftOcean_->SetGerstnerEnabled(false);
 
 	// 初回更新
 	fftOcean_->Update();
@@ -90,18 +90,30 @@ void GroundOcean::AddRipple(const Vector3& pos, float radius, float strength) {
 	fftOcean_->AddRipple(pos, radius, strength);
 }
 
+///-------------------------------------------/// 
+/// 波の発生
+///-------------------------------------------///
 void GroundOcean::EmitWave(const Vector3& pos, float wavelength, float amplitude, float speed, float lifetime) {
 	fftOcean_->EmitWave(pos, wavelength, amplitude, speed, lifetime);
 }
 
+///-------------------------------------------/// 
+/// 方向性のある波の発生
+///-------------------------------------------///
 void GroundOcean::EmitDirectionalWave(const Vector3& pos, const MiiEngine::DirectionalOceanWaveSettings& settings) {
 	fftOcean_->EmitDirectionalWave(pos, settings);
 }
 
+///-------------------------------------------/// 
+/// 水面のサンプルを取得する。
+///-------------------------------------------///
 std::optional<MiiEngine::OceanSurfaceSample> GroundOcean::SampleSurface(const Vector2& worldXZ) const {
 	return fftOcean_->SampleSurface(worldXZ);
 }
 
+///-------------------------------------------/// 
+///	位置の設定
+///-------------------------------------------///
 void GroundOcean::SetTranslate(const Vector3& translate) {
 	MiiEngine::Collider::SetTranslate(translate);
 	SetAABB(kOceanBounds);
@@ -109,6 +121,9 @@ void GroundOcean::SetTranslate(const Vector3& translate) {
 	seabed_.SetTranslate({translate.x, translate.y - kSeabedDepth, translate.z});
 }
 
+///-------------------------------------------/// 
+/// 衝突時のスプラッシュを追加
+///-------------------------------------------///
 void GroundOcean::AddImpactSplash(const Vector3& pos, float radius, float strength) {
 	Vector3 surfacePosition{ pos.x, GetAABB().max.y, pos.z };
 	AddRipple(surfacePosition, radius, strength);

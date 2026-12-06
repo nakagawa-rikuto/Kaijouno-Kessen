@@ -1,8 +1,8 @@
-
 /// ================================================================
 /// 定数バッファ
 /// ================================================================
 #include "OceanRender.hlsli"
+#include "OceanNoise.hlsli"
 
 /// ================================================================
 /// テクスチャ
@@ -24,19 +24,24 @@ struct PSInput
     float2 UV : TEXCOORD2;
     float Foam : TEXCOORD3;
     float3 ViewDir : TEXCOORD4;
+    float4 DetailVariation : TEXCOORD5;
 };
 
 /// ================================================================
 /// ユーティリティ
 /// ================================================================
 
-/// Schlick の Fresnel 近似
+/// ================================================================
+/// 視線角と垂直入射の反射率から Fresnel 反射率を近似する
+/// ================================================================
 float FresnelSchlick(float cosTheta, float F0)
 {
     return F0 + (1.0 - F0) * pow(saturate(1.0 - cosTheta), 5.0);
 }
 
-/// GGX/Trowbridge-Reitz 法線分布
+/// ================================================================
+/// 粗さと半角ベクトルから GGX の法線分布を求める
+/// ================================================================
 float GGX_NDF(float NdotH, float roughness)
 {
     float a = roughness * roughness;
@@ -45,20 +50,27 @@ float GGX_NDF(float NdotH, float roughness)
     return a2 / (3.14159265 * d * d + 1e-7);
 }
 
-/// スペキュラ用幾何学減衰
+/// ================================================================
+/// 視線または光源方向の遮蔽を Schlick–GGX で近似する
+/// ================================================================
 float SchlickGGX(float NdotV, float roughness)
 {
     float k = (roughness + 1.0) * (roughness + 1.0) / 8.0;
     return NdotV / (NdotV * (1.0 - k) + k + 1e-7);
 }
 
-/// 簡易スカイカラー
+/// ================================================================
+/// 反射方向の高さに応じて空の色を補間する
+/// ================================================================
 float3 GetSkyColor(float3 reflectDir)
 {
     float t = saturate(reflectDir.y * 0.5 + 0.5);
     return lerp(SkyColorHorizon, SkyColorZenith, t * t);
 }
 
+/// ================================================================
+/// ワールド座標から細波の勾配を求め、画素で解像できない成分を弱める
+/// ================================================================
 float2 WaveDetailSlope(float2 position, float time)
 {
     float2 warp = float2(
@@ -69,6 +81,7 @@ float2 WaveDetailSlope(float2 position, float time)
         dot(p, float2(0.86, 0.41)) - time * 1.7,
         dot(p, float2(-0.58, 1.37)) - time * 2.1,
         dot(p, float2(1.92, -0.49)) - time * 2.55);
+
     // 画面上で解像できない細波は徐々に弱める。
     float3 wave = cos(phase) * (1.0 - smoothstep(0.55, 2.2, fwidth(phase)));
     return wave.x * float2(0.70, 0.33)
@@ -76,9 +89,14 @@ float2 WaveDetailSlope(float2 position, float time)
          + wave.z * float2(0.30, -0.08);
 }
 
+/// ================================================================
+/// シーン深度から水面下の色と水による被覆率を求める
+/// ================================================================
 float3 ShadeTransmission(PSInput input, float3 normal, out float waterCoverage)
 {
     waterCoverage = 1.0;
+
+    // 画面上の位置と深度から、屈折先のシーンを調べる。
     uint width, height;
     SceneDepth.GetDimensions(width, height);
     float2 dimensions = float2(width, height);
@@ -91,15 +109,14 @@ float3 ShadeTransmission(PSInput input, float3 normal, out float waterCoverage)
     }
 
     float3 bottom = ReconstructWorldPosition(uv, depth);
-    // 水面より上にある物体は屈折先にしない。
-    // ここを除外しないとPlayer本体が水中に透けたような白い二重像になる。
+
+    // 水上の物体が水中に二重に映るのを防ぐため、屈折対象から外す。
     if (bottom.y > input.WorldPos.y)
     {
         return OceanDeepColor;
     }
 
-    // 法線で画面色をずらすと、水面上のPlayerが通常向きのまま二重に映る。
-    // 屈折色は水面直下の画素だけを使い、反射は別のスクリーン空間レイで描画する。
+    // 屈折には水面直下の画素を使い、水の厚さに応じた吸収と集光模様を適用する。
     float thickness = length(bottom - input.WorldPos);
     float verticalDepth = max(input.WorldPos.y - bottom.y, 0.0);
     waterCoverage = smoothstep(0.0, 0.35, thickness);
@@ -112,6 +129,9 @@ float3 ShadeTransmission(PSInput input, float3 normal, out float waterCoverage)
     return lerp(OceanDeepColor, bottomColor * waterTint, transmittance);
 }
 
+/// ================================================================
+/// スクリーン空間で反射レイとシーン深度の交差を探す
+/// ================================================================
 bool TraceScreenReflection(PSInput input, float3 normal, out float3 reflectedColor)
 {
     reflectedColor = 0.0;
@@ -121,8 +141,7 @@ bool TraceScreenReflection(PSInput input, float3 normal, out float3 reflectedCol
     float3 rayDirection = normalize(reflect(-normalize(input.ViewDir), normal));
     float3 rayOrigin = input.WorldPos + normal * 0.05;
 
-    // 水面から反射方向へ進み、シーン深度と交差した画素の色を採用する。
-    // これにより画面色を単にずらすだけの歪みではなく、足元側から反転する鏡像になる。
+    // 反射レイを進め、シーン深度と交差した画素の色を鏡像として採用する。
     const int stepCount = 64;
     const float stepLength = 0.4;
     for (int step = 1; step <= stepCount; ++step)
@@ -161,16 +180,18 @@ bool TraceScreenReflection(PSInput input, float3 normal, out float3 reflectedCol
 }
 
 /// ================================================================
-/// メイン
+/// 水中から見た海面の透過色と反射色を合成する
 /// ================================================================
 float3 ShadeWaterUnderside(PSInput input, float3 normal, float3 viewDirection)
 {
+    // 入射角から全反射になるかを判定する。
     const float waterIOR = 1.333;
     float cosIncident = saturate(dot(normal, viewDirection));
     float sinTransmittedSquared = waterIOR * waterIOR * (1.0 - cosIncident * cosIncident);
     if (sinTransmittedSquared >= 1.0)
         return UnderwaterColor; // 全反射
 
+    // 透過方向と水面の反射率を求め、空の色を取得する。
     float cosTransmitted = sqrt(1.0 - sinTransmittedSquared);
     float s = (waterIOR * cosIncident - cosTransmitted) / (waterIOR * cosIncident + cosTransmitted);
     float p = (cosIncident - waterIOR * cosTransmitted) / (cosIncident + waterIOR * cosTransmitted);
@@ -179,6 +200,7 @@ float3 ShadeWaterUnderside(PSInput input, float3 normal, float3 viewDirection)
     float3 sky = UseEnvironmentMap > 0.5
         ? EnvironmentMap.SampleLevel(LinearWrap, direction, 0).rgb : GetSkyColor(direction);
 
+    // 透過方向に対応する画素から、水面より上のシーン色を探す。
     uint width, height;
     SceneDepth.GetDimensions(width, height);
     float2 dimensions = float2(width, height);
@@ -198,19 +220,30 @@ float3 ShadeWaterUnderside(PSInput input, float3 normal, float3 viewDirection)
     return lerp(sky, UnderwaterColor, fresnel);
 }
 
+/// ================================================================
+/// FFT 海面の反射・透過・太陽光・泡を合成して描画する
+/// ================================================================
 float4 main(PSInput input, bool frontFace : SV_IsFrontFace) : SV_TARGET
 {
+    // 浅瀬の設定に応じて、海面法線に細波を重ねる。
     bool shallowWater = UseShallowWater > 0.5 || GerstnerActive > 0.5;
     float3 N = normalize(input.Normal);
     if (shallowWater)
     {
-        float2 wave = WaveDetailSlope(input.WorldPos.xz, FoamTime);
-        N = normalize(N - float3(wave.x, 0.0, wave.y) * DetailNormalStrength);
+        // 反射に見える細波にも場所ごとのずれと強弱を与える。
+        float2 detailXZ = input.WorldPos.xz + input.DetailVariation.xy;
+        float2 wave = WaveDetailSlope(detailXZ, FoamTime);
+        if (input.DetailVariation.w > 0.0)
+            wave = lerp(wave, WaterDetailNoiseSlope(detailXZ, FoamTime), input.DetailVariation.w);
+        N = normalize(N - float3(wave.x, 0.0, wave.y) * (DetailNormalStrength * (1.0 + input.DetailVariation.z)));
     }
+
+    // 視線を求め、水面の裏側では水中用の色を返す。
     float3 V = normalize(input.ViewDir);
     if (GerstnerActive > 0.5 && !frontFace)
         return float4(ShadeWaterUnderside(input, -N, V), 1.0);
 
+    // 反射とライティングに使う角度を計算する。
     float3 L = normalize(SunDirection);
     float3 halfVector = V + L;
     float3 H = halfVector * rsqrt(max(dot(halfVector, halfVector), 1e-6));
@@ -220,10 +253,7 @@ float4 main(PSInput input, bool frontFace : SV_IsFrontFace) : SV_TARGET
     float NdotH = saturate(dot(N, H));
     float VdotH = saturate(dot(V, H));
 
-    // --------------------------------------------------------
-    //    Fresnel 反射
-    //    水の屈折率 ~1.33 → F0 = ((1.33-1)/(1.33+1))^2 ≈ 0.02
-    // --------------------------------------------------------
+    // 水の垂直入射時の反射率（約 0.02）から Fresnel 反射を求める。
     float F0 = max(FresnelBias, 0.02);
     float fresnel = FresnelSchlick(NdotV, F0);
 
@@ -261,10 +291,7 @@ float4 main(PSInput input, bool frontFace : SV_IsFrontFace) : SV_TARGET
     // 反射と屈折を Fresnel で合成
     float3 baseColor = lerp(refractionColor, reflectionColor, fresnel);
 
-    // --------------------------------------------------------
-    //    スペキュラ
-    //    サン・グリント：複雑な波面で太陽が無数にキラキラ反射する
-    // --------------------------------------------------------
+    // 太陽光の鏡面反射を Cook–Torrance モデルで計算する。
     float roughness = max(OceanRoughness, 0.045);
     float D = GGX_NDF(NdotH, roughness);
     float G = SchlickGGX(NdotV, roughness) * SchlickGGX(NdotL, roughness);
@@ -279,21 +306,13 @@ float4 main(PSInput input, bool frontFace : SV_IsFrontFace) : SV_TARGET
         specular /= 1.0 + peak;
     }
 
-    // --------------------------------------------------------
-    //    SSS
-    //    波の頂点が逆光で透き通る青緑の輝き
-    // --------------------------------------------------------
-    // 視線が太陽の逆方向を見ていて、かつ波が高い部分に適用
+    // 逆光を受ける高い波頭に青緑色の透過光を加える。
     float sssView = saturate(dot(-V, L)); // 逆光方向への傾き
     float sssHeight = saturate(input.WorldPos.y * 0.3 + 0.5); // 高さで強くなる
     float sssFactor = pow(sssView, 3.0) * sssHeight * SSSStrength;
     float3 sssColor = OceanShallowColor * sssFactor * SunColor;
 
-    // --------------------------------------------------------
-    //    泡
-    //    Jacobian ベースの泡強度に泡テクスチャを乗算してマスク
-    // --------------------------------------------------------
-    // 泡ノイズテクスチャをスクロールしてリアルに見せる
+    // 波頭の泡の強度にスクロールする泡模様を掛ける。
     float2 foamUV1 = input.UV * 4.0 + FoamTime * FoamScrollSpeed * float2(0.025, 0.018);
     float2 foamUV2 = input.UV * 2.5 + float2(0.1, 0.05)
                    + FoamTime * FoamScrollSpeed * float2(-0.016, 0.03);
@@ -305,9 +324,7 @@ float4 main(PSInput input, bool frontFace : SV_IsFrontFace) : SV_TARGET
     float foamMask = saturate(input.Foam / max(FoamSoftness, 0.01));
     float foamIntensity = foamMask * foamNoise;
 
-    // --------------------------------------------------------
-    //    全要素を合成
-    // --------------------------------------------------------
+    // 反射・屈折・太陽光・泡を合成する。
     float3 finalColor = baseColor + (specular + sssColor) * waterCoverage;
 
     // 泡を上乗せ（白い泡色で上書き）
@@ -316,9 +333,6 @@ float4 main(PSInput input, bool frontFace : SV_IsFrontFace) : SV_TARGET
     // 最低限のアンビエント（真っ暗になるのを防ぐ）
     finalColor += OceanDeepColor * 0.03;
 
-    // --------------------------------------------------------
-    // 透明度
-    // --------------------------------------------------------
     // 浅瀬の出力は背景色との合成済みなので、ブレンドで背景を二重に重ねない。
     float alpha = shallowWater ? 1.0 : saturate(OceanOpacity + fresnel * (1.0 - OceanOpacity));
     alpha = max(alpha, foamIntensity);

@@ -18,9 +18,8 @@
 #endif // USE_IMGUI
 
 namespace MiiEngine {
-
 	///-------------------------------------------///
-	/// デストラクタ
+	/// 頂点・インデックスバッファのマップを解除してリソースを解放する
 	///-------------------------------------------///
 	FFTOceanGenerator::~FFTOceanGenerator() {
 		// Unmap
@@ -38,7 +37,7 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------///
-	/// 初期化
+	/// 海面の描画と計算を初期化し、格子メッシュを作る
 	///-------------------------------------------///
 	void FFTOceanGenerator::Initialize(int gridSize) {
 		ID3D12Device* device = Service::GraphicsResourceGetter::GetDXDevice();
@@ -50,13 +49,11 @@ namespace MiiEngine {
 		vertexCount_ = (gridSize_ + 1) * (gridSize_ + 1);
 		indexCount_ = gridSize_ * gridSize_ * 6;
 
-		/// ===FFTOceanBase=== ///
-		// 初期化
+		// 海面描画に使うバッファとビューを初期化する。
 		base_ = std::make_unique<FFTOceanBase>();
 		base_->Initialize(device);
 
-		/// ===FFTOceanCompute=== ///
-		// 初期化
+		// FFT 計算と波紋シミュレーションのリソースを初期化する。
 		compute_ = std::make_unique<FFTOceanCompute>();
 		compute_->Initialize(device, gridSize_);
 
@@ -64,14 +61,13 @@ namespace MiiEngine {
 		base_->SetDisplaceSRVIndex(compute_->GetSRVDisplaceIndex());
 		base_->SetNormalFoamSRVIndex(compute_->GetSRVNormalFoamIndex());
 		base_->SetRippleSRVIndex(compute_->GetRippleSimulator()->GetCurrentSRVIndex());
+
 		// テクスチャの設定
 		base_->SetFoamTextureName("oceanFFT");
 		base_->SetEnvironmentMapName("skyBox");
 
-		/// ===vertex=== ///
+		// 海面メッシュの頂点と三角形のインデックスを生成する。
 		CreateVertexBuffer(device);
-
-		/// ===Index=== ///
 		CreateIndexBuffer(device);
 
 		// ワールド行列の初期化
@@ -79,7 +75,7 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------///
-	/// 更新
+	/// 海面の行列、波の時刻、波のイベントをフレームごとに更新する
 	///-------------------------------------------///
 	void FFTOceanGenerator::Update() {
 		float deltaTime = Service::DeltaTime::GetDeltaTime();
@@ -90,8 +86,11 @@ namespace MiiEngine {
 		// Compute側の時間更新
 		compute_->Update(deltaTime);
 		base_->GetOceanRenderCB().foamTime += deltaTime;
+
 		// 泡は描画時に更新するため、前回の描画から経過した時間を蓄積する。
 		foamDeltaTime_ += deltaTime;
+
+		// 波のイベントの経過時間を進め、寿命を過ぎたものを取り除く。
 		for (auto& event : waveEvents_) {
 			event.age += deltaTime;
 		}
@@ -100,7 +99,7 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------///
-	/// 描画
+	/// 選択した波の方式で海面を描き、必要に応じて水中の画面効果を重ねる
 	///-------------------------------------------///
 	void FFTOceanGenerator::Draw(BlendMode mode) {
 		// コマンドリストの取得
@@ -109,7 +108,9 @@ namespace MiiEngine {
 
 		// 物体の浮力と同じ波の状態に、このフレームの最終カメラ姿勢を反映する。
 		if (!useGerstner_ || !useFoamHistory_) base_->ResetFoam();
-		base_->Update(compute_->GetOceanParams().gridWidth);
+		base_->Update(compute_->GetOceanParams());
+
+		// Gerstner の泡履歴、または FFT の変位と波紋を更新する。
 		if (useGerstner_) {
 			if (useFoamHistory_) base_->UpdateFoam(commandList, foamDeltaTime_, foamHalfLife_);
 		} else {
@@ -119,6 +120,7 @@ namespace MiiEngine {
 		}
 		foamDeltaTime_ = 0.0f;
 
+		// 屈折や反射で参照するシーンを海面描画の前に保存する。
 		base_->CaptureScene(commandList);
 
 		// パイプラインのセット
@@ -137,6 +139,7 @@ namespace MiiEngine {
 		commandList->DrawIndexedInstanced(indexCount_, 1, 0, 0, 0);
 
 		if (useGerstner_) {
+			// カメラの水深とニアクリップ面の位置に応じて水中効果を重ねる。
 			const auto& render = base_->GetOceanRenderCB();
 			if (render.cameraWaterDepth > 0.0f || render.nearPlaneWaterline > 0.5f) {
 				base_->CaptureScene(commandList, true);
@@ -145,12 +148,13 @@ namespace MiiEngine {
 				commandList->DrawInstanced(3, 1, 0, 0);
 			}
 		} else {
+			// 次回の FFT 計算で出力テクスチャに書き込める状態へ戻す。
 			compute_->ResetResourceStatesForNextFrame(commandList);
 		}
 	}
 
 	///-------------------------------------------///
-	/// ImGui表示
+	/// 波・描画・プリセットのデバッグ設定を表示する
 	///-------------------------------------------///
 	void FFTOceanGenerator::ShowImGui() {
 #ifdef USE_IMGUI
@@ -162,6 +166,7 @@ namespace MiiEngine {
 			if (ImGui::RadioButton("Gerstner波", useGerstner_)) {
 				SetGerstnerEnabled(true);
 			}
+
 			// どちらの方式でも、常時流れている波の高さと位相を調整する。
 			ImGui::SliderFloat("常時の波のばらつき", &surfaceVariation_, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
 			if (useGerstner_ && ImGui::CollapsingHeader("泡の残り方")) {
@@ -294,7 +299,7 @@ namespace MiiEngine {
 				ImGui::DragFloat("うねりの速度", &render.longWaveSpeed, 0.01f, 0.0f, 3.0f);
 			}
 
-			/// ===Ripple（波紋）=== ///
+			// 波紋パラメータと発生テストの UI
 			if (!useGerstner_ && ImGui::CollapsingHeader("波紋の設定")) {
 				RippleSimulator* ripple = compute_->GetRippleSimulator();
 
@@ -308,15 +313,13 @@ namespace MiiEngine {
 					ripple->SetDamping(damping);
 				}
 
-				if (ImGui::DragFloat2("出現位置UV", &ripplePos_.x, 0.1f)) {
-					ripple->SetInjectionUV(ripplePos_);
-				}
+				ImGui::DragFloat2("発生位置 (ワールド XZ)", &ripplePos_.x, 0.5f);
 
-				// テスト用: ボタンでグリッド中央に波紋を発生
+				// テスト用: 指定したワールド座標に波紋を発生させる。
 				ImGui::Separator();
 				ImGui::DragFloat("テスト半径", &rippleTestRadius_, 0.1f, 0.1f, 150.0f);
 				ImGui::DragFloat("テスト強度", &rippleTestStrength_, 0.1f, 0.1f, 10.0f);
-				if (ImGui::Button("中央に波紋を発生")) {
+				if (ImGui::Button("波紋を発生")) {
 					AddRipple({ripplePos_.x, 0.0f, ripplePos_.y}, rippleTestRadius_, rippleTestStrength_);
 				}
 			}
@@ -354,7 +357,7 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------///
-	/// 波紋の追加
+	/// 指定した位置に波紋を予約し、Gerstner 描画時は波のイベントに変換する
 	///-------------------------------------------///
 	void FFTOceanGenerator::AddRipple(const Vector3& worldPos, float radius, float strength) {
 		if (useGerstner_) {
@@ -362,48 +365,68 @@ namespace MiiEngine {
 			return;
 		}
 
-		float posX = (worldPos.x - transform_.translate.x) / transform_.scale.x;
-		float posZ = (worldPos.z - transform_.translate.z) / transform_.scale.z;
+		if (!std::isfinite(worldPos.x) || !std::isfinite(worldPos.z) ||
+			!std::isfinite(radius) || !std::isfinite(strength) || radius <= 0.0f || strength <= 0.0f) return;
 
-		/*posX = posX + 0.5f;*/
-		posZ = posZ + 0.5f;
+		// 変位前のメッシュと同じ XZ 軸でワールド座標を UV に変換する。
+		const Matrix4x4 world = Math::MakeAffineQuaternionMatrix(transform_.scale, transform_.rotate, transform_.translate);
+		const auto& m = world.m;
+		const float determinant = m[0][0] * m[2][2] - m[0][2] * m[2][0];
+		if (std::abs(determinant) < 1e-6f) return;
+		const float x = worldPos.x - m[3][0];
+		const float z = worldPos.z - m[3][2];
+		const Vector2 uv{0.5f + (x * m[2][2] - z * m[2][0]) / determinant,
+			0.5f + (z * m[0][0] - x * m[0][2]) / determinant};
+		if (uv.x < 0.0f || uv.x > 1.0f || uv.y < 0.0f || uv.y > 1.0f) return;
 
-		float uvX = posZ;
-		float uvY = posX;
-
-		float rippleRadius = radius / transform_.scale.x;
-
-		// 波紋を追加
-		ripplenInjections_.push_back({ {uvX, uvY}, rippleRadius, strength });
+		// 半径をメッシュの UV 単位に変換し、GPU に送る波紋を予約する。
+		const float rippleRadius = radius / std::hypot(m[0][0], m[0][2]);
+		ripplenInjections_.push_back({uv, rippleRadius, strength});
 	}
 
+	///-------------------------------------------///
+	/// 指定した位置から広がる円形の波を登録する
+	///-------------------------------------------///
 	void FFTOceanGenerator::EmitWave(const Vector3& worldPos, float wavelength, float amplitude, float speed, float lifetime) {
 		AddWaveEvent({{worldPos.x, worldPos.z}, wavelength, amplitude, speed, lifetime, 0.0f});
 	}
 
+	///-------------------------------------------///
+	/// 指定した方向と幅を持つ波を登録する
+	///-------------------------------------------///
 	void FFTOceanGenerator::EmitDirectionalWave(const Vector3& worldPos, const DirectionalOceanWaveSettings& settings) {
 		if (!std::isfinite(settings.directionDegrees) || !std::isfinite(settings.width) ||
 			settings.width <= 0.0f || settings.amplitude <= 0.0f) {
 			return;
 		}
+
+		// 角度を進行方向ベクトルに変換し、表示できる最小幅を確保する。
 		constexpr float radiansPerDegree = 0.01745329252f;
 		const float angle = std::remainder(settings.directionDegrees, 360.0f) * radiansPerDegree;
 		AddWaveEvent({{worldPos.x, worldPos.z}, settings.length, settings.amplitude, settings.speed, settings.lifetime,
 			0.0f, {std::cos(angle), std::sin(angle)}, (std::max)(settings.width, MinimumWaveSize())});
 	}
 
+	///-------------------------------------------///
+	/// メッシュ上で表示できる波の最小寸法を求める
+	///-------------------------------------------///
 	float FFTOceanGenerator::MinimumWaveSize() const {
 		// 波の形を表示できるようにグリッドの4区間を確保する。
 		const float span = (std::max)(std::abs(transform_.scale.x), std::abs(transform_.scale.z));
 		return (std::max)(0.01f, span * 4.0f / static_cast<float>(gridSize_));
 	}
 
+	///-------------------------------------------///
+	/// 波のイベントを検証し、上限に達した場合は既存の波と入れ替える
+	///-------------------------------------------///
 	void FFTOceanGenerator::AddWaveEvent(OceanWaveEvent event) {
 		if (!useGerstner_ || !std::isfinite(event.center.x) || !std::isfinite(event.center.y) ||
 			!std::isfinite(event.length) || !std::isfinite(event.amplitude) || !std::isfinite(event.speed) || !std::isfinite(event.lifetime) ||
 			event.length <= 0.0f || event.amplitude == 0.0f || event.speed <= 0.0f || event.lifetime <= 0.0f) {
 			return;
 		}
+
+		// 波の長さをメッシュで表現できる範囲に収める。
 		event.length = (std::max)(event.length, MinimumWaveSize());
 		if (waveEvents_.size() == kMaxOceanWaveEvents) {
 			// 足元の連続した小波で、まだ見えている大きな波を押し出さない。
@@ -419,6 +442,9 @@ namespace MiiEngine {
 		waveEvents_.push_back(event);
 	}
 
+	///-------------------------------------------///
+	/// Gerstner 波と FFT の描画方式を切り替える
+	///-------------------------------------------///
 	void FFTOceanGenerator::SetGerstnerEnabled(bool enabled) {
 		if (useGerstner_ != enabled) {
 			useGerstner_ = enabled;
@@ -429,41 +455,67 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------///
-	/// Getter
+	/// FFT 計算パラメータへの参照を返す
 	///-------------------------------------------///
-	// OceanParamsの取得
 	OceanParams& FFTOceanGenerator::GetOceanParams() const { return compute_->GetOceanParams(); }
-	// OceanRenderCBの取得
+
+	///-------------------------------------------///
+	/// 海面の描画パラメータへの参照を返す
+	///-------------------------------------------///
 	OceanRenderCB& FFTOceanGenerator::GetOceanRenderCB() const { return base_->GetOceanRenderCB(); }
+
+	///-------------------------------------------///
+	/// 指定のワールド座標で海面の高さと水平流速を取得する
+	///-------------------------------------------///
 	std::optional<OceanSurfaceSample> FFTOceanGenerator::SampleSurface(const Vector2& worldXZ) const {
 		return base_->SampleSurface(worldXZ);
 	}
 
 	///-------------------------------------------///
-	/// Setter
+	/// 海面描画に使うカメラを設定する
 	///-------------------------------------------///
-	// Camera
 	void FFTOceanGenerator::SetCamera(CameraCommon* camera) { base_->SetCamera(camera); }
-	// 座標の設定
+
+	///-------------------------------------------///
+	/// 海面メッシュの移動量を設定する
+	///-------------------------------------------///
 	void FFTOceanGenerator::SetTranslate(const Vector3& translate) { transform_.translate = translate; }
-	// 回転の設定
+
+	///-------------------------------------------///
+	/// 海面メッシュの回転を設定する
+	///-------------------------------------------///
 	void FFTOceanGenerator::SetRotate(const Quaternion& rotate) { transform_.rotate = rotate; }
-	// スケールの設定
+
+	///-------------------------------------------///
+	/// 海面メッシュの拡大率を設定する
+	///-------------------------------------------///
 	void FFTOceanGenerator::SetScale(const Vector3& scale) { transform_.scale = scale; }
-	// OceanRenderCBの設定
+
+	///-------------------------------------------///
+	/// 海面の描画パラメータを設定する
+	///-------------------------------------------///
 	void FFTOceanGenerator::SetOceanRenderCB(const OceanRenderCB& data) { base_->SetOceanRenderCB(data); }
-	// OceanParamsの設定（CS側）
+
+	///-------------------------------------------///
+	/// FFT 計算パラメータを設定する
+	///-------------------------------------------///
 	void FFTOceanGenerator::SetOceanParams(const OceanParams& params) { compute_->SetOceanParams(params); }
-	// タイルスケールの設定
+
+	///-------------------------------------------///
+	/// テクスチャのタイリング倍率を設定する
+	///-------------------------------------------///
 	void FFTOceanGenerator::SetTileScale(float tileScale) { base_->SetTileScale(tileScale); }
-	// サイズの設定
-	void FFTOceanGenerator::SetSize(float size) { 
-		base_->SetSize(size); 
+
+	///-------------------------------------------///
+	/// 海面のサイズとメッシュの拡大率を設定する
+	///-------------------------------------------///
+	void FFTOceanGenerator::SetSize(float size) {
+		base_->SetSize(size);
 		transform_.scale = { size, 1.0f, size }; // サイズに合わせてスケールも更新
 	}
 
 	///-------------------------------------------///
-	/// 頂点バッファの生成
+	/// XZ 平面上の格子の頂点を作り、頂点バッファに格納する
 	///-------------------------------------------///
 	void FFTOceanGenerator::CreateVertexBuffer(ID3D12Device* device) {
 		vertex_ = std::make_unique<BufferBase>();
@@ -484,6 +536,7 @@ namespace MiiEngine {
 
 				// Position: XZ 平面上に [-0.5, 0.5] の範囲で配置
 				vertexData_[index].position = { fx - 0.5f, 0.0f, fz - 0.5f };
+
 				// TexCoord: [0, 1] で正規化
 				vertexData_[index].texCoord = { fx, fz };
 			}
@@ -496,7 +549,7 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------///
-	/// インデックスバッファの生成
+	/// 格子の各マスを２つの三角形に分け、インデックスを格納する
 	///-------------------------------------------///
 	void FFTOceanGenerator::CreateIndexBuffer(ID3D12Device* device) {
 		index_ = std::make_unique<BufferBase>();
@@ -535,7 +588,7 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------///
-	/// ワールド行列の更新
+	/// 拡大・回転・移動を合成して海面のワールド行列を更新する
 	///-------------------------------------------///
 	void FFTOceanGenerator::UpdateWorldMatrix() {
 		// Scale → Rotate → Translate のSRT行列を合成
@@ -544,14 +597,16 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------///
-	/// 波紋をGPUへ 
+	/// 予約した波紋を GPU に送信してキューを空にする
 	///-------------------------------------------///
 	void FFTOceanGenerator::FlushRipplenInjections(ID3D12GraphicsCommandList* commandList) {
 		if (ripplenInjections_.empty()) {
 			return;
 		}
+
 		// 参照
 		RippleSimulator* ripple = compute_->GetRippleSimulator();
+
 		// 波紋の追加
 		ripple->AddRipples(commandList, ripplenInjections_);
 
@@ -560,10 +615,12 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------///
-	/// プリセットの保存・読み込み
+	/// 現在の海面設定から保存対象の値を取り出す
 	///-------------------------------------------///
 	FFTOceanPreset FFTOceanGenerator::CapturePreset() const {
 		FFTOceanPreset preset{};
+
+		// 海面の変換と FFT 計算・描画の設定を保存用データに写す。
 		preset.translate = transform_.translate;
 		preset.rotate = transform_.rotate;
 		preset.scale = transform_.scale;
@@ -571,17 +628,19 @@ namespace MiiEngine {
 		preset.tileScale = base_->GetTileScale();
 		preset.oceanParams = compute_->GetOceanParams();
 		preset.render = base_->GetOceanRenderCB();
+
+		// 波紋の設定とテスト用の入力値を保存用データに写す。
 		const RippleSimulator* ripple = compute_->GetRippleSimulator();
 		preset.rippleWaveSpeed = ripple->GetWaveSpeed();
 		preset.rippleDamping = ripple->GetDamping();
-		preset.rippleInjectionUV = ripple->GetInjectionUV();
+		preset.rippleInjectionUV = ripplePos_; // 既存の JSON キーを維持し、ワールド XZ を保存する。
 		preset.rippleTestRadius = rippleTestRadius_;
 		preset.rippleTestStrength = rippleTestStrength_;
 		return preset;
 	}
 
 	///-------------------------------------------///
-	/// プリセットの適用
+	/// プリセットの波・描画・メッシュ・波紋の設定を適用する
 	///-------------------------------------------///
 	void FFTOceanGenerator::ApplyPreset(const FFTOceanPreset& preset) {
 		// 実行中に更新される値は現在の値を維持し、プリセット対象だけを置き換える。
@@ -594,6 +653,8 @@ namespace MiiEngine {
 		ocean.foamThreshold = preset.oceanParams.foamThreshold;
 		ocean.rippleFoamStrength = preset.oceanParams.rippleFoamStrength;
 		ocean.rippleFoamThreshold = preset.oceanParams.rippleFoamThreshold;
+
+		// 描画設定からプリセットに含まれる項目を更新する。
 		OceanRenderCB render = base_->GetOceanRenderCB();
 		const OceanRenderCB& source = preset.render;
 		render.sunDirection = source.sunDirection;
@@ -622,6 +683,8 @@ namespace MiiEngine {
 		render.causticsScale = source.causticsScale;
 		render.causticsSpeed = source.causticsSpeed;
 		render.detailNormalStrength = source.detailNormalStrength;
+
+		// 更新した海面パラメータとメッシュの変換を適用する。
 		SetOceanParams(ocean);
 		SetOceanRenderCB(render);
 		SetTranslate(preset.translate);
@@ -629,24 +692,25 @@ namespace MiiEngine {
 		SetSize(preset.size);
 		SetScale(preset.scale);
 		SetTileScale(preset.tileScale);
+
+		// 波紋の伝播・減衰とテスト用の入力値を反映する。
 		RippleSimulator* ripple = compute_->GetRippleSimulator();
 		ripple->SetWaveSpeed(preset.rippleWaveSpeed);
 		ripple->SetDamping(preset.rippleDamping);
-		ripple->SetInjectionUV(preset.rippleInjectionUV);
 		ripplePos_ = preset.rippleInjectionUV;
 		rippleTestRadius_ = preset.rippleTestRadius;
 		rippleTestStrength_ = preset.rippleTestStrength;
 	}
 
 	///-------------------------------------------///
-	/// プリセットの保存
+	/// 現在の海面設定を指定名の JSON プリセットに保存する
 	///-------------------------------------------///
 	bool FFTOceanGenerator::SavePreset(const std::string& name) {
 		return FFTOceanPresetStore::Save(name, CapturePreset(), presetStatus_);
 	}
 
 	///-------------------------------------------///
-	/// プリセットの読み込み
+	/// 指定名の JSON プリセットを読み込み、海面に適用する
 	///-------------------------------------------///
 	bool FFTOceanGenerator::LoadPreset(const std::string& name) {
 		FFTOceanPreset preset{};
@@ -656,7 +720,7 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------///
-	/// プリセットの存在確認と読み込み
+	/// 指定名のプリセットがある場合に読み込んで適用する
 	///-------------------------------------------///
 	bool FFTOceanGenerator::LoadPresetIfExists(const std::string& name) {
 		if (!FFTOceanPresetStore::Exists(name)) return false;

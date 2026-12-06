@@ -217,6 +217,8 @@ namespace MiiEngine {
         Vector4 waveEventShape[kMaxOceanWaveEvents]{}; // inverse half-width, wavenumber, propagation speed
         Vector4 waveEventFootprint[kMaxOceanWaveEvents]{}; // direction XZ, inverse lateral half-width (0 for radial waves)
         float gerstnerPhaseSpeeds[4]{}; // angular frequencies in radians per second
+        float rippleFoamStrength = 0.0f;
+        float rippleFoamThreshold = 0.0f;
     };
 
     struct GerstnerWaveSettings {

@@ -530,9 +530,9 @@ namespace MiiEngine {
 			staticSamplers[0].ShaderRegister = 0; // s0
 			staticSamplers[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL; // 全てのシェーダーステージで使用可能
 			staticSamplers[1].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
-			staticSamplers[1].AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-			staticSamplers[1].AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-			staticSamplers[1].AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+			staticSamplers[1].AddressU = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+			staticSamplers[1].AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+			staticSamplers[1].AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
 			staticSamplers[1].ComparisonFunc = D3D12_COMPARISON_FUNC_NEVER;
 			staticSamplers[1].MaxLOD = D3D12_FLOAT32_MAX;
 			staticSamplers[1].ShaderRegister = 1; // s1

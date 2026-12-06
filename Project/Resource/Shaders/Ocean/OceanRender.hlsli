@@ -51,6 +51,9 @@ cbuffer OceanRenderCB : register(b1)
     float FoamHistoryEnabled;
 }
 
+/// ================================================================
+/// 画面 UV と深度を逆ビュー射影行列でワールド座標に戻す
+/// ================================================================
 float3 ReconstructWorldPosition(float2 uv, float depth)
 {
     float2 ndc = uv * float2(2.0, -2.0) + float2(-1.0, 1.0);
@@ -58,15 +61,22 @@ float3 ReconstructWorldPosition(float2 uv, float depth)
     return world.xyz / world.w;
 }
 
+/// ================================================================
+/// ワールド座標と時間から水中に映る集光模様を計算する
+/// ================================================================
 float CausticsPattern(float2 worldXZ)
 {
     float2 p = worldXZ * CausticsScale;
     float t = FoamTime * CausticsSpeed;
+
+    // 時間と座標で集光模様の格子を歪ませる。
     float2 warp = sin(p.yx * float2(1.37, 1.81) + float2(t, -t * 0.73))
                 + 0.45 * sin(p * 0.53 - t * 0.61);
     float2 bend = sin(float2(dot(p, float2(0.33, 0.19)), dot(p, float2(-0.22, 0.41)))
                     + t * float2(0.29, -0.37));
     float2 q = p + 0.72 * warp + 1.3 * bend;
+
+    // ２方向に走る明線を組み合わせ、位置に応じて明るさを変える。
     float a = abs(sin(dot(q, float2(1.0, 0.57)) + t * 0.23));
     float b = abs(sin(dot(q, float2(-0.71, 1.18)) - t * 0.19));
     float edge = min(a, b);

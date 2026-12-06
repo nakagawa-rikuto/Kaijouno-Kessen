@@ -16,80 +16,136 @@ namespace MiiEngine {
 	class CameraCommon;
 	struct FFTOceanPreset;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// FFTOceanGenerator
 	///=====================================================///
 	class FFTOceanGenerator {
 	public:
-
+		/// <summary>
+		/// 海面生成処理の初期化前の状態を作る。
+		/// </summary>
 		FFTOceanGenerator() = default;
+
+		/// <summary>
+		/// 頂点・インデックスバッファのマップを解除してリソースを解放する。
+		/// </summary>
 		~FFTOceanGenerator();
 
 		/// <summary>
-		/// 初期化処理
+		/// 海面の描画と計算を初期化し、格子メッシュを作る。
 		/// </summary>
 		void Initialize(int gridSize);
 
 		/// <summary>
-		/// 更新処理
+		/// 海面の行列、波の時刻、波のイベントをフレームごとに更新する。
 		/// </summary>
 		void Update();
 
 		/// <summary>
-		/// 描画処理
+		/// 選択した波の方式で海面を描き、必要に応じて水中の画面効果を重ねる。
 		/// </summary>
 		/// <param name="commandList">使用するコマンドリスト。</param>
 		void Draw(BlendMode mode = BlendMode::KBlendModeNormal);
 
 		/// <summary>
-		/// ImGui表示処理
+		/// 波・描画・プリセットのデバッグ設定を表示する。
 		/// </summary>
 		void ShowImGui();
 
 		/// <summary>
-		/// 指定ワールド座標に波紋を発生させる。
+		/// 指定した位置に波紋を予約し、Gerstner 描画時は波のイベントに変換する。
 		/// </summary>
 		/// <param name="worldPos">波紋の中心ワールド座標（XZ 平面）</param>
 		/// <param name="radius">波紋の初期半径（グリッドセル単位、推奨: 3〜10）</param>
 		/// <param name="strength">波紋の強度（推奨: 0.5〜2.0）</param>
 		void AddRipple(const Vector3& worldPos, float radius = 5.0f, float strength = 1.0f);
 
-		// 発生点はワールド XZ。波長と振幅はワールド単位、速度は単位/秒、寿命は秒。
+		/// <summary>
+		/// 指定した位置から広がる円形の波を登録する。
+		/// </summary>
 		void EmitWave(const Vector3& worldPos, float wavelength = 12.0f, float amplitude = 0.85f,
 			float speed = 9.0f, float lifetime = 5.0f);
+
+		/// <summary>
+		/// 指定した方向と幅を持つ波を登録する。
+		/// </summary>
 		void EmitDirectionalWave(const Vector3& worldPos, const DirectionalOceanWaveSettings& settings = {});
 
-		/// 指定名のJSONプリセットを保存・読み込みします（Resource/Json/OceanPresets 配下）。
+		/// <summary>
+		/// 現在の海面設定を指定名の JSON プリセットに保存する。
+		/// </summary>
 		bool SavePreset(const std::string& name);
+
+		/// <summary>
+		/// 指定名の JSON プリセットを読み込み、海面に適用する。
+		/// </summary>
 		bool LoadPreset(const std::string& name);
+
+		/// <summary>
+		/// 指定名のプリセットがある場合に読み込んで適用する。
+		/// </summary>
 		bool LoadPresetIfExists(const std::string& name);
 
 	public: /// ===Getter=== ///
-
-		// OceanParamsの取得
+		/// <summary>
+		/// FFT 計算パラメータへの参照を返す。
+		/// </summary>
 		OceanParams& GetOceanParams() const;
-		// OceanRenderCBの取得
+
+		/// <summary>
+		/// 海面の描画パラメータへの参照を返す。
+		/// </summary>
 		OceanRenderCB& GetOceanRenderCB() const;
+
+		/// <summary>
+		/// 指定のワールド座標で海面の高さと水平流速を取得する。
+		/// </summary>
 		std::optional<OceanSurfaceSample> SampleSurface(const Vector2& worldXZ) const;
 
 	public: /// ===Setter=== ///
-
-		// カメラの設定
+		/// <summary>
+		/// 海面描画に使うカメラを設定する。
+		/// </summary>
 		void SetCamera(CameraCommon* camera);
-		// 座標の設定
+
+		/// <summary>
+		/// 海面メッシュの移動量を設定する。
+		/// </summary>
 		void SetTranslate(const Vector3& translate);
-		// 回転の設定
+
+		/// <summary>
+		/// 海面メッシュの回転を設定する。
+		/// </summary>
 		void SetRotate(const Quaternion& rotate);
-		// スケールの設定
+
+		/// <summary>
+		/// 海面メッシュの拡大率を設定する。
+		/// </summary>
 		void SetScale(const Vector3& scale);
-		// OceanRenderCBの設定
+
+		/// <summary>
+		/// 海面の描画パラメータを設定する。
+		/// </summary>
 		void SetOceanRenderCB(const OceanRenderCB& data);
-		// OceanParamsの設定（CS側）
+
+		/// <summary>
+		/// FFT 計算パラメータを設定する。
+		/// </summary>
 		void SetOceanParams(const OceanParams& params);
-		// タイルスケールの設定
+
+		/// <summary>
+		/// テクスチャのタイリング倍率を設定する。
+		/// </summary>
 		void SetTileScale(float tileScale);
-		// サイズの設定
+
+		/// <summary>
+		/// 海面のサイズとメッシュの拡大率を設定する。
+		/// </summary>
 		void SetSize(float size);
+
+		/// <summary>
+		/// Gerstner 波と FFT の描画方式を切り替える。
+		/// </summary>
 		void SetGerstnerEnabled(bool enabled);
 
 	private:
@@ -97,7 +153,7 @@ namespace MiiEngine {
 		// グリッドサイズ
 		int gridSize_ = 256;
 		bool useGerstner_ = false;
-		float surfaceVariation_ = 0.65f;
+		float surfaceVariation_ = 0.90f;
 		bool useFoamHistory_ = true;
 		float foamHalfLife_ = 2.5f;
 		float foamDeltaTime_ = 0.0f;
@@ -151,31 +207,45 @@ namespace MiiEngine {
 		std::string presetStatus_;
 
 	private:
-
 		/// <summary>
-		/// 頂点バッファの生成（XZ 平面グリッド）
+		/// XZ 平面上の格子の頂点を作り、頂点バッファに格納する。
 		/// </summary>
 		void CreateVertexBuffer(ID3D12Device* device);
 
 		/// <summary>
-		/// インデックスバッファの生成
+		/// 格子の各マスを２つの三角形に分け、インデックスを格納する。
 		/// </summary>
 		void CreateIndexBuffer(ID3D12Device* device);
 
 		/// <summary>
-		/// ワールド行列の更新
+		/// 拡大・回転・移動を合成して海面のワールド行列を更新する。
 		/// </summary>
 		void UpdateWorldMatrix();
 
 		/// <summary>
-		/// Ripplenインジェクションをフラッシュします。
+		/// 予約した波紋を GPU に送信してキューを空にする。
 		/// </summary>
 		/// <param name="commandList">グラフィックスコマンドを記録するためのD3D12コマンドリスト。</param>
 		void FlushRipplenInjections(ID3D12GraphicsCommandList* commandList);
+
+		/// <summary>
+		/// 波のイベントを検証し、上限に達した場合は既存の波と入れ替える。
+		/// </summary>
 		void AddWaveEvent(OceanWaveEvent event);
+
+		/// <summary>
+		/// メッシュ上で表示できる波の最小寸法を求める。
+		/// </summary>
 		float MinimumWaveSize() const;
 
+		/// <summary>
+		/// 現在の海面設定から保存対象の値を取り出す。
+		/// </summary>
 		FFTOceanPreset CapturePreset() const;
+
+		/// <summary>
+		/// プリセットの波・描画・メッシュ・波紋の設定を適用する。
+		/// </summary>
 		void ApplyPreset(const FFTOceanPreset& preset);
 	};
 }

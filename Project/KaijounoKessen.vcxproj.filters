@@ -1354,6 +1354,9 @@
     <None Include="Resource\Shaders\Ocean\GerstnerSurface.hlsli">
       <Filter>Resource\Shaders\Ocean</Filter>
     </None>
+    <None Include="Resource\Shaders\Ocean\OceanNoise.hlsli">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </None>
     <None Include="Resource\Shaders\Particle\ParticleState.hlsli">
       <Filter>Resource\Shaders\Particle</Filter>
     </None>

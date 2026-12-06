@@ -1,4 +1,5 @@
 #include "OceanRender.hlsli"
+#include "OceanNoise.hlsli"
 
 Texture2D<float4> FoamHistory : register(t3); // 更新済みの泡履歴。描画には R の密度を使う。
 TextureCube<float4> EnvironmentMap : register(t4);
@@ -13,11 +14,15 @@ struct PSInput
     float3 Normal : TEXCOORD1;
     float Foam : TEXCOORD3;
     float3 ViewDir : TEXCOORD4;
+    float4 DetailVariation : TEXCOORD5;
 };
 
-// 方向と周波数の違う波を世界座標で重ね、低周波の歪みで模様を崩す。
+/// ================================================================
+/// 方向と周波数が異なる細波を重ね、法線の勾配と泡模様の強弱を求める
+/// ================================================================
 float3 DetailWaves(float2 xz)
 {
+    // 座標の歪みと時間を反映した細波の位相を求める。
     float t = FoamTime * FoamScrollSpeed;
     float2 warp = sin(float2(dot(xz, float2(0.24, 0.15)), dot(xz, float2(-0.12, 0.31)))
                     + t * float2(-0.61, 0.45));
@@ -25,6 +30,8 @@ float3 DetailWaves(float2 xz)
     float3 phase = float3(dot(p, float2(0.86, 0.41)),
                          dot(p, float2(-0.58, 1.37)),
                          dot(p, float2(1.92, -0.49))) - t * float3(1.7, 2.1, 2.55);
+
+    // 画素より細かい成分を抑え、勾配と泡模様を計算する。
     float3 filter = 1.0 - smoothstep(0.55, 2.2, fwidth(phase));
     float3 crest, slope;
     sincos(phase, crest, slope);
@@ -36,6 +43,9 @@ float3 DetailWaves(float2 xz)
     return float3(gradient, breakup);
 }
 
+/// ================================================================
+/// 環境マップまたは空のグラデーションから反射色を取得する
+/// ================================================================
 float3 SkyColor(float3 direction)
 {
     if (UseEnvironmentMap > 0.5)
@@ -44,6 +54,9 @@ float3 SkyColor(float3 direction)
     return lerp(SkyColorHorizon, SkyColorZenith, elevation);
 }
 
+/// ================================================================
+/// 泡の格子座標からハッシュ値を作る
+/// ================================================================
 float FoamHash(float2 cell)
 {
     float3 p = frac(float3(cell.xyx) * 0.1031);
@@ -51,6 +64,9 @@ float FoamHash(float2 cell)
     return frac((p.x + p.y) * p.z);
 }
 
+/// ================================================================
+/// 近傍の格子のハッシュ値を補間して泡の模様を作る
+/// ================================================================
 float FoamNoise(float2 position)
 {
     float2 cell = floor(position);
@@ -60,6 +76,9 @@ float FoamNoise(float2 position)
                 lerp(FoamHash(cell + float2(0.0, 1.0)), FoamHash(cell + 1.0), f.x), f.y);
 }
 
+/// ================================================================
+/// 泡の密度と模様から海面を覆う割合を求める
+/// ================================================================
 float FoamCoverage(float2 xz, float coverage, float footprint)
 {
     // 粗い模様と細かい模様から泡の隙間を作り、履歴の密度で覆われる割合を決める。
@@ -70,10 +89,14 @@ float FoamCoverage(float2 xz, float coverage, float footprint)
     float threshold = coarse * 0.68 + fine * 0.32;
     float softness = max(0.04, FoamSoftness * 0.18);
     float porous = smoothstep(threshold - softness, threshold + softness, coverage);
+
     // 模様が画素より小さくなったら、細部を平均の被覆率に戻す。
     return lerp(porous, coverage, smoothstep(0.14, 0.60, footprint));
 }
 
+/// ================================================================
+/// 水面を挟んだ位置関係を調べ、屈折先の色と深度を取得する
+/// ================================================================
 float3 ReadRefraction(PSInput input, float2 uv, float2 dimensions, float2 deviation,
                      bool viewFromBelow, out float receiverDistance, out float height, out float2 receiverXZ)
 {
@@ -99,6 +122,7 @@ float3 ReadRefraction(PSInput input, float2 uv, float2 dimensions, float2 deviat
         }
     }
 
+    // 屈折でずらした画素を調べ、条件を満たすシーン色を採用する。
     if (all(shiftedUV > 0.0) && all(shiftedUV < 1.0))
     {
         float shiftedDepth = SceneDepth.Load(int3(int2(shiftedUV * dimensions), 0));
@@ -106,6 +130,7 @@ float3 ReadRefraction(PSInput input, float2 uv, float2 dimensions, float2 deviat
         {
             float3 receiver = ReconstructWorldPosition(shiftedUV, shiftedDepth);
             float verticalOffset = input.WorldPos.y - receiver.y;
+
             // 水深と岸の輪郭は移動前の画素を使用する。
             if (viewFromBelow ? verticalOffset < 0.0 : verticalOffset >= 0.0 && receiverDistance < 1e4)
             {
@@ -119,17 +144,27 @@ float3 ReadRefraction(PSInput input, float2 uv, float2 dimensions, float2 deviat
     return color;
 }
 
+/// ================================================================
+/// Gerstner 海面の上下を判定し、屈折・反射・泡を描画する
+/// ================================================================
 float4 main(PSInput input) : SV_TARGET
 {
     // 1 ピクセル分のワールド距離で、遠方に残す泡模様の細かさを決める。
     float foamFootprint = max(length(ddx(input.WorldPos.xz)), length(ddy(input.WorldPos.xz)));
-    float3 detail = DetailWaves(input.WorldPos.xz);
+
+    // 細波の間隔と強さも場所ごとに変え、反射の筋が揃うのを抑える。
+    float2 detailXZ = input.WorldPos.xz + input.DetailVariation.xy;
+    float3 detail = DetailWaves(detailXZ);
+    if (input.DetailVariation.w > 0.0)
+        detail.xy = lerp(detail.xy, WaterDetailNoiseSlope(detailXZ, FoamTime * FoamScrollSpeed), input.DetailVariation.w);
+    detail.xy *= 1.0 + input.DetailVariation.z;
     float3 viewDirection = normalize(input.ViewDir);
     float3 geometryNormal = normalize(input.Normal);
     bool viewFromBelow = dot(geometryNormal, viewDirection) < 0.0;
     float3 normal = normalize(geometryNormal - float3(detail.x, 0.0, detail.y) * DetailNormalStrength);
     normal = viewFromBelow ? -normal : normal;
 
+    // シーン深度を参照する画面 UV と入射角を求める。
     uint width, height;
     SceneDepth.GetDimensions(width, height);
     float2 dimensions = float2(width, height);
@@ -137,6 +172,8 @@ float4 main(PSInput input) : SV_TARGET
     float depth, bottomHeight;
     float2 receiverXZ;
     float cosIncident = saturate(dot(normal, viewDirection));
+
+    // 水中から見上げたときの全反射・透過・反射を評価する。
     if (viewFromBelow)
     {
         const float waterIOR = 1.333;
@@ -155,6 +192,7 @@ float4 main(PSInput input) : SV_TARGET
         return float4(lerp(sky, waterReflection, saturate(0.5 * (s * s + p * p))), 1.0);
     }
 
+    // 水面上から見た屈折色に水深による吸収と集光模様を適用する。
     float2 deviation = mul(normal, (float3x3) WaterView).xy;
     float3 bottom = ReadRefraction(input, uv, dimensions, deviation * 0.6, false, depth, bottomHeight, receiverXZ);
     float shallow = exp(-0.65 * bottomHeight);
@@ -165,6 +203,7 @@ float4 main(PSInput input) : SV_TARGET
     float clarity = depth < 1e4 ? exp(-max(0.025, WaterAbsorption) * depth) : 0.0;
     float3 color = lerp(water, bottom * lerp(1.0, float3(0.55, 0.90, 0.91), saturate(depth * 0.5)), clarity);
 
+    // 空の反射、太陽の反射光、波頭を透過する光を加える。
     float fresnelBias = saturate(FresnelBias);
     float fresnel = fresnelBias + (1.0 - fresnelBias) * pow(1.0 - cosIncident, 5.0);
     color = lerp(color, SkyColor(reflect(-viewDirection, normal)), fresnel * 0.78);
@@ -175,11 +214,13 @@ float4 main(PSInput input) : SV_TARGET
     color += SunColor * (0.27 * sun * SunPower * saturate(dot(normal, toSun))
                       + SSSStrength * crest * pow(saturate(dot(-viewDirection, toSun)), 3.0) * OceanShallowColor);
 
+    // 波頭と岸辺の泡を求め、模様と距離で強さを調整する。
     float shore = smoothstep(0.01, 0.12, depth) * (1.0 - smoothstep(0.15, 0.58, bottomHeight));
     float foam = saturate(input.Foam + shore * 0.65);
     float breakup = smoothstep(0.30, 0.30 + max(0.05, FoamSoftness * 0.45), detail.z);
     float detailFade = 1.0 - smoothstep(60.0, 160.0, length(input.ViewDir));
     float foamOpacity = foam * breakup * detailFade;
+
     // 履歴とその場の泡を合成し、記録範囲の端では履歴の寄与を滑らかに減らす。
     if (FoamHistoryEnabled > 0.5)
     {

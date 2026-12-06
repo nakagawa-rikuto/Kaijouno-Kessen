@@ -7,17 +7,19 @@
 #include <cassert>
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
-	/// デストラクタ
+	///-------------------------------------------///
+	/// 波紋シミュレーターと FFT 計算用のリソースを解放する
 	///-------------------------------------------///
 	FFTOceanCompute::~FFTOceanCompute() {
 		// RippleSimulatorのリセット
 		ripple_.reset();
+
 		// Unmapしてからリセット
 		if (oceanParamsBuffer_ && oceanParamsBuffer_->GetBuffer()) {
 			oceanParamsBuffer_->GetBuffer()->Unmap(0, nullptr);
 		}
 		oceanParamsBuffer_.reset();
+
 		// UAVリソースのリセット
 		h0Resource_.reset();
 		hktResource_.reset();
@@ -46,37 +48,54 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
-	/// Getter
 	///-------------------------------------------///
-	// 最終変位マップの取得（SRVとして使用）
+	/// 海面の変位マップを返す
+	///-------------------------------------------///
 	ID3D12Resource* FFTOceanCompute::GetDisplacementMap() const { return displaceResource_->GetBuffer(); }
-	// 法線・泡マップの取得（SRVとして使用）
+
+	///-------------------------------------------///
+	/// 法線と泡を格納したマップを返す
+	///-------------------------------------------///
 	ID3D12Resource* FFTOceanCompute::GetNormalFoamMap() const { return normalFoamResource_->GetBuffer(); }
-	// OceanParamsの取得
+
+	///-------------------------------------------///
+	/// FFT 計算パラメータへの参照を返す
+	///-------------------------------------------///
 	OceanParams& FFTOceanCompute::GetOceanParams() { return params_; }
-	// SRVDisplaceIndexの取得
+
+	///-------------------------------------------///
+	/// 変位マップの SRV インデックスを返す
+	///-------------------------------------------///
 	uint32_t FFTOceanCompute::GetSRVDisplaceIndex() const { return srvDisplaceIndex_; }
-	// SRVNormalFoamIndexの取得
+
+	///-------------------------------------------///
+	/// 法線と泡のマップの SRV インデックスを返す
+	///-------------------------------------------///
 	uint32_t FFTOceanCompute::GetSRVNormalFoamIndex() const { return srvNormalFoamIndex_; }
-	// RippleSimulator
+
+	///-------------------------------------------///
+	/// 波紋シミュレーターを返す
+	///-------------------------------------------///
 	RippleSimulator* FFTOceanCompute::GetRippleSimulator() const { return ripple_.get(); }
 
-	///-------------------------------------------/// 
-	/// Setter
 	///-------------------------------------------///
-	// OceanParamsの設定
+	/// FFT 計算パラメータを設定し、グリッド幅を波紋側と同期する
+	///-------------------------------------------///
 	void FFTOceanCompute::SetOceanParams(const OceanParams& params) {
+		// グリッド幅が変わったら波紋側のセル幅も更新する。
 		if (ripple_ && params.gridWidth != params_.gridWidth) {
 			ripple_->SetGridWidth(params.gridWidth);
 		}
 		params_ = params;
 	}
-	// グリッドサイズの設定
+
+	///-------------------------------------------///
+	/// FFT 計算パラメータのグリッドサイズを設定する
+	///-------------------------------------------///
 	void FFTOceanCompute::SetGridSize(uint32_t gridSize) { params_.gridSize = gridSize; }
 
-	///-------------------------------------------/// 
-	/// 初期化
+	///-------------------------------------------///
+	/// FFT 計算用のバッファとテクスチャを作り、波紋シミュレーターを初期化する
 	///-------------------------------------------///
 	void FFTOceanCompute::Initialize(ID3D12Device* device, int gridSize) {
 		assert(device);
@@ -88,7 +107,7 @@ namespace MiiEngine {
 		params_.gridSize = gridSize;
 		const uint32_t N = params_.gridSize;
 
-		/// ===OceanParams 定数バッファ=== ///
+		// FFT 計算パラメータの定数バッファを作成してマップする。
 		oceanParamsBuffer_ = std::make_unique<BufferBase>();
 		oceanParamsBuffer_->Create(device, sizeof(OceanParams)); {
 			void* mapped = nullptr;
@@ -96,13 +115,12 @@ namespace MiiEngine {
 			oceanParamsData_ = static_cast<OceanParams*>(mapped);
 		}
 
-		/// ===UAVテクスチャリソースの生成=== ///
-		// u0?u7の8個の連続したデスクリプタを確保する
+		// 計算で書き込むテクスチャ用に u0〜u7 の連続した UAV を確保する。
 		uint32_t baseUAVIndex = srvManager_->AllocateContiguous(8);
 		for (int i = 0; i < 8; ++i) {
 			uavIndices_[i] = baseUAVIndex + i;
 		}
-		
+
 		// u0: H0Texture
 		CreateTextureUAV(device, h0Resource_, h0UAV_, 0, N, N);
 		// u1: HktTexture
@@ -120,13 +138,13 @@ namespace MiiEngine {
 		// u7: NormalFoamMap
 		CreateTextureUAV(device, normalFoamResource_, normalFoamUAV_, 7, N, N);
 
-		/// ===SRVインデックスの管理=== ///
-		// CSのt0~t2として使用するため、3個の連続したデスクリプタを確保する
+		// 逆 FFT の結果を計算シェーダーから読み取るため、t0〜t2 の SRV を確保する。
 		uint32_t baseSRVIndex = srvManager_->AllocateContiguous(3);
 		srvHeightIndex_ = baseSRVIndex;
 		srvDxIndex_ = baseSRVIndex + 1;
 		srvDzIndex_ = baseSRVIndex + 2;
 
+		// 変位・法線・泡のマップに描画用の SRV を割り当てる。
 		uint32_t baseSRVDisplace = srvManager_->AllocateContiguous(2);
 		srvDisplaceIndex_ = baseSRVDisplace;      // t0
 		srvNormalFoamIndex_ = baseSRVDisplace + 1;  // t1
@@ -146,13 +164,13 @@ namespace MiiEngine {
 		WriteOceanParams();
 		preParams_ = params_;
 
-		/// ===RippleSimulatorの初期化=== ///
+		// 海面と同じグリッドで波紋シミュレーターを初期化する。
 		ripple_ = std::make_unique<RippleSimulator>();
 		ripple_->Initialize(device, N, params_.gridWidth);
 	}
 
-	///-------------------------------------------/// 
-	/// 更新
+	///-------------------------------------------///
+	/// 計算時刻と波紋を更新し、波の設定変更に応じてスペクトルの再生成を予約する
 	///-------------------------------------------///
 	void FFTOceanCompute::Update(float deltaTime) {
 		// 経過時間の更新
@@ -163,11 +181,11 @@ namespace MiiEngine {
 		ripple_->Update(deltaTime);
 
 		// スペクトルに影響するパラメータが変更されたか検知
-		if (params_.gridWidth != preParams_.gridWidth || 
+		if (params_.gridWidth != preParams_.gridWidth ||
 			params_.windowSpeed != preParams_.windowSpeed ||
-		    params_.windDirection.x != preParams_.windDirection.x || 
+		    params_.windDirection.x != preParams_.windDirection.x ||
 			params_.windDirection.y != preParams_.windDirection.y ||
-		    params_.amplitude != preParams_.amplitude || 
+		    params_.amplitude != preParams_.amplitude ||
 			params_.gridSize != preParams_.gridSize ||
 			params_.lambda != preParams_.lambda ||
 			params_.foamThreshold != preParams_.foamThreshold) {
@@ -180,8 +198,8 @@ namespace MiiEngine {
 		WriteOceanParams();
 	}
 
-	///-------------------------------------------/// 
-	/// ディスパッチ
+	///-------------------------------------------///
+	/// 波のスペクトルを逆 FFT にかけ、描画用の変位・法線・泡を生成する
 	///-------------------------------------------///
 	void FFTOceanCompute::Dispatch(ID3D12GraphicsCommandList* commandList) {
 		assert(commandList);
@@ -190,6 +208,7 @@ namespace MiiEngine {
 		ID3D12DescriptorHeap* heaps[] = { srvManager_->GetDescriptorHeap() };
 		commandList->SetDescriptorHeaps(1, heaps);
 
+		// グリッドの大きさからディスパッチ数と逆 FFT の段数を求める。
 		const uint32_t N = params_.gridSize;
 		const uint32_t threadGroupX = (N + kThreadGroupSize_ - 1) / kThreadGroupSize_;
 		const uint32_t threadGroupY = threadGroupX;
@@ -199,10 +218,7 @@ namespace MiiEngine {
 
 		auto UAVTable = srvManager_->GetGPUDescriptorHandle(uavIndices_[0]);
 
-		// =============================================
-		//   InitSpectrum（初回のみ）
-		//   h0(k) を H0Texture(u0) に書き込む
-		// =============================================
+		// 初回と波の設定変更後に、初期スペクトルを生成する。
 		if (!isInitialized_) {
 			Service::Render::SetCSPSO(commandList, CSPipelineType::FFTOcean, L"InitSpectrum");
 			commandList->SetComputeRootConstantBufferView(0, CBV0);
@@ -212,10 +228,7 @@ namespace MiiEngine {
 			isInitialized_ = true;
 		}
 
-		// =============================================
-		// Step 1: UpdateSpectrum（毎フレーム）
-		//   HktTexture(u1) / DxTexture(u2) / DzTexture(u3) を更新
-		// =============================================
+		// 現在時刻の高さと水平変位のスペクトルを更新する。
 		Service::Render::SetCSPSO(commandList, CSPipelineType::FFTOcean, L"UpdateSpectrum");
 		commandList->SetComputeRootConstantBufferView(0, CBV0);
 		commandList->SetComputeRootDescriptorTable(2, UAVTable);
@@ -224,8 +237,7 @@ namespace MiiEngine {
 		UAVBarrier(commandList, dxResource_->GetBuffer());
 		UAVBarrier(commandList, dzResource_->GetBuffer());
 
-		// =============================================
-		// 水平変位を先に保存して、高さの最終結果を Ping に残す。
+		// 逆 FFT の各パスを実行するため、共通のディスパッチ処理を用意する。
 		auto dispatchIFFT = [&](const wchar_t* kernel, uint32_t stage,
 			uint32_t pingPong, uint32_t direction, uint32_t inputSource) {
 			const uint32_t constants[] = {stage, pingPong, direction, inputSource};
@@ -236,11 +248,14 @@ namespace MiiEngine {
 			commandList->Dispatch(threadGroupX, threadGroupY, 1);
 		};
 
+		// 水平変位を先に逆変換して保存し、高さの最終結果を Ping に残す。
 		const uint32_t sources[] = {1u, 2u, 0u};
 		for (uint32_t inputSource : sources) {
+			// スペクトルをビット反転順に並べ替える。
 			dispatchIFFT(L"BitReverseSpectrum", 0, 0, 0, inputSource);
 			UAVBarrier(commandList, pingResource_->GetBuffer());
 
+			// 行と列を順に逆変換し、段ごとに入出力テクスチャを交換する。
 			uint32_t pingPong = 0;
 			for (uint32_t direction = 0; direction < 2; ++direction) {
 				for (uint32_t stage = 0; stage < stages; ++stage) {
@@ -251,6 +266,7 @@ namespace MiiEngine {
 				}
 			}
 
+			// 水平変位の結果を対応するテクスチャに退避する。
 			if (inputSource != 0) {
 				dispatchIFFT(L"SaveIFFTResult", 0, 0, 0, inputSource);
 				UAVBarrier(commandList, (inputSource == 1 ? dxResource_ : dzResource_)->GetBuffer());
@@ -258,18 +274,10 @@ namespace MiiEngine {
 			}
 		}
 
-		// =============================================
-		//   RippleSimulator（波紋シミュレーション）
-		//   FFT処理の後、AssembleDisplacementの前に実行
-		// =============================================
+		// 波紋を更新し、海面の変位とは別のテクスチャに保持する。
 		ripple_->Simulate(commandList);
 
-		// =============================================
-		//   AssembleDisplacement
-		//   Ping/Pong の結果を DisplaceMap(u6) に合成
-		// =============================================
-		// バリアの遷移
-		// Ping(Height) / Dx / Dz を UAV → SRV に遷移
+		// 逆 FFT の結果を変位の合成で読み取れる状態に遷移する。
 		TransitionBarrier(commandList, pingResource_->GetBuffer(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
 		TransitionBarrier(commandList, dxResource_->GetBuffer(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
 		TransitionBarrier(commandList, dzResource_->GetBuffer(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
@@ -277,25 +285,20 @@ namespace MiiEngine {
 		// RippleMap を SRV に遷移
 		ripple_->TransitionToSRV(commandList);
 
-		// AssembleDisplacement
+		// 高さと X・Z の変位を１枚の変位マップへまとめる。
 		Service::Render::SetCSPSO(commandList, CSPipelineType::FFTOcean, L"AssembleDisplacement");
 		commandList->SetComputeRootConstantBufferView(0, CBV0);
 		commandList->SetComputeRootDescriptorTable(2, UAVTable);
+
 		// t0〜t2 を DescriptorTable でセット
 		commandList->SetComputeRootDescriptorTable(3, srvManager_->GetGPUDescriptorHandle(srvHeightIndex_));
-		// t3
-		commandList->SetComputeRootDescriptorTable(4, srvManager_->GetGPUDescriptorHandle(ripple_->GetCurrentSRVIndex()));
 		commandList->Dispatch(threadGroupX, threadGroupY, 1);
 		UAVBarrier(commandList, displaceResource_->GetBuffer());
 
-		// =============================================
-		//   ComputeNormalFoam
-		//   法線 + 泡強度を NormalFoamMap(u7) に書き込む
-		// =============================================
+		// 変位の差分から法線と泡の強度を計算し、描画用マップに格納する。
 		Service::Render::SetCSPSO(commandList, CSPipelineType::FFTOcean, L"ComputeNormalFoam");
 		commandList->SetComputeRootConstantBufferView(0, CBV0);
 		commandList->SetComputeRootDescriptorTable(2, UAVTable);
-		commandList->SetComputeRootDescriptorTable(4, srvManager_->GetGPUDescriptorHandle(ripple_->GetCurrentSRVIndex()));
 		commandList->Dispatch(threadGroupX, threadGroupY, 1);
 		UAVBarrier(commandList, normalFoamResource_->GetBuffer());
 
@@ -305,12 +308,12 @@ namespace MiiEngine {
 		TransitionBarrier(commandList, dzResource_->GetBuffer(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
 
 		// DisplaceMap と NormalFoamMap を UAV → SRV に遷移（レンダリングで使用するため）
-		TransitionBarrier(commandList, displaceResource_->GetBuffer(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+		TransitionBarrier(commandList, displaceResource_->GetBuffer(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 		TransitionBarrier(commandList, normalFoamResource_->GetBuffer(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 	}
 
-	///-------------------------------------------/// 
-	/// 次のフレームのためにリソース状態をリセットします 
+	///-------------------------------------------///
+	/// 変位と法線・泡のマップを次回の計算で書き込める状態に戻す
 	///-------------------------------------------///
 	void FFTOceanCompute::ResetResourceStatesForNextFrame(ID3D12GraphicsCommandList* commandList) {
 
@@ -322,15 +325,15 @@ namespace MiiEngine {
 		TransitionBarrier(commandList, normalFoamResource_->GetBuffer(), D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
 	}
 
-	///-------------------------------------------/// 
-	/// テクスチャUAVリソースの生成
+	///-------------------------------------------///
+	/// FFT 計算用の 2D テクスチャを作り、指定スロットに UAV を登録する
 	///-------------------------------------------///
 	void FFTOceanCompute::CreateTextureUAV(
-		ID3D12Device* device, 
-		std::unique_ptr<BufferBase>& outResource, 
-		UAV& outUAV, 
-		int uavSlot, 
-		uint32_t width, uint32_t height, 
+		ID3D12Device* device,
+		std::unique_ptr<BufferBase>& outResource,
+		UAV& outUAV,
+		int uavSlot,
+		uint32_t width, uint32_t height,
 		DXGI_FORMAT format) {
 
 		HRESULT hr;
@@ -376,21 +379,21 @@ namespace MiiEngine {
 		);
 	}
 
-	///-------------------------------------------/// 
-	/// SRVリソースの生成
+	///-------------------------------------------///
+	/// 指定したテクスチャを読み取るための SRV を作る
 	///-------------------------------------------///
 	void FFTOceanCompute::CreateTextureSRV(uint32_t index, std::unique_ptr<BufferBase>& outResource) {
 		// SRVの生成処理を実装
 		srvManager_->CreateSRVForTexture2D(
-			index, 
+			index,
 			outResource->GetBuffer(),
-			DXGI_FORMAT_R32G32B32A32_FLOAT, 
+			DXGI_FORMAT_R32G32B32A32_FLOAT,
 			1
 		);
 	}
 
-	///-------------------------------------------/// 
-	/// OceanParamsバッファの書き込み
+	///-------------------------------------------///
+	/// FFT 計算パラメータをマップ済みの定数バッファに書き込む
 	///-------------------------------------------///
 	void FFTOceanCompute::WriteOceanParams() {
 		if (oceanParamsData_) {
@@ -398,8 +401,8 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
-	/// UAVバリア
+	///-------------------------------------------///
+	/// 先行する UAV アクセスの完了を待つバリアを記録する
 	///-------------------------------------------///
 	void FFTOceanCompute::UAVBarrier(ID3D12GraphicsCommandList* commandList, ID3D12Resource* resource) {
 		D3D12_RESOURCE_BARRIER barrier = {};
@@ -408,8 +411,8 @@ namespace MiiEngine {
 		commandList->ResourceBarrier(1, &barrier);
 	}
 
-	///-------------------------------------------/// 
-	/// リソース状態の遷移バリア
+	///-------------------------------------------///
+	/// 指定したリソースの状態を切り替えるバリアを記録する
 	///-------------------------------------------///
 	void FFTOceanCompute::TransitionBarrier(ID3D12GraphicsCommandList* commandList, ID3D12Resource* resource, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after) {
 		D3D12_RESOURCE_BARRIER b = {};

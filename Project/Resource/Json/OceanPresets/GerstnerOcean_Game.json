@@ -66,7 +66,7 @@
         "sunPower": 5.0,
         "useEnvironmentMap": 0.0,
         "useShallowWater": 1.0,
-        "waterAbsorption": 0.11999999731779099
+        "waterAbsorption": 0.05999999865889549
     },
     "ripple": {
         "damping": 0.9929999709129333,
