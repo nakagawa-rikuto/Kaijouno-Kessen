@@ -12,6 +12,7 @@
 #include "Service/Input.h"
 #include "Service/DeltaTime.h"
 #include "Service/Particle.h"
+#include "Engine/Graphics/Particle/ParticleSetUp.h"
 #include "Math/sMath.h"
 #include "Math/MatrixMath.h"
 #include <algorithm>
@@ -188,7 +189,7 @@ void GameSceneInGameState::ResolveBeamShot(const Vector3& origin) {
 		// 円柱はローカルの+Y方向に伸びる。発射方向へ回転し、終点までの長さに合わせる。
 		const float pitch = std::atan2(horizontalLength, direction.y);
 		Service::Particle::Emit("PlayerBeam", origin,
-			{ 1.0f, beamLength / MiiEngine::kParticleCylinderHeight, 1.0f }, Vector3{ pitch, yaw, 0.0f });
+			{ 1.0f, beamLength / MiiEngine::ParticleSetUp::kCylinderHeight, 1.0f }, Vector3{ pitch, yaw, 0.0f });
 	}
 	if (lockTarget || hit) {
 		enemy->ReceiveDamage(beam.damage, origin);

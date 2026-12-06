@@ -12,8 +12,8 @@
 #include "Math/sMath.h"
 #include "Math/TransformationMath.h"
 
-///-------------------------------------------/// 
-/// コンストラクタ
+///-------------------------------------------///
+/// 攻撃種別とコンボ・踏み込みの初期値を設定する
 ///-------------------------------------------///
 AttackState::AttackState(Type type) : type_(type) {
 	// 攻撃アニメーションの名前を設定
@@ -29,14 +29,15 @@ AttackState::AttackState(Type type) : type_(type) {
 	moveForwardStrength_ = 0.5f;
 }
 
-///-------------------------------------------/// 
-/// 状態に入ったときに呼ばれる
+///-------------------------------------------///
+/// ビームの発射または近接コンボの初段を開始する
 ///-------------------------------------------///
 void AttackState::Enter(Player* player, MiiEngine::CameraCommon* camera) {
 	// 引数の取得
 	player_ = player;
 	camera_ = camera;
 
+	// ビーム発射を予約し、発射後の硬直を設定する。
 	if (type_ == Type::Beam) {
 		if (auto* followCamera = dynamic_cast<MiiEngine::FollowCamera*>(camera_)) {
 			followCamera->SetStick({ 0.0f, 0.0f });
@@ -50,6 +51,7 @@ void AttackState::Enter(Player* player, MiiEngine::CameraCommon* camera) {
 
 	// 攻撃の開始
 	StartAttack(0);
+
 	// 前方に移動
 	moveForwardOnAttackStart();
 
@@ -57,14 +59,14 @@ void AttackState::Enter(Player* player, MiiEngine::CameraCommon* camera) {
 	player_->SetActiveAttackFlag(isAttacking_);
 }
 
-///-------------------------------------------/// 
-/// 更新
+///-------------------------------------------///
+/// ビーム発射後の硬直、または近接攻撃の進行とコンボ受付を更新する
 ///-------------------------------------------///
 void AttackState::Update() {
-
-	/// ===減速処理=== ///
+	// 減速処理
 	PlayerState::ApplyDeceleration(0.4f); // 攻撃中は減速率を高めに設定
 
+	// ビームの硬直が終了したら待機へ戻る。
 	if (type_ == Type::Beam) {
 		beamRecoveryRemaining_ -= player_->GetDeltaTime();
 		if (beamRecoveryRemaining_ <= 0.0f) {
@@ -73,12 +75,12 @@ void AttackState::Update() {
 		return;
 	}
 
-	// その攻撃が最後が最後の攻撃か
+	// 最終段では次のコンボを受け付けない。
 	bool isLastAttack = (attackIndex_ >= static_cast<int>(attackAnimationNames_.size()) - 1);
 
-	/// ===攻撃中の処理=== ///
+	// 攻撃中の処理
 	if (isAttacking_) {
-		// 最後の攻撃かどうかを判別
+		// アニメーションの進行率から次段の入力受付を開始する。
 		float normalizeTime = player_->GetAnimationNormalizeTime();
 
 		// 最後の攻撃以外ならコンボの受付
@@ -100,8 +102,7 @@ void AttackState::Update() {
 			comboAcceptTimer_ = 0.0f;
 		}
 	} else if (canCombo_) {
-
-		/// ===時間の更新=== ///
+		// 時間の更新
 		comboAcceptTimer_ += player_->GetDeltaTime();
 
 		// コンボ受付が終了したら
@@ -110,7 +111,7 @@ void AttackState::Update() {
 		}
 	}
 
-	/// ===攻撃ボタンが押されたら=== ///
+	// コンボ受付中の押下で次の一撃を予約する。
 	if (canCombo_ && player_->IsMeleeAttackTriggered()) {
 		comboQueued_ = true;
 	}
@@ -122,15 +123,14 @@ void AttackState::Update() {
 		moveForwardOnAttackStart();
 	}
 
-	/// ===Stateの移動=== ///
+	// 攻撃とコンボ受付がどちらも終了したら待機へ戻る。
 	if (!isAttacking_ && !canCombo_) {
-		// 攻撃もコンボも終了している場合はRootStateに移行
 		player_->ChangState(std::make_unique<RootState>());
 	}
 }
 
-///-------------------------------------------/// 
-/// 終了処理
+///-------------------------------------------///
+/// 攻撃フラグと武器の判定を解除し、ステートを終了する
 ///-------------------------------------------///
 void AttackState::Finalize() {
 	player_->GetWeapon()->EndAttack();
@@ -139,14 +139,10 @@ void AttackState::Finalize() {
 	PlayerState::Finalize();
 }
 
-///-------------------------------------------/// 
-/// 攻撃開始処理
+///-------------------------------------------///
+/// 指定段の近接攻撃アニメーションと武器の追従を開始する
 ///-------------------------------------------///
 void AttackState::StartAttack(int attackIndex) {
-
-	// キーボード操作時はマウスの方向を向く
-	// FaceMouseDirection();
-
 	attackIndex_ = attackIndex;
 	player_->PlayAnimation(attackAnimationNames_[attackIndex_], false);
 	player_->GetWeapon()->BeginAnimationAttack();
@@ -157,8 +153,8 @@ void AttackState::StartAttack(int attackIndex) {
 	comboAcceptTimer_ = 0.0f;
 }
 
-///-------------------------------------------/// 
-/// 攻撃のキャンセル
+///-------------------------------------------///
+/// コンボの予約と武器の攻撃状態をリセットする
 ///-------------------------------------------///
 void AttackState::CancelAttack() {
 	isAttacking_ = false;
@@ -168,8 +164,8 @@ void AttackState::CancelAttack() {
 	attackIndex_ = 0;
 }
 
-///-------------------------------------------/// 
-/// 攻撃開始時に前方に移動する処理
+///-------------------------------------------///
+/// 攻撃開始時に正面方向へ踏み込み、水面に波紋を出す
 ///-------------------------------------------///
 void AttackState::moveForwardOnAttackStart() {
 	// 見栄え向上のために少し攻撃方向に進む
@@ -179,12 +175,13 @@ void AttackState::moveForwardOnAttackStart() {
 		forward = Normalize(forward);
 		player_->SetVelocity(forward * moveForwardStrength_);
 	}
+
 	// 波紋を出す
 	player_->GetGroundOcean()->AddRipple(player_->GetTransform().translate, 1.0f, 0.05f);
 }
 
-///-------------------------------------------/// 
-/// マウスの方向に向く
+///-------------------------------------------///
+/// マウスレイと水平面の交点を求め、プレイヤーをその方向へ回転させる
 ///-------------------------------------------///
 void AttackState::FaceMouseDirection() {
 	// 現在のデバイスがキーボードでない場合は処理を中止

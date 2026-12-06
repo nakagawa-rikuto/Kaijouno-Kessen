@@ -16,15 +16,25 @@
 namespace UILayout {
 namespace {
 	using Json = nlohmann::ordered_json;
-	constexpr int kLayoutVersion = 2;
-	constexpr int kPreviousGameLayoutVersion = 3;
-	constexpr int kGameLayoutVersion = 4;
-	constexpr float kBeamStandbyOffset = 80.0f;
 
+	// 現行の保存形式と旧ゲーム HUD の互換設定
+	struct LayoutFormat {
+		static constexpr int kLayoutVersion = 2;
+		static constexpr int kPreviousGameLayoutVersion = 3;
+		static constexpr int kGameLayoutVersion = 4;
+		static constexpr float kBeamStandbyOffset = 80.0f;
+	};
+
+	///-------------------------------------------///
+	/// 画面ごとに保存する JSON の現行バージョンを返す
+	///-------------------------------------------///
 	int LayoutVersion(Screen screen) {
-		return screen == Screen::Game ? kGameLayoutVersion : kLayoutVersion;
+		return screen == Screen::Game ? LayoutFormat::kGameLayoutVersion : LayoutFormat::kLayoutVersion;
 	}
 
+	///-------------------------------------------///
+	/// オプション画面共通の暗幕・音量・閉じる項目の既定配置を作る
+	///-------------------------------------------///
 	Layout OptionDefaults() {
 		return {
 			{ "dim", "White", { 0.0f, 0.0f }, { 1920.0f, 1080.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.7f }, 0.0f },
@@ -35,6 +45,9 @@ namespace {
 		};
 	}
 
+	///-------------------------------------------///
+	/// JSON 配列の成分数と型を確認し、浮動小数点数の配列を返す
+	///-------------------------------------------///
 	template <std::size_t Count>
 	std::array<float, Count> ReadVector(const Json& value) {
 		if (!value.is_array() || value.size() != Count) {
@@ -50,6 +63,9 @@ namespace {
 		return result;
 	}
 
+	///-------------------------------------------///
+	/// テクスチャと座標・サイズ・色・回転が使用できる値か検証する
+	///-------------------------------------------///
 	bool IsValid(const Sprite& sprite) {
 		const auto inRange = [](float value, float min, float max) {
 			return std::isfinite(value) && value >= min && value <= max;
@@ -64,7 +80,12 @@ namespace {
 			inRange(sprite.color.z, 0.0f, 1.0f) && inRange(sprite.color.w, 0.0f, 1.0f) &&
 			inRange(sprite.rotation, -360.0f, 360.0f);
 	}
+
+	///-------------------------------------------///
+	/// JSON の位置・サイズなどを読み取り、スプライトの設定として検証する
+	///-------------------------------------------///
 	bool ReadSprite(const Json& entry, Sprite& sprite) {
+		// JSON のベクトル成分と回転を読み込んで型を確認する。
 		const auto position = ReadVector<2>(entry.at("position"));
 		const auto size = ReadVector<2>(entry.at("size"));
 		const auto anchor = ReadVector<2>(entry.at("anchor"));
@@ -74,6 +95,7 @@ namespace {
 			return false;
 		}
 
+		// 読み込んだ値をスプライトに設定し、レイアウト上の有効範囲を検証する。
 		sprite.texture = entry.at("texture").get<std::string>();
 		sprite.position = { position[0], position[1] };
 		sprite.size = { size[0], size[1] };
@@ -84,10 +106,16 @@ namespace {
 	}
 }
 
+///-------------------------------------------///
+/// エディターで追加した項目の ID かどうかを判定する
+///-------------------------------------------///
 bool IsCustom(std::string_view id) {
-	return id.starts_with(CustomPrefix) && id.size() > CustomPrefix.size();
+	return id.starts_with(Sprite::kCustomPrefix) && id.size() > Sprite::kCustomPrefix.size();
 }
 
+///-------------------------------------------///
+/// 画面の種類に対応する保存用の名前を返す
+///-------------------------------------------///
 const char* Name(Screen screen) {
 	switch (screen) {
 	case Screen::Game: return "Game";
@@ -101,10 +129,16 @@ const char* Name(Screen screen) {
 	return "";
 }
 
+///-------------------------------------------///
+/// 画面の種類に対応するレイアウト JSON のパスを返す
+///-------------------------------------------///
 std::string Path(Screen screen) {
 	return std::string("Resource/Json/UI/") + Name(screen) + ".json";
 }
 
+///-------------------------------------------///
+/// 指定画面の既定スプライト一覧と表示条件を組み立てる
+///-------------------------------------------///
 Layout Defaults(Screen screen) {
 	switch (screen) {
 	case Screen::Game:
@@ -138,7 +172,7 @@ Layout Defaults(Screen screen) {
 			{ "hud.cameraLabel", "HudCamera", { 1813.0f, 888.0f }, { 128.0f, 27.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
 			{ "player.move", "MoveUI", { 1093.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
 			{ "player.attack", "AttackUI", { 1273.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
-			{ "player.beam", "BeamUI", { 1273.0f, 945.0f - kBeamStandbyOffset }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
+			{ "player.beam", "BeamUI", { 1273.0f, 945.0f - LayoutFormat::kBeamStandbyOffset }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
 			{ "player.dodge", "DodgeUI", { 1633.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
 			{ "hud.cameraIcon", "CameraUI", { 1813.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
 			{ "player.leftStick", "leftStick", { 1093.0f, 1024.0f }, { 62.0f, 62.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Controller },
@@ -192,7 +226,11 @@ Layout Defaults(Screen screen) {
 	return {};
 }
 
+///-------------------------------------------///
+/// 画面のレイアウトを読み込み、旧版の項目を補い、失敗時は既定値を返す
+///-------------------------------------------///
 Layout Load(Screen screen, LoadStatus* status) {
+	// 既定の配置と保存パスを用意し、ファイルの有無を確認する。
 	auto defaults = Defaults(screen);
 	const auto path = Path(screen);
 	std::error_code error;
@@ -210,16 +248,18 @@ Layout Load(Screen screen, LoadStatus* status) {
 	}
 
 	try {
+		// JSON の形式と画面別のバージョンを検証する。
 		const Json document = Json::parse(input);
 		const auto& version = document.at("version");
 		const auto& sprites = document.at("sprites");
-		const bool oldGameLayout = screen == Screen::Game && version == kPreviousGameLayoutVersion;
+		const bool oldGameLayout = screen == Screen::Game && version == LayoutFormat::kPreviousGameLayoutVersion;
 		if (!version.is_number_integer() ||
-			(version != 1 && version != kLayoutVersion && version != LayoutVersion(screen) && !oldGameLayout) ||
+			(version != 1 && version != LayoutFormat::kLayoutVersion && version != LayoutVersion(screen) && !oldGameLayout) ||
 			!sprites.is_object()) {
 			return defaults;
 		}
 
+		// 既定の各スプライトへ保存済みの値を重ね、旧版で欠けている項目を補う。
 		auto layout = defaults;
 		const bool missingUsesDefaults = version == 1;
 		for (auto& sprite : layout) {
@@ -227,7 +267,7 @@ Layout Load(Screen screen, LoadStatus* status) {
 			if (item == sprites.end()) {
 				// 旧形式にまだ存在しなかったHUD項目を補う。
 				sprite.included = missingUsesDefaults || (screen == Screen::Game &&
-					version == kLayoutVersion && std::string_view(sprite.id).starts_with("hud."));
+					version == LayoutFormat::kLayoutVersion && std::string_view(sprite.id).starts_with("hud."));
 				continue;
 			}
 
@@ -235,15 +275,18 @@ Layout Load(Screen screen, LoadStatus* status) {
 				return defaults;
 			}
 		}
-		if (screen == Screen::Game && version != kGameLayoutVersion && !sprites.contains("player.beam")) {
+
+		// 旧ゲームレイアウトにビーム表示がなければ、近接表示を基準に配置する。
+		if (screen == Screen::Game && version != LayoutFormat::kGameLayoutVersion && !sprites.contains("player.beam")) {
 			const auto& sword = Get(layout, "player.attack");
 			auto beam = std::find_if(layout.begin(), layout.end(), [](const Sprite& sprite) {
 				return sprite.id == "player.beam";
 			});
 			beam->included = sword.included;
-			beam->position = { sword.position.x, sword.position.y - kBeamStandbyOffset };
+			beam->position = { sword.position.x, sword.position.y - LayoutFormat::kBeamStandbyOffset };
 		}
 
+		// エディターで追加されたスプライトを検証して既定一覧に加える。
 		for (const auto& item : sprites.items()) {
 			if (!IsCustom(item.key())) {
 				continue;
@@ -267,6 +310,9 @@ Layout Load(Screen screen, LoadStatus* status) {
 	}
 }
 
+///-------------------------------------------///
+/// 指定 ID に対応するスプライトの設定を取得する
+///-------------------------------------------///
 const Sprite& Get(const Layout& layout, std::string_view id) {
 	const auto item = std::find_if(layout.begin(), layout.end(), [id](const Sprite& sprite) {
 		return sprite.id == id;
@@ -275,11 +321,16 @@ const Sprite& Get(const Layout& layout, std::string_view id) {
 	return *item;
 }
 
+///-------------------------------------------///
+/// スプライトを描画に登録し、画面倍率を掛けて位置とサイズなどを設定する
+///-------------------------------------------///
 void InitializeSprite(Object2d& object, const Sprite& sprite, Vector2 scale, bool background) {
 	// 削除した項目はレイアウトの基準値だけ残し、描画には登録しない。
 	if (sprite.included) {
 		object.Initialize(sprite.texture, background ? MiiEngine::GroundType::Back : MiiEngine::GroundType::Front);
 	}
+
+	// 基準解像度の位置とサイズを画面倍率で変換し、外見を設定する。
 	object.SetPosition({ sprite.position.x * scale.x, sprite.position.y * scale.y });
 	object.SetSize({ sprite.size.x * scale.x, sprite.size.y * scale.y });
 	object.SetAnchorPoint(sprite.anchor);
@@ -289,6 +340,9 @@ void InitializeSprite(Object2d& object, const Sprite& sprite, Vector2 scale, boo
 	object.Update();
 }
 
+///-------------------------------------------///
+/// レイアウトに含まれる追加スプライトを生成する
+///-------------------------------------------///
 std::vector<std::unique_ptr<Object2d>> CreateCustomSprites(const Layout& layout, Vector2 scale) {
 	std::vector<std::unique_ptr<Object2d>> sprites;
 	for (const auto& setting : layout) {
@@ -302,7 +356,11 @@ std::vector<std::unique_ptr<Object2d>> CreateCustomSprites(const Layout& layout,
 }
 
 #ifdef USE_IMGUI
+///-------------------------------------------///
+/// 表示対象のスプライトを検証し、一時ファイルを経由して JSON に保存する
+///-------------------------------------------///
 bool Save(Screen screen, const Layout& layout) {
+	// 表示するスプライトだけを検証して JSON にまとめる。
 	Json sprites = Json::object();
 	for (const auto& sprite : layout) {
 		if (!sprite.included) {
@@ -321,6 +379,7 @@ bool Save(Screen screen, const Layout& layout) {
 		};
 	}
 
+	// 画面に対応するバージョンを付け、保存先ディレクトリを用意する。
 	const Json document = { { "version", LayoutVersion(screen) }, { "sprites", std::move(sprites) } };
 	const std::filesystem::path path = Path(screen);
 	std::error_code error;
@@ -329,6 +388,7 @@ bool Save(Screen screen, const Layout& layout) {
 		return false;
 	}
 
+	// 一時ファイルに書き出し、書き込みが完了したら保存先へ移す。
 	auto temporary = path;
 	temporary += "." + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".tmp";
 	std::ofstream output(temporary, std::ios::binary);
@@ -341,6 +401,7 @@ bool Save(Screen screen, const Layout& layout) {
 		}
 	}
 
+	// 保存に失敗した場合は一時ファイルを取り除く。
 	std::filesystem::remove(temporary, error);
 	return false;
 }

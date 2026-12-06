@@ -11,32 +11,38 @@ namespace MiiEngine {
 	class ParticleGroup;
 }
 
-///=====================================================/// 
+///=====================================================///
 /// TeleportState
 ///=====================================================///
 class BossTeleportState : public BossState {
 public:
+	/// <summary>
+	/// テレポートの距離範囲を保存し、行き先抽選用の乱数を初期化する。
+	/// </summary>
 	BossTeleportState(const float minRange, const float maxRange);
+
+	/// <summary>
+	/// テレポートステートを破棄する。
+	/// </summary>
 	~BossTeleportState() override = default;
 
 	/// <summary>
-	/// ステートに入った時に呼ばれる処理
+	/// テレポートの設定を取得し、演出中の当たり判定を無効にする。
 	/// </summary>
 	/// <param name="enemy">処理対象の MobEnemy オブジェクトへのポインタ。ステートへ入る対象となる敵を指す</param>
 	void Enter(BossEnemy* enemy) override;
 
 	/// <summary>
-	/// 更新処理
+	/// 移動・回転・透明度をボスに反映し、演出終了後の行動を決める。
 	/// </summary>
 	void Update() override;
 
 	/// <summary>
-	/// 終了処理
+	/// ボスのコライダーを再登録してテレポートを終了する。
 	/// </summary>
 	void Finalize() override;
 
 private:
-
 	/// ===フェーズ=== ///
 	enum class Phase {
 		None,     // 演出なし
@@ -72,7 +78,7 @@ private:
 	float maxRange_ = 0.0f; // 最大距離
 
 	// テレポートエフェクトのパーティクル
-	MiiEngine::ParticleGroup* teleportParticle_ = nullptr; 
+	MiiEngine::ParticleGroup* teleportParticle_ = nullptr;
 
 	// 最大テレポート回数
 	const int kMaxTeleportCount_ = 1;
@@ -81,14 +87,13 @@ private:
 	bool isFinished_ = false;
 
 private:
-
 	/// <summary>
-	/// テレポート開始処理
+	/// フェーズと演出の値を初期化し、移動先を決める。
 	/// </summary>
 	void StartTeleport();
 
 	/// <summary>
-	/// 次の位置を設定
+	/// 現在位置を基準に、指定距離の範囲内から移動先を抽選する。
 	/// </summary>
 	/// <param name="minRange">最小範囲。</param>
 	/// <param name="maxRange">最大範囲。</param>
@@ -97,23 +102,22 @@ private:
 	Vector3 SetNextPosition(float minRange, float maxRange, const Vector3& currentPosition);
 
 	/// <summary>
-	/// テレポート更新処理
+	/// 消失・移動・出現の各フェーズを進める。
 	/// </summary>
 	void UpdateTeleport();
 
 	/// <summary>
-	/// SpinOutフェーズの更新処理
+	/// 現在地でボスを回転させながら透明にする。
 	/// </summary>
 	void UpdateSpinOut();
 
 	/// <summary>
-	/// Warpフェーズの更新処理
+	/// 透明な状態のまま、決めた移動先へボスを移動させる。
 	/// </summary>
 	void UpdateWarp();
 
 	/// <summary>
-	/// SpinInフェーズの更新処理
+	/// 移動先でボスを回転させながら再表示する。
 	/// </summary>
 	void UpdateSpinIn();
 };
-

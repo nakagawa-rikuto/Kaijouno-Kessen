@@ -4,27 +4,30 @@
 #include "Math/Vector3.h"
 #include "Math/Quaternion.h"
 
-///=====================================================/// 
+///=====================================================///
 /// DownwarAttackState
 /// 叩きつけ攻撃の状態を表すクラス
 ///=====================================================///
 class BossDownwarAttackState : public BossState {
 public:
+	/// <summary>
+	/// 振り下ろし攻撃ステートを破棄する。
+	/// </summary>
 	~BossDownwarAttackState() override = default;
 
 	/// <summary>
-	/// 初期化処理
+	/// ボスを停止させ、武器を有効にして振り下ろしを開始する。
 	/// </summary>
 	/// <param name="enemy">状態に入るボスエネミーへのポインタ。</param>
 	void Enter(BossEnemy* enemy) override;
 
 	/// <summary>
-	/// 更新処理
+	/// タイマーと攻撃フェーズを進め、移動・回転・武器の位置に反映する。
 	/// </summary>
 	void Update() override;
 
 	/// <summary>
-	/// 終了処理
+	/// 武器を無効化し、振り下ろし攻撃のクールダウンを設定する。
 	/// </summary>
 	void Finalize() override;
 
@@ -56,41 +59,39 @@ private:
 	bool isFinished_ = false;
 
 private:
-
 	/// <summary>
-	/// 攻撃開始処理
+	/// 開始時のボスの回転を保存し、振り下ろしの溜めに入る。
 	/// </summary>
 	/// <param name="rotate">攻撃の回転</param>
 	void StartAttack(const Quaternion& rotate);
 
 	/// <summary>
-	/// タイマーの更新
+	/// 現在フェーズの経過時間を進める。
 	/// </summary>
 	void UpdateTimer();
 
 	/// <summary>
-	/// 攻撃の更新を実行します。
+	/// 溜め・振り下ろし・姿勢の維持・復帰をフェーズごとに進める。
 	/// </summary>
 	void UpdateAttack();
 
 	/// <summary>
-	/// ワインドアップを更新します。
+	/// ボスと武器を振り下ろし前の溜め姿勢へ補間する。
 	/// </summary>
 	void UpdateWindUp();
 
 	/// <summary>
-	/// ストライク情報を更新します。
+	/// 武器を振り下ろしながら踏み込み、水しぶきと次のフェーズを処理する。
 	/// </summary>
 	void UpdateStrike();
 
 	/// <summary>
-	/// ホールドダウンの状態を更新します。
+	/// 振り下ろし後の姿勢を適用し、復帰へ進む。
 	/// </summary>
 	void UpdateHoldDown();
 
 	/// <summary>
-	/// リカバリー処理を更新します。
+	/// ボスと武器を通常の姿勢へ戻して攻撃を終える。
 	/// </summary>
 	void UpdateRecovery();
 };
-

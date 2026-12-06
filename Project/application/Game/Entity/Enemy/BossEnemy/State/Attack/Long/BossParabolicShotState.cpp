@@ -7,18 +7,27 @@
 #include <algorithm>
 #include <cmath>
 
+///-------------------------------------------///
+/// ロックオンと着弾予告の設定を読み込み、発射する弾を用意する
+///-------------------------------------------///
 void BossParabolicShotState::Enter(BossEnemy* enemy) {
 	boss_ = enemy;
 	boss_->SetVelocity({});
+
+	// ロックオン時間と予告範囲の半径を設定する。
 	const auto& component = boss_->GetComponentParameters().parabolicShotAttack;
 	lockOnTime_ = component.trebleDuration;
 	warningArea_.SetRadius(4.0f);
 
+	// ロックオン開始時に発射用の弾をボスの位置へ生成する。
 	bullet_ = std::make_unique<BossEnemyBullet>();
 	bullet_->Initialize();
 	bullet_->Create(boss_->GetTransform().translate, component.trebleDuration + component.lifeTime);
 }
 
+///-------------------------------------------///
+/// ロックオン・飛行・終了のフェーズに応じた処理を実行する
+///-------------------------------------------///
 void BossParabolicShotState::Update() {
 	switch (phase_) {
 	case Phase::LockOn:
@@ -33,6 +42,9 @@ void BossParabolicShotState::Update() {
 	}
 }
 
+///-------------------------------------------///
+/// 弾と着弾予告を片付け、放物線攻撃のクールダウンを設定する
+///-------------------------------------------///
 void BossParabolicShotState::Finalize() {
 	bullet_.reset();
 	warningArea_.Hide();
@@ -40,16 +52,23 @@ void BossParabolicShotState::Finalize() {
 	BossState::Finalize();
 }
 
+///-------------------------------------------///
+/// プレイヤーの足元へ予告範囲とボスの向きを合わせ、ロックオン完了時に発射する
+///-------------------------------------------///
 void BossParabolicShotState::UpdateLockOn() {
 	const auto& component = boss_->GetComponentParameters().parabolicShotAttack;
+
+	// プレイヤーの足元を予告範囲で追跡する。
 	const auto& player = *boss_->GetPlayer();
 	const Vector3 playerPosition = player.GetTransform().translate;
 	warningArea_.SetPosition({ playerPosition.x, player.GetGroundYPos(), playerPosition.z });
 	warningArea_.Show();
 
+	// 待機中の弾を現在のボス位置へ移動させる。
 	const Vector3 bossPosition = boss_->GetTransform().translate;
 	bullet_->UpdatePosition(bossPosition);
 
+	// ロックオン中はボスを徐々にプレイヤーの方向へ向ける。
 	Vector3 direction = playerPosition - bossPosition;
 	direction.y = 0.0f;
 	if (Length(direction) > 0.001f) {
@@ -58,18 +77,23 @@ void BossParabolicShotState::UpdateLockOn() {
 		boss_->SetRotate(Math::SLerp(boss_->GetTransform().rotate, targetRotate, t));
 	}
 
+	// 残り時間がなくなったら発射する。
 	lockOnTime_ -= boss_->GetDeltaTime();
 	if (lockOnTime_ <= 0.0f) {
 		StartFlight(bossPosition);
 	}
 }
 
+///-------------------------------------------///
+/// 発射点と着弾点から、放物線の飛行時間と着地条件を決める
+///-------------------------------------------///
 void BossParabolicShotState::StartFlight(const Vector3& position) {
 	const auto& component = boss_->GetComponentParameters().parabolicShotAttack;
 	launchPosition_ = position;
 	gravity_ = (std::max)(component.gravity, 0.0f);
 	stopOnLanding_ = component.enableGroundHit;
 
+	// 発射角と着弾地点の高低差から、重力に応じた飛行時間を求める。
 	const Vector3 displacement = warningArea_.GetPosition() - launchPosition_;
 	const float distance = Length(Vector3{ displacement.x, 0.0f, displacement.z });
 	const float angle = std::clamp(component.launchAngle, 0.0f, 89.0f) * (Math::Pi() / 180.0f);
@@ -82,15 +106,21 @@ void BossParabolicShotState::StartFlight(const Vector3& position) {
 	constexpr float kReferenceFrameRate = 60.0f;
 	const float maxHorizontalSpeed = (std::max)(component.maxHorizontalSpeed * kReferenceFrameRate, 0.01f);
 	const float speedLimitedTime = distance / maxHorizontalSpeed;
+
 	// 制約が両立しない場合も、寿命内に予告地点へ到達させる。
 	landingTime_ = std::clamp((std::max)(angleTime, speedLimitedTime), kMinFlightTime, lifetime);
 	flightDuration_ = stopOnLanding_ ? landingTime_ : lifetime;
 	phase_ = Phase::Flying;
 }
 
+///-------------------------------------------///
+/// 放物線上の弾の位置を更新し、着水の演出と飛行終了を処理する
+///-------------------------------------------///
 void BossParabolicShotState::UpdateFlying() {
 	flightTime_ = (std::min)(flightTime_ + boss_->GetDeltaTime(), flightDuration_);
 	const Vector3& target = warningArea_.GetPosition();
+
+	// 地面で止まる設定の場合は、着弾点で水しぶきを出す。
 	if (stopOnLanding_ && flightTime_ >= landingTime_) {
 		bullet_->UpdatePosition(target);
 		boss_->GetGroundOcean()->AddImpactSplash(target, 3.0f, 1.0f);

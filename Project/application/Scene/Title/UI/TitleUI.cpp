@@ -9,14 +9,8 @@
 #include <algorithm>
 #include <cmath>
 
-namespace {
-	constexpr float kSlotScale[] = { 0.6f, 1.0f, 0.6f };
-	constexpr int kInitialSlot[] = { 1, 2, 0 }; // Start, Option, Exit
-	constexpr float kAnimationDuration = 0.3f;
-}
-
-///-------------------------------------------/// 
-/// デストラクタ
+///-------------------------------------------///
+/// タイトルのスプライトとオプション画面を解放する
 ///-------------------------------------------///
 TitleUI::~TitleUI() {
 	// スプライトのリセット
@@ -25,12 +19,13 @@ TitleUI::~TitleUI() {
 	selectSprite_.option_.reset();
 	selectSprite_.exit_.reset();
 	selectSprite_.overlay_.reset();
+
 	// OptionUIのリセット
 	optionUI_.reset();
 }
 
-///-------------------------------------------/// 
-/// 初期化処理
+///-------------------------------------------///
+/// タイトルとメニューのレイアウト、初期選択、オプション画面を設定する
 ///-------------------------------------------///
 void TitleUI::Initialize() {
 	const auto layout = UILayout::Load(UILayout::Screen::Title);
@@ -41,6 +36,7 @@ void TitleUI::Initialize() {
 		return sprite;
 	};
 
+	// 背景とロゴ、選択メニューと追加スプライトを作る。
 	backgroundSprite_ = createSprite("background", true);
 	titleSprite_ = createSprite("logo");
 	selectSprite_.start_ = createSprite("start");
@@ -49,20 +45,22 @@ void TitleUI::Initialize() {
 	selectSprite_.overlay_ = createSprite("overlay");
 	customSprites_ = UILayout::CreateCustomSprites(layout, scale);
 
+	// 各項目を初期スロットへ配置し、元の位置・拡大率・色を保存する。
 	const Object2d* items[] = {
 		selectSprite_.start_.get(), selectSprite_.option_.get(), selectSprite_.exit_.get()
 	};
 	slotAnimation_ = {};
 	for (std::size_t item = 0; item < selectionIndex_; ++item) {
-		const int slot = kInitialSlot[item];
+		const int slot = kInitialSlot_[item];
 		slotIndex_[slot] = static_cast<int>(item);
 		slotPositions_[slot] = items[item]->GetPosition();
 		slotAnimation_.currentPosition[slot] = slotPositions_[slot];
-		slotAnimation_.currentScale[slot] = kSlotScale[slot];
+		slotAnimation_.currentScale[slot] = kSlotScale_[slot];
 		itemSizes_[item] = items[item]->GetSize();
 		itemColors_[item] = items[item]->GetColor();
 	}
 
+	// タイトル用オプションを用意し、初期選択を「開始」に設定する。
 	optionUI_ = std::make_unique<OptionUI>();
 	optionUI_->Initialize(OptionUI::Context::Title);
 	currentSelection_ = MenuSelection::Start;
@@ -70,8 +68,8 @@ void TitleUI::Initialize() {
 	isGameStart_ = false;
 }
 
-///-------------------------------------------/// 
-/// 更新処理
+///-------------------------------------------///
+/// メニューのスクロールアニメーションと入力を処理する
 ///-------------------------------------------///
 void TitleUI::Update() {
 	// デルタタイムの取得
@@ -87,16 +85,17 @@ void TitleUI::Update() {
 	UpdateSelecting();
 }
 
-///-------------------------------------------/// 
-/// アニメーションの更新
+///-------------------------------------------///
+/// メニュー移動の経過時間を進め、位置と拡大率を補間する
 ///-------------------------------------------///
 void TitleUI::UpdateAnimation(float deltaTime) {
 	if (!slotAnimation_.isAnimating) {
 		return;
 	}
 
+	// 経過時間を正規化し、イージングを適用して各スロットの位置と大きさを求める。
 	slotAnimation_.animationTimer += deltaTime;
-	const float t = (std::min)(slotAnimation_.animationTimer / kAnimationDuration, 1.0f);
+	const float t = (std::min)(slotAnimation_.animationTimer / kAnimationDuration_, 1.0f);
 	slotAnimation_.isAnimating = t < 1.0f;
 	const float easedT = Easing::EaseOutCubic(t);
 	for (std::size_t i = 0; i < selectionIndex_; ++i) {
@@ -105,26 +104,27 @@ void TitleUI::UpdateAnimation(float deltaTime) {
 		slotAnimation_.currentPosition[i] = {
 			std::lerp(start.x, target.x, easedT), std::lerp(start.y, target.y, easedT)
 		};
-		slotAnimation_.currentScale[i] = std::lerp(kSlotScale[0], kSlotScale[i], easedT);
+		slotAnimation_.currentScale[i] = std::lerp(kSlotScale_[0], kSlotScale_[i], easedT);
 	}
 }
 
-///-------------------------------------------/// 
-/// スプライトの位置更新
+///-------------------------------------------///
+/// 各メニュー項目の位置・大きさ・色をスロットの状態に合わせる
 ///-------------------------------------------///
 void TitleUI::UpdateSlotSprites() {
 	Object2d* sprites[] = {
 		selectSprite_.start_.get(), selectSprite_.option_.get(), selectSprite_.exit_.get()
 	};
 
+	// スロットの表示順に位置・大きさ・色を反映する。
 	for (std::size_t slot = 0; slot < selectionIndex_; ++slot) {
 		const int item = slotIndex_[slot];
 		auto& sprite = *sprites[item];
-		const float initialScale = kSlotScale[kInitialSlot[item]];
+		const float initialScale = kSlotScale_[kInitialSlot_[item]];
 		sprite.SetPosition(slotAnimation_.currentPosition[slot]);
 		sprite.SetSize(itemSizes_[item] * (slotAnimation_.currentScale[slot] / initialScale));
 
-		const float tint = kSlotScale[slot] / initialScale;
+		const float tint = kSlotScale_[slot] / initialScale;
 		const auto& color = itemColors_[item];
 		sprite.SetColor({
 			(std::min)(color.x * tint, 1.0f), (std::min)(color.y * tint, 1.0f),
@@ -133,32 +133,30 @@ void TitleUI::UpdateSlotSprites() {
 	}
 }
 
-///-------------------------------------------/// 
-/// 選択状態の更新
+///-------------------------------------------///
+/// オプション画面が開いていれば操作を委ね、通常時は選択移動と決定を受け付ける
 ///-------------------------------------------///
 void TitleUI::UpdateSelecting() {
-
-	/// ===オプション画面の処理=== ///
+	// オプション画面の処理
 	if (isOptionOpen_) {
 		if (optionUI_->Update() == OptionUI::Action::Close) {
 			isOptionOpen_ = false;
 		}
 	} else {
-		/// ===メニュー選択の更新=== ///
+		// メニュー選択の更新
 		UpdateMenuSelection();
 
-		/// ===決定処理=== ///
+		// 決定処理
 		if (Service::Input::TriggerButton(0, ControllerButtonType::A) || Service::Input::TriggerKey(DIK_SPACE)) {
 			ConfirmSelection();
 		}
 	}
 }
 
-///-------------------------------------------/// 
-/// メニュー選択の更新
+///-------------------------------------------///
+/// 上下入力でメニューのスロットを入れ替え、中央の項目を選択する
 ///-------------------------------------------///
 void TitleUI::UpdateMenuSelection() {
-
 	// アニメーション中は入力を受け付けない
 	if (slotAnimation_.isAnimating) return;
 
@@ -198,8 +196,8 @@ void TitleUI::UpdateMenuSelection() {
 	}
 }
 
-///-------------------------------------------/// 
-/// スロットアニメーションの開始
+///-------------------------------------------///
+/// スロット移動の開始位置を設定し、アニメーションを始める
 ///-------------------------------------------///
 void TitleUI::StartSlotAnimation(bool isUp) {
 	for (std::size_t slot = 0; slot < selectionIndex_; ++slot) {
@@ -217,8 +215,8 @@ void TitleUI::StartSlotAnimation(bool isUp) {
 	slotAnimation_.isAnimating = true;
 }
 
-///-------------------------------------------/// 
-/// メニュー決定処理
+///-------------------------------------------///
+/// 中央で選択されている項目の処理を実行する
 ///-------------------------------------------///
 void TitleUI::ConfirmSelection() {
 	// Selectionに応じた処理

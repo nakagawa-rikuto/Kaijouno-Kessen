@@ -4,8 +4,8 @@
 #include <stdexcept>
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
-	/// JSON変換: ToJson
+	///-------------------------------------------///
+	/// 単一エミッターの基本・物理・見た目・発生設定を JSON に変換する
 	///-------------------------------------------///
 	nlohmann::json ParticleDefinition::ToJson() const {
 		nlohmann::json j;
@@ -74,8 +74,8 @@ namespace MiiEngine {
 		return j;
 	}
 
-	///-------------------------------------------/// 
-	/// JSON変換: FromJson
+	///-------------------------------------------///
+	/// 単一エミッターの JSON を読み込み、記載がない項目には既定値を使う
 	///-------------------------------------------///
 	ParticleDefinition ParticleDefinition::FromJson(const nlohmann::json& json) {
 		ParticleDefinition def;
@@ -155,12 +155,16 @@ namespace MiiEngine {
 		return def;
 	}
 
-	///-------------------------------------------/// 
-	/// Vector3のJSON変換
+	///-------------------------------------------///
+	/// 3 次元ベクトルの XYZ 成分を JSON 配列に変換する
 	///-------------------------------------------///
 	nlohmann::json ParticleDefinition::Vector3ToJson(const Vector3& vec) {
 		return nlohmann::json::array({ vec.x, vec.y, vec.z });
 	}
+
+	///-------------------------------------------///
+	/// JSON 配列から XYZ 成分を読み取り、配列の長さが不足する場合はゼロを返す
+	///-------------------------------------------///
 	Vector3 ParticleDefinition::JsonToVector3(const nlohmann::json& json) {
 		if (json.is_array() && json.size() >= 3) {
 			return Vector3{ json[0], json[1], json[2] };
@@ -168,12 +172,16 @@ namespace MiiEngine {
 		return Vector3{ 0.0f, 0.0f, 0.0f };
 	}
 
-	///-------------------------------------------/// 
-	/// Vector4のJSON変換
+	///-------------------------------------------///
+	/// 4 次元ベクトルの成分を JSON 配列に変換する
 	///-------------------------------------------///
 	nlohmann::json ParticleDefinition::Vector4ToJson(const Vector4& vec) {
 		return nlohmann::json::array({ vec.x, vec.y, vec.z, vec.w });
 	}
+
+	///-------------------------------------------///
+	/// JSON 配列から 4 成分を読み取り、配列の長さが不足する場合は全成分 1 を返す
+	///-------------------------------------------///
 	Vector4 ParticleDefinition::JsonToVector4(const nlohmann::json& json) {
 		if (json.is_array() && json.size() >= 4) {
 			return Vector4{ json[0], json[1], json[2], json[3] };
@@ -181,8 +189,8 @@ namespace MiiEngine {
 		return Vector4{ 1.0f, 1.0f, 1.0f, 1.0f };
 	}
 
-	///-------------------------------------------/// 
-	/// MotionSettingsのJson変換
+	///-------------------------------------------///
+	/// 渦巻き・追従・回転・速度減衰などの動作設定を JSON に変換する
 	///-------------------------------------------///
 	nlohmann::json ParticleDefinition::MotionSettingsToJson(const ParticleMotionSettings& motion) {
 		return {
@@ -198,6 +206,10 @@ namespace MiiEngine {
 			{"billboardRotationSpeed", motion.billboardRotationSpeed}
 		};
 	}
+
+	///-------------------------------------------///
+	/// JSON の動作設定を読み込み、省略された値には既定値を使う
+	///-------------------------------------------///
 	ParticleMotionSettings ParticleDefinition::JsonToMotionSettings(const nlohmann::json& json) {
 		ParticleMotionSettings motion;
 		if (json.contains("enableSwirling")) motion.enableSwirling = json["enableSwirling"];
@@ -213,8 +225,8 @@ namespace MiiEngine {
 		return motion;
 	}
 
-	///-------------------------------------------/// 
-	/// EmissionPatternのJson変換
+	///-------------------------------------------///
+	/// 発生パターンの種類と大きさ、発生数を JSON に変換する
 	///-------------------------------------------///
 	nlohmann::json ParticleDefinition::EmissionPatternToJson(const ParticleEmissionPattern& pattern) {
 		return {
@@ -224,6 +236,10 @@ namespace MiiEngine {
 		   {"particlesPerEmit", pattern.particlesPerEmit}
 		};
 	}
+
+	///-------------------------------------------///
+	/// JSON から発生パターンを読み込み、省略された値には既定値を使う
+	///-------------------------------------------///
 	ParticleEmissionPattern ParticleDefinition::JsonToEmissionPattern(const nlohmann::json& json) {
 		ParticleEmissionPattern pattern;
 		if (json.contains("pattern")) pattern.pattern = json["pattern"];
@@ -233,8 +249,8 @@ namespace MiiEngine {
 		return pattern;
 	}
 
-	///-------------------------------------------/// 
-	/// ColorGradientのJson変換
+	///-------------------------------------------///
+	/// グラデーションの色・補間・振動の設定を JSON に変換する
 	///-------------------------------------------///
 	nlohmann::json ParticleDefinition::ColorGradientToJson(const ParticleColorGradient& gradient) {
 		return {
@@ -245,6 +261,10 @@ namespace MiiEngine {
 			{"oscillateColor", gradient.oscillateColor}
 		};
 	}
+
+	///-------------------------------------------///
+	/// JSON から色のグラデーション設定を読み込む
+	///-------------------------------------------///
 	ParticleColorGradient ParticleDefinition::JsonToColorGradient(const nlohmann::json& json) {
 		ParticleColorGradient gradient;
 		if (json.contains("useGradient")) gradient.useGradient = json["useGradient"];
@@ -255,8 +275,8 @@ namespace MiiEngine {
 		return gradient;
 	}
 
-	///-------------------------------------------/// 
-	/// ScaleAnimationのJson変換
+	///-------------------------------------------///
+	/// スケールアニメーションの種類と倍率を JSON に変換する
 	///-------------------------------------------///
 	nlohmann::json ParticleDefinition::ScaleAnimationToJson(const ParticleScaleAnimation animation) {
 		return {
@@ -266,6 +286,10 @@ namespace MiiEngine {
 			{"endScale", animation.endScale}
 		};
 	}
+
+	///-------------------------------------------///
+	/// JSON からスケールアニメーションの設定を読み込む
+	///-------------------------------------------///
 	ParticleScaleAnimation ParticleDefinition::JsonToScaleAnimation(const nlohmann::json& json) {
 		ParticleScaleAnimation animation;
 		if (json.contains("type")) animation.type = json["type"];
@@ -275,6 +299,9 @@ namespace MiiEngine {
 		return animation;
 	}
 
+    ///-------------------------------------------///
+    /// 指定したパラメータに有効な数値を反映する
+    ///-------------------------------------------///
     void ParticleDefinition::SetParameter(ParticleParameter param, float value) {
         if (!std::isfinite(value)) return;
         switch (param) {
@@ -379,9 +406,14 @@ namespace MiiEngine {
             break;
         }
     }
+
+    ///-------------------------------------------///
+    /// エミッター設定を変更し、色の端点を編集したときはカーブにも反映する
+    ///-------------------------------------------///
     void ParticleEmitterDefinition::SetParameter(ParticleParameter param, float value) {
         if (!std::isfinite(value)) return;
         settings.SetParameter(param, value);
+
         // 既存の色パラメータ操作をカーブの始点・終点にも反映する。
         if (!colorKeys.empty()) {
             auto& start = colorKeys.front().value;
@@ -403,6 +435,9 @@ namespace MiiEngine {
     namespace {
         using Json = nlohmann::json;
 
+        ///-------------------------------------------///
+        /// キーフレームの時刻と値を JSON の配列に変換する
+        ///-------------------------------------------///
         Json SaveKeys(const std::vector<ParticleCurveKey>& keys) {
             Json result = Json::array();
             for (const auto& key : keys) {
@@ -411,6 +446,9 @@ namespace MiiEngine {
             return result;
         }
 
+        ///-------------------------------------------///
+        /// JSON のキー数・時刻の範囲と順序・値を検証してカーブを読み込む
+        ///-------------------------------------------///
         std::vector<ParticleCurveKey> ReadKeys(const Json& json) {
             if (!json.is_array() || json.empty() || json.size() > ParticleUpdateProgram::kMaxKeys) {
                 throw std::invalid_argument("A particle curve requires 1 to 8 keys");
@@ -431,6 +469,9 @@ namespace MiiEngine {
         }
     }
 
+    ///-------------------------------------------///
+    /// エフェクトのバージョン・名前・各エミッターの設定を JSON に変換する
+    ///-------------------------------------------///
     nlohmann::json ParticleEffectDefinition::ToJson() const {
         Json list = Json::array();
         for (const auto& emitter : emitters) {
@@ -444,11 +485,17 @@ namespace MiiEngine {
         return { {"version", kVersion}, {"name", name}, {"emitters", std::move(list)} };
     }
 
+    ///-------------------------------------------///
+    /// バージョンに応じてエミッター定義を検証して読み込み、旧形式にも対応する
+    ///-------------------------------------------///
     ParticleEffectDefinition ParticleEffectDefinition::FromJson(const nlohmann::json& json) {
+        // オブジェクトの形式を確認し、旧形式なら互換用の変換を行う。
         if (!json.is_object()) throw std::invalid_argument("Expected a particle JSON object");
         if (!json.contains("version") && !json.contains("emitters")) {
             return FromLegacy(ParticleDefinition::FromJson(json));
         }
+
+        // バージョンとエミッター数が読み込める範囲にあるか確認する。
         if (json.at("version").get<int>() != kVersion) {
             throw std::invalid_argument("Unsupported particle effect version");
         }
@@ -461,6 +508,8 @@ namespace MiiEngine {
         effect.name = json.at("name").get<std::string>();
         if (effect.name.empty()) throw std::invalid_argument("Particle effect name is empty");
         effect.emitters.clear();
+
+        // エミッターごとの描画設定、容量、寿命と発生方法を読み込んで検証する。
         for (const auto& entry : list) {
             ParticleEmitterDefinition emitter;
             emitter.name = entry.at("name").get<std::string>();
@@ -483,6 +532,8 @@ namespace MiiEngine {
                 emission.emissionRate > 10000.0f) {
                 throw std::invalid_argument("Invalid particle emission or lifetime");
             }
+
+            // 更新順を保持しながら、モジュールの上限・番号・重複を検証する。
             const auto& modules = entry.at("modules");
             if (!modules.is_array() || modules.size() > ParticleUpdateProgram::kMaxModules) {
                 throw std::invalid_argument("Invalid particle module count");
@@ -499,6 +550,8 @@ namespace MiiEngine {
                 }
                 emitter.modules.push_back(module);
             }
+
+            // 色とスケールのカーブを読み込み、定義済みエミッターに追加する。
             emitter.colorKeys = ReadKeys(entry.at("colorKeys"));
             emitter.scaleKeys = ReadKeys(entry.at("scaleKeys"));
             effect.emitters.push_back(std::move(emitter));
@@ -506,6 +559,9 @@ namespace MiiEngine {
         return effect;
     }
 
+    ///-------------------------------------------///
+    /// 旧形式の設定から、同じ効果を表すエミッターと更新モジュールを組み立てる
+    ///-------------------------------------------///
     ParticleEffectDefinition ParticleEffectDefinition::FromLegacy(const ParticleDefinition& settings) {
         using Module = ParticleUpdateModule;
         ParticleEffectDefinition effect;
@@ -515,6 +571,8 @@ namespace MiiEngine {
         emitter.name = settings.name;
         emitter.settings = settings;
         emitter.billboard = settings.shape == shapeType::kNone;
+
+        // 旧形式で有効な動作を、対応する更新モジュールに変換する。
         emitter.modules = { Module::Gravity, Module::Acceleration, Module::Integrate };
         const auto& appearance = settings.appearance;
         const auto& motion = settings.advanced.motion;
@@ -526,6 +584,8 @@ namespace MiiEngine {
         if (motion.enableSwirling) emitter.modules.push_back(Module::Swirl);
         if (motion.useRotationInfluence) emitter.modules.push_back(Module::RotationInfluence);
         if (motion.enableBillboardRotation) emitter.modules.push_back(Module::BillboardSpin);
+
+        // 色とスケールの開始値・終了値から、2 点のカーブを組み立てる。
         const auto startScale = (appearance.startScaleMin + appearance.startScaleMax) * 0.5f;
         const auto& endScale = appearance.endScale;
         emitter.colorKeys = { { 0.0f, appearance.startColor }, { 1.0f, appearance.endColor } };

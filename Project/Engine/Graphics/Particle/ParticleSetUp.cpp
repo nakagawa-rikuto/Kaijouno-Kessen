@@ -9,60 +9,53 @@
 #include "Math/sMath.h"
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
-	/// コンストラクタ・デストラクタ
+	///-------------------------------------------///
+	/// メッシュと粒子の GPU リソースを解放する
 	///-------------------------------------------///
 	ParticleSetUp::~ParticleSetUp() = default;
 
-
-	///-------------------------------------------/// 
-	/// Setter
 	///-------------------------------------------///
-	// Texture
+	/// 描画時に参照するテクスチャの名前を設定する
+	///-------------------------------------------///
 	void ParticleSetUp::SetTexture(const std::string& fileName) { modelData_.material.textureFilePath = fileName; }
-	///-------------------------------------------/// 
-	/// 初期化
+
+	///-------------------------------------------///
+	/// 指定形状の頂点・インデックスと GPU 粒子バッファを用意する
 	///-------------------------------------------///
 	void ParticleSetUp::Initialize(const std::string& filename, const uint32_t kNumMaxInstance, shapeType type) {
-
-		/// ===コマンドリストのポインタの取得=== ///
+		// パーティクル用の描画リソースを確保する Direct3D 12 デバイスを取得する。
 		ID3D12Device* device = Service::GraphicsResourceGetter::GetDXDevice();
 
-		/// ===モデル読み込み=== ///
+		// モデル読み込み
 		modelData_ = Service::GraphicsResourceGetter::GetModelData(filename);
 
-		/// ===生成=== ///
+		// 生成
 		vertex_ = std::make_unique<VertexBuffer3D>();
 		index_ = std::make_unique<IndexBuffer3D>();
 		common_ = std::make_unique<ParticleCommon>();
 
-		// 円形の場合は必要な頂点数とインデックス数を計算
+		// 形状に応じた頂点とインデックスの必要数を求める。
 		size_t vertexCount = modelData_.vertices.size();
 		size_t indexCount = modelData_.indices.size();
 
 		if (type == shapeType::kCircle) {
-			const uint32_t kRingDivide = 32;
-			vertexCount = static_cast<size_t>(kRingDivide) * 4;  // 各セグメント4頂点
-			indexCount = static_cast<size_t>(kRingDivide) * 6;   // 各セグメント6インデックス
+			vertexCount = static_cast<size_t>(kRingDivide_) * 4;  // 各セグメント4頂点
+			indexCount = static_cast<size_t>(kRingDivide_) * 6;   // 各セグメント6インデックス
 		} else if (type == shapeType::kCylinder) {
-			const uint32_t kCylinderDivide = 32;
-			vertexCount = static_cast<size_t>(kCylinderDivide) * 6;  // 各セグメント6頂点
-			indexCount = static_cast<size_t>(kCylinderDivide) * 6;   // 各セグメント6インデックス
+			vertexCount = static_cast<size_t>(kCylinderDivide_) * 6;  // 各セグメント6頂点
+			indexCount = static_cast<size_t>(kCylinderDivide_) * 6;   // 各セグメント6インデックス
 		}
 
-		/// ===vertex=== ///
-		// Buffer
+		// 頂点バッファを作成・マップし、描画時のビューを設定する。
 		vertex_->Create(device, sizeof(VertexData3D) * vertexCount);
 		vertex_->GetBuffer()->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
-		// view
 		vertexBufferView_.BufferLocation = vertex_->GetBuffer()->GetGPUVirtualAddress();
 		vertexBufferView_.SizeInBytes = UINT(sizeof(VertexData3D) * vertexCount);
 		vertexBufferView_.StrideInBytes = sizeof(VertexData3D);
 
-		/// ===index=== ///
+		// インデックスバッファを作成・マップし、描画時のビューを設定する。
 		index_->Create(device, sizeof(uint32_t) * indexCount);
 		index_->GetBuffer()->Map(0, nullptr, reinterpret_cast<void**>(&indexData_));
-		// view
 		indexBufferView_.BufferLocation = index_->GetBuffer()->GetGPUVirtualAddress();
 		indexBufferView_.SizeInBytes = UINT(sizeof(uint32_t) * indexCount);
 		indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
@@ -73,12 +66,10 @@ namespace MiiEngine {
 			std::memcpy(indexData_, modelData_.indices.data(), sizeof(uint32_t) * indexCount);
 		}
 
-		// タイプ次第でVertexBufferを変更する
+		// 指定された形状を頂点・インデックスバッファへ書き込む。
 		if (type == shapeType::kCircle) {
-			// 円
 			SetVertexBufferCircle();
 		} else if (type == shapeType::kCylinder) {
-			// cylinder
 			SetVertexBufferCylinder();
 		}
 
@@ -86,32 +77,32 @@ namespace MiiEngine {
 		modelData_.vertices.resize(vertexCount);
 		modelData_.indices.resize(indexCount);
 
-		/// ===SetUp=== ///
+		// CPU から指示する粒子数に対応した GPU バッファを初期化する。
 		common_->Initialize(device, kNumMaxInstance);
 	}
 
-
-	///-------------------------------------------/// 
-	/// 描画
+	///-------------------------------------------///
+	/// 現在のコマンドリストに粒子の GPU 更新を記録する
 	///-------------------------------------------///
 	void ParticleSetUp::Simulate(const ParticleStep& step) {
 		common_->Simulate(Service::GraphicsResourceGetter::GetDXCommandList(), step);
 	}
 
+	///-------------------------------------------///
+	/// メッシュ、粒子バッファ、カメラ、テクスチャを設定してインスタンス描画する
+	///-------------------------------------------///
 	void ParticleSetUp::Draw(uint32_t instance, BlendMode mode, const Matrix4x4& viewProjection, const Vector3& cameraRotation) {
-
-		/// ===コマンドリストのポインタの取得=== ///
+		// コマンドリストのポインタの取得
 		ID3D12GraphicsCommandList* commandList = Service::GraphicsResourceGetter::GetDXCommandList();
 
-		/// ===コマンドリストに設定=== ///
-		// PSOの設定
+		// 描画パイプラインと頂点・インデックスの各ビューを設定する。
 		Service::Render::SetPSO(commandList, PipelineType::Particle, mode);
-		// VertexBufferViewの設定
 		commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
-		// IndexBufferViewの設定
 		commandList->IASetIndexBuffer(&indexBufferView_);
+
 		// materialの設定
 		common_->Bind(commandList);
+
 		// Instancingの設定
 		struct ViewConstants {
 			Matrix4x4 viewProjection;
@@ -120,25 +111,25 @@ namespace MiiEngine {
 		static_assert(sizeof(ViewConstants) == 19 * sizeof(uint32_t));
 		const ViewConstants constants{ viewProjection, cameraRotation };
 		commandList->SetGraphicsRoot32BitConstants(3, sizeof(ViewConstants) / sizeof(uint32_t), &constants, 0);
+
 		// テクスチャの設定
 		Service::Render::SetGraphicsRootDescriptorTable(commandList, 2, modelData_.material.textureFilePath);
+
 		// 描画（Drawコール）
 		commandList->DrawIndexedInstanced(UINT(modelData_.indices.size()), instance, 0, 0, 0);
 	}
 
-	///-------------------------------------------/// 
-	/// VertexBufferの設定
 	///-------------------------------------------///
-	// 円
+	/// リングを分割し、各区画の頂点と三角形を書き込む
+	///-------------------------------------------///
 	void ParticleSetUp::SetVertexBufferCircle() {
-		// 変数の宣言
-		const uint32_t kRingDivide = 32;  // 円の分割数
+		// リングの内半径・外半径と分割角を決める。
 		const float kOuterRadius = 4.5f;  // 外半径
 		const float kInnerRadius = 1.0f;  // 内半径（0にすると円盤、値があるとドーナツ）
-		const float radianPerDivide = 2.0f * std::numbers::pi_v<float> / float(kRingDivide);
+		const float radianPerDivide = 2.0f * std::numbers::pi_v<float> / float(kRingDivide_);
 
 		// 頂点データの書き込み
-		for (uint32_t index = 0; index < kRingDivide; ++index) {
+		for (uint32_t index = 0; index < kRingDivide_; ++index) {
 			float currentAngle = index * radianPerDivide;
 			float nextAngle = (index + 1) * radianPerDivide;
 
@@ -147,10 +138,10 @@ namespace MiiEngine {
 			float sinNext = std::sin(nextAngle);
 			float cosNext = std::cos(nextAngle);
 
-			float u = static_cast<float>(index) / float(kRingDivide);
-			float uNext = static_cast<float>(index + 1) / float(kRingDivide);
+			float u = static_cast<float>(index) / float(kRingDivide_);
+			float uNext = static_cast<float>(index + 1) / float(kRingDivide_);
 
-			// ★重要：インデックスを正しく計算
+			// この区画の先頭頂点を求める。
 			uint32_t baseIndex = index * 4;
 
 			// 外側の頂点1
@@ -175,7 +166,7 @@ namespace MiiEngine {
 		}
 
 		// インデックスデータの書き込み
-		for (uint32_t index = 0; index < kRingDivide; ++index) {
+		for (uint32_t index = 0; index < kRingDivide_; ++index) {
 			uint32_t baseVertex = index * 4;
 			uint32_t baseIndex = index * 6;
 
@@ -191,17 +182,17 @@ namespace MiiEngine {
 		}
 	}
 
-	// Cylinder
+	///-------------------------------------------///
+	/// 円柱の側面を分割し、各区画の頂点と三角形を書き込む
+	///-------------------------------------------///
 	void ParticleSetUp::SetVertexBufferCylinder() {
-		// 変数の宣言
-		const uint32_t kCylinderDivide = 32;   // 円柱の分割数
+		// 円柱の上下の半径と分割角を決める。
 		const float kTopRadius = 0.5f;         // 上部の半径
 		const float kBottomRadius = 0.5f;      // 下部の半径
-		const float kHeight = kParticleCylinderHeight;  // 高さ
-		const float radianPerDivide = 2.0f * std::numbers::pi_v<float> / float(kCylinderDivide);
+		const float radianPerDivide = 2.0f * std::numbers::pi_v<float> / float(kCylinderDivide_);
 
 		// 頂点データの書き込み
-		for (uint32_t index = 0; index < kCylinderDivide; ++index) {
+		for (uint32_t index = 0; index < kCylinderDivide_; ++index) {
 			float currentAngle = index * radianPerDivide;
 			float nextAngle = (index + 1) * radianPerDivide;
 
@@ -210,19 +201,19 @@ namespace MiiEngine {
 			float sinNext = std::sin(nextAngle);
 			float cosNext = std::cos(nextAngle);
 
-			float u = static_cast<float>(index) / static_cast<float>(kCylinderDivide);
-			float uNext = static_cast<float>(index + 1) / static_cast<float>(kCylinderDivide);
+			float u = static_cast<float>(index) / static_cast<float>(kCylinderDivide_);
+			float uNext = static_cast<float>(index + 1) / static_cast<float>(kCylinderDivide_);
 
-			// ★重要：インデックスを正しく計算（各セグメント6頂点）
+			// この区画の先頭頂点を求める。
 			uint32_t baseIndex = index * 6;
 
 			// 上部の頂点1
-			vertexData_[baseIndex + 0].position = { cos * kTopRadius, kHeight, sin * kTopRadius, 1.0f };
+			vertexData_[baseIndex + 0].position = { cos * kTopRadius, kCylinderHeight, sin * kTopRadius, 1.0f };
 			vertexData_[baseIndex + 0].texcoord = { u, 0.0f };
 			vertexData_[baseIndex + 0].normal = { cos, 0.0f, sin };
 
 			// 上部の頂点2
-			vertexData_[baseIndex + 1].position = { cosNext * kTopRadius, kHeight, sinNext * kTopRadius, 1.0f };
+			vertexData_[baseIndex + 1].position = { cosNext * kTopRadius, kCylinderHeight, sinNext * kTopRadius, 1.0f };
 			vertexData_[baseIndex + 1].texcoord = { uNext, 0.0f };
 			vertexData_[baseIndex + 1].normal = { cosNext, 0.0f, sinNext };
 
@@ -237,7 +228,7 @@ namespace MiiEngine {
 			vertexData_[baseIndex + 3].normal = { cos, 0.0f, sin };
 
 			// 上部の頂点2（重複 - 三角形2用）
-			vertexData_[baseIndex + 4].position = { cosNext * kTopRadius, kHeight, sinNext * kTopRadius, 1.0f };
+			vertexData_[baseIndex + 4].position = { cosNext * kTopRadius, kCylinderHeight, sinNext * kTopRadius, 1.0f };
 			vertexData_[baseIndex + 4].texcoord = { uNext, 0.0f };
 			vertexData_[baseIndex + 4].normal = { cosNext, 0.0f, sinNext };
 
@@ -248,7 +239,7 @@ namespace MiiEngine {
 		}
 
 		// インデックスデータの書き込み
-		for (uint32_t index = 0; index < kCylinderDivide; ++index) {
+		for (uint32_t index = 0; index < kCylinderDivide_; ++index) {
 			uint32_t baseVertex = index * 6;
 			uint32_t baseIndex = index * 6;
 

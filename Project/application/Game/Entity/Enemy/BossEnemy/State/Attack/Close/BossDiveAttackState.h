@@ -5,7 +5,7 @@
 #include <Math/Quaternion.h>
 #include <application/Game/Entity/Enemy/BossEnemy/Range/BossDangerArea.h>
 
-///=====================================================/// 
+///=====================================================///
 /// BossDiveAttackState
 /// 攻撃開始時のPlayer位置を記録し、震えながら上昇してからそこへ落下する
 /// 急降下攻撃の状態を表すクラス
@@ -13,22 +13,30 @@
 class BossDiveAttackState : public BossState {
 public:
 	enum class Landing { Strike, GroundBattle };
+
+	/// <summary>
+	/// ダイブが着地したあとに使う行動を指定する。
+	/// </summary>
 	explicit BossDiveAttackState(Landing landing = Landing::Strike) : landing_(landing) {}
+
+	/// <summary>
+	/// ダイブ攻撃ステートを破棄する。
+	/// </summary>
 	~BossDiveAttackState() override = default;
 
 	/// <summary>
-	/// 初期化処理
+	/// ボスの速度をリセットし、ダイブ攻撃を開始する。
 	/// </summary>
 	/// <param name="enemy">状態に入るボスエネミーへのポインタ。</param>
 	void Enter(BossEnemy* enemy) override;
 
 	/// <summary>
-	/// 更新処理
+	/// フェーズを進め、ダイブによる位置と姿勢・武器位置をボスに反映する。
 	/// </summary>
 	void Update() override;
 
 	/// <summary>
-	/// 終了処理
+	/// 武器を無効化し、ダイブ攻撃のクールダウンを設定する。
 	/// </summary>
 	void Finalize() override;
 
@@ -68,39 +76,38 @@ private:
 	BossDangerArea impactArea_;
 
 private:
-
 	/// <summary>
-	/// 攻撃開始処理
+	/// ダイブ開始時の位置と姿勢を保存し、上昇フェーズに入る。
 	/// </summary>
 	void StartAttack();
 
 	/// <summary>
-	/// 攻撃状態を更新します。
+	/// 上昇・落下・着地攻撃・姿勢の復帰をフェーズごとに進める。
 	/// </summary>
 	void UpdateAttack();
 
 	/// <summary>
-	/// 上昇と震えを更新します。
+	/// ボスを震わせながら上昇させ、頂点で落下へ切り替える。
 	/// </summary>
 	void UpdateRise();
 
 	/// <summary>
-	/// 落下を更新します。
+	/// 目標地点へ降下させ、着地の演出と次のフェーズへの切り替えを行う。
 	/// </summary>
 	void UpdateFall();
 
 	/// <summary>
-	/// ストライク情報を更新します。
+	/// 着地時の前傾と武器位置を更新する。
 	/// </summary>
 	void UpdateStrike();
 
 	/// <summary>
-	/// ホールドダウン状態を更新します。
+	/// 着地攻撃を終えた位置と姿勢を保つ。
 	/// </summary>
 	void UpdateHoldDown();
 
 	/// <summary>
-	/// リカバリー処理を更新します。
+	/// 前傾した姿勢と武器位置を攻撃前の状態へ戻す。
 	/// </summary>
 	void UpdateRecovery();
 };

@@ -6,19 +6,21 @@
 
 namespace MiiEngine {
     namespace {
+        ///-------------------------------------------///
+        /// 2 つの値を下限と上限に並べて一様乱数分布を作る
+        ///-------------------------------------------///
         std::uniform_real_distribution<float> Range(float a, float b) {
             return std::uniform_real_distribution<float>((std::min)(a, b), (std::max)(a, b));
         }
     }
 
-    ///-------------------------------------------/// 
-    /// 単一パーティクル生成
+    ///-------------------------------------------///
+    /// 定義と乱数を使って粒子の初期位置・速度・外見・寿命を決める
     ///-------------------------------------------///
     ParticleData ParticleFactory::CreateParticle(
         const ParticleDefinition& definition,
         std::mt19937& randomEngine,
         const Vector3& position) {
-
         ParticleData particle;
 
         // スケールの設定
@@ -36,7 +38,6 @@ namespace MiiEngine {
         if (definition.physics.explosionRange.x > 0.0f ||
             definition.physics.explosionRange.y > 0.0f ||
             definition.physics.explosionRange.z > 0.0f) {
-
             auto distX = Range(-definition.physics.explosionRange.x, definition.physics.explosionRange.x);
             auto distY = Range(-definition.physics.explosionRange.y, definition.physics.explosionRange.y);
             auto distZ = Range(-definition.physics.explosionRange.z, definition.physics.explosionRange.z);
@@ -62,14 +63,13 @@ namespace MiiEngine {
         return particle;
     }
 
-    ///-------------------------------------------/// 
-    /// ランダム速度生成
+    ///-------------------------------------------///
+    /// 設定範囲または発生点からの放射方向で初速を決め、上向きの力を加える
     ///-------------------------------------------///
     Vector3 ParticleFactory::GenerateRandomVelocity(
         const ParticleDefinition& definition,
         std::mt19937& randomEngine,
         const Vector3& position) {
-
         Vector3 velocity;
 
         if (definition.physics.useRandomVelocity) {
@@ -116,13 +116,12 @@ namespace MiiEngine {
         return velocity;
     }
 
-    ///-------------------------------------------/// 
-    /// ランダム初期回転生成
+    ///-------------------------------------------///
+    /// 各軸の設定範囲から粒子の初期回転を抽選する
     ///-------------------------------------------///
     Vector3 ParticleFactory::GenerateRandomInitialRotation(
         const ParticleDefinition& definition,
         std::mt19937& randomEngine) {
-
         auto distX = Range(
             definition.rotation.initialRotationMin.x,
             definition.rotation.initialRotationMax.x);
@@ -140,13 +139,12 @@ namespace MiiEngine {
         };
     }
 
-    ///-------------------------------------------/// 
-    /// ランダムスケール生成
+    ///-------------------------------------------///
+    /// 各軸の設定範囲から粒子の初期スケールを抽選する
     ///-------------------------------------------///
     Vector3 ParticleFactory::GenerateRandomScale(
         const ParticleDefinition& definition,
         std::mt19937& randomEngine) {
-
         auto distX = Range(
             definition.appearance.startScaleMin.x,
             definition.appearance.startScaleMax.x);
@@ -164,18 +162,16 @@ namespace MiiEngine {
         };
     }
 
-    ///-------------------------------------------/// 
-    /// ランダム寿命生成
+    ///-------------------------------------------///
+    /// 設定された範囲から粒子の寿命を抽選する
     ///-------------------------------------------///
     float ParticleFactory::GenerateRandomLifetime(
         const ParticleDefinition& definition,
         std::mt19937& randomEngine) {
-
         auto dist = Range(
             definition.emission.lifetimeMin,
             definition.emission.lifetimeMax);
 
         return dist(randomEngine);
     }
-
 }

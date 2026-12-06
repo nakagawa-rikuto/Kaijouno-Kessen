@@ -4,16 +4,16 @@
 // Service
 #include "Service/Input.h"
 
-///-------------------------------------------/// 
-/// 終了処理
+///-------------------------------------------///
+/// ステートが保持するプレイヤーとカメラへの参照を解除する
 ///-------------------------------------------///
 void PlayerState::Finalize() {
 	player_ = nullptr;
 	camera_ = nullptr;
 }
 
-///-------------------------------------------/// 
-/// 減速処理
+///-------------------------------------------///
+/// XZ 方向の移動速度を徐々に減らし、小さくなった成分をゼロにする
 ///-------------------------------------------///
 void PlayerState::ApplyDeceleration(const float& deceleration) {
 	// 現在の速度を取得
@@ -22,6 +22,7 @@ void PlayerState::ApplyDeceleration(const float& deceleration) {
 	// Velocityが0ではないなら徐々に0にする
 	if (velocity.x != 0.0f) { // X軸の速度に対して減速を適用
 		velocity.x *= deceleration;
+
 		// 速度が小さくなりすぎたら0にする
 		if (std::abs(velocity.x) < 0.01f) {
 			velocity.x = 0.0f;
@@ -30,6 +31,7 @@ void PlayerState::ApplyDeceleration(const float& deceleration) {
 
 	if (velocity.z != 0.0f) { // Z軸の速度に対して減速を適用
 		velocity.z *= deceleration;
+
 		// 速度が小さくなりすぎたら0にする
 		if (std::abs(velocity.z) < 0.01f) {
 			velocity.z = 0.0f;

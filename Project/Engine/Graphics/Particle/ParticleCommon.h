@@ -57,8 +57,19 @@ namespace MiiEngine {
 
 	class ParticleCommon {
 	public:
+		/// <summary>
+		/// 描画用マテリアルと交互に読み書きする粒子バッファを作る。
+		/// </summary>
 		void Initialize(ID3D12Device* device, uint32_t capacity);
+
+		/// <summary>
+		/// 更新用データを GPU に転送し、粒子の計算を実行して読み取り先を切り替える。
+		/// </summary>
 		void Simulate(ID3D12GraphicsCommandList* commandList, const ParticleStep& step);
+
+		/// <summary>
+		/// 描画に使うマテリアルと最新の粒子バッファを設定する。
+		/// </summary>
 		void Bind(ID3D12GraphicsCommandList* commandList);
 
 	private:

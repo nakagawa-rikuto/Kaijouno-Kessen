@@ -17,21 +17,25 @@
 namespace MiiEngine {
 	namespace {
 		using Module = ParticleUpdateModule;
-		constexpr const char* kModuleLabels[]{
-			"重力", "加速度", "速度から位置を更新", "回転", "寿命に沿った色",
-			"寿命に沿ったサイズ", "エミッター追従", "速度減衰", "渦巻き", "回転の影響", "Z軸スピン"
-		};
-		static_assert(std::size(kModuleLabels) == ParticleUpdateProgram::kMaxModules);
 
+		///-------------------------------------------///
+		/// ファイルパスを ImGui に表示できる UTF-8 文字列へ変換する
+		///-------------------------------------------///
 		std::string Utf8(const std::filesystem::path& path) {
 			const auto text = path.u8string();
 			return std::string(text.begin(), text.end());
 		}
 
+		///-------------------------------------------///
+		/// UTF-8 の入力文字列をファイルシステムのパスに変換する
+		///-------------------------------------------///
 		std::filesystem::path Utf8Path(std::string_view text) {
 			return std::filesystem::path(std::u8string(text.begin(), text.end()));
 		}
 
+		///-------------------------------------------///
+		/// 文字列の編集欄を表示し、変更を受け取った値へ反映する
+		///-------------------------------------------///
 		bool EditText(const char* label, std::string& value) {
 			char buffer[256]{};
 			std::snprintf(buffer, sizeof(buffer), "%s", value.c_str());
@@ -40,6 +44,9 @@ namespace MiiEngine {
 			return true;
 		}
 
+		///-------------------------------------------///
+		/// アセットの候補をコンボに表示し、選択された名前を保存する
+		///-------------------------------------------///
 		bool SelectAsset(const char* label, std::string& value, const auto& choices) {
 			bool changed = false;
 			if (ImGui::BeginCombo(label, value.empty() ? "モデル既定" : value.c_str())) {
@@ -54,6 +61,9 @@ namespace MiiEngine {
 			return changed;
 		}
 
+		///-------------------------------------------///
+		/// モデル既定と個別テクスチャの候補を表示し、選択とプレビューを扱う
+		///-------------------------------------------///
 		bool SelectTexture(const std::string& modelName, std::string& selected) {
 			constexpr const char* choices[]{ "", "White", "Particle", "circle", "circle2", "Solar", "Corona",
 				"Cloud", "Smoke", "gradationLine", "Spark", "Fire", "Flame", "FlameEye", "MovementBoundary" };
@@ -82,6 +92,9 @@ namespace MiiEngine {
 			return changed;
 		}
 
+		///-------------------------------------------///
+		/// 時刻と値を表示範囲に変換し、成分ごとのキーフレームカーブを描く
+		///-------------------------------------------///
 		void DrawCurve(const std::vector<ParticleCurveKey>& keys, bool color) {
 			const ImVec2 origin = ImGui::GetCursorScreenPos();
 			const ImVec2 size{ (std::max)(ImGui::GetContentRegionAvail().x, 1.0f), 64.0f };
@@ -116,10 +129,15 @@ namespace MiiEngine {
 			ImGui::Dummy(size);
 		}
 
+		///-------------------------------------------///
+		/// キーの値と時刻を編集し、キーの追加・削除を処理する
+		///-------------------------------------------///
 		bool EditCurve(std::vector<ParticleCurveKey>& keys, bool color) {
 			DrawCurve(keys, color);
 			bool changed = false;
 			ImGui::TextUnformatted("時刻は寿命の 0〜1");
+
+			// 隣接キーの間に時刻を収め、キーごとの値の編集と削除を扱う。
 			for (size_t index = 0; index < keys.size(); ++index) {
 				auto& key = keys[index];
 				ImGui::PushID(static_cast<int>(index));
@@ -171,6 +189,9 @@ namespace MiiEngine {
 			return changed;
 		}
 
+		///-------------------------------------------///
+		/// 指定の更新モジュールに対応するパラメータの編集欄を表示する
+		///-------------------------------------------///
 		bool EditUpdateModule(Module module, ParticleEmitterDefinition& emitter) {
 			auto& settings = emitter.settings;
 			auto& motion = settings.advanced.motion;
@@ -190,7 +211,9 @@ namespace MiiEngine {
 				}
 				return changed;
 			}
+
 			case Module::ColorCurve: return EditCurve(emitter.colorKeys, true);
+
 			case Module::ScaleCurve: return EditCurve(emitter.scaleKeys, false);
 			case Module::Follow:
 				return ImGui::SliderFloat("追従率", &motion.followStrength, 0.0f, 1.0f);
@@ -210,25 +233,53 @@ namespace MiiEngine {
 		}
 	}
 
+	///-------------------------------------------///
+	/// エディターを初期化前の状態にする
+	///-------------------------------------------///
 	ParticleEditor::ParticleEditor() = default;
+
+	///-------------------------------------------///
+	/// プレビューとエディターの編集データを解放する
+	///-------------------------------------------///
 	ParticleEditor::~ParticleEditor() = default;
 
+	///-------------------------------------------///
+	/// 初期エフェクトと編集履歴を用意する
+	///-------------------------------------------///
 	void ParticleEditor::Initialize() {
 		NewEffect();
 		SetStatus({});
 	}
 
+	///-------------------------------------------///
+	/// エディターの表示状態を反転する
+	///-------------------------------------------///
 	void ParticleEditor::ToggleVisibility() { visible_ = !visible_; }
+
+	///-------------------------------------------///
+	/// エディターの表示状態を設定する
+	///-------------------------------------------///
 	void ParticleEditor::SetVisible(bool visible) { visible_ = visible; }
+
+	///-------------------------------------------///
+	/// エディターが表示されているかを返す
+	///-------------------------------------------///
 	bool ParticleEditor::IsVisible() const { return visible_; }
 
+	///-------------------------------------------///
+	/// プレビューの時間と発生位置を更新し、条件を満たす場合はループ再生する
+	///-------------------------------------------///
 	void ParticleEditor::Update() {
 		if (!visible_ || !preview_ || paused_) return;
+
+		// プレビュー時間を進め、移動プレビューの場合は発生位置を揺らす。
 		previewTime_ += Service::DeltaTime::GetDeltaTime();
 		auto position = previewPosition_;
 		if (movingPreview_) position.x += 4.0f * std::sin(previewTime_ * 2.0f);
 		preview_->SetEmitterPosition(position);
 		preview_->Update();
+
+		// 発生できるエミッターがあり、ループが有効なら終了後に作り直す。
 		const auto& source = compareOriginal_ && original_ ? *original_ : effect_;
 		if (preview_->IsFinish() && loop_ &&
 			std::ranges::any_of(source.emitters, [](const auto& emitter) {
@@ -238,13 +289,21 @@ namespace MiiEngine {
 		}
 	}
 
+	///-------------------------------------------///
+	/// 表示中のエディターでプレビュー用の粒子を描画する
+	///-------------------------------------------///
 	void ParticleEditor::DrawPreview() {
 		if (visible_ && preview_) preview_->Draw();
 	}
 
+	///-------------------------------------------///
+	/// 現在選択している定義から、プレビュー用のグループを作り直す
+	///-------------------------------------------///
 	void ParticleEditor::RestartPreview() {
 		const auto& source = compareOriginal_ && original_ ? *original_ : effect_;
 		previewTime_ = 0.0f;
+
+		// 固定シードでプレビュー用の粒子グループを作り直す。
 		try {
 			auto preview = std::make_unique<ParticleGroup>();
 			preview->Initialize(previewPosition_, source, 42u);
@@ -255,11 +314,17 @@ namespace MiiEngine {
 		}
 	}
 
+	///-------------------------------------------///
+	/// 操作結果のメッセージとエラーの有無を記録する
+	///-------------------------------------------///
 	void ParticleEditor::SetStatus(std::string text, bool error) {
 		status_ = std::move(text);
 		error_ = error;
 	}
 
+	///-------------------------------------------///
+	/// 編集履歴を消し、現在の定義を履歴の起点として記録する
+	///-------------------------------------------///
 	void ParticleEditor::ResetHistory() {
 		history_.ClearHistory();
 		history_.PushState(effect_);
@@ -267,6 +332,9 @@ namespace MiiEngine {
 		selectedEmitter_ = 0;
 	}
 
+	///-------------------------------------------///
+	/// 新規エフェクトの既定値を設定し、選択と履歴を初期化する
+	///-------------------------------------------///
 	void ParticleEditor::NewEffect() {
 		effect_ = {};
 		original_.reset();
@@ -278,6 +346,9 @@ namespace MiiEngine {
 		SetStatus({});
 	}
 
+	///-------------------------------------------///
+	/// 保存フォルダーから JSON ファイルを列挙して名前順に並べる
+	///-------------------------------------------///
 	void ParticleEditor::RefreshFiles() {
 		files_.clear();
 		std::error_code error;
@@ -292,14 +363,20 @@ namespace MiiEngine {
 		if (error) SetStatus("保存フォルダーを読み込めません。", true);
 	}
 
+	///-------------------------------------------///
+	/// JSON からエフェクトを読み込み、旧形式の取り込みと編集状態の初期化を行う
+	///-------------------------------------------///
 	void ParticleEditor::Load(const std::filesystem::path& path) {
 		try {
+			// JSON を開いて定義を読み込む。
 			std::ifstream file(path);
 			if (!file) throw std::runtime_error("JSON を開けません。");
 			auto effect = ParticleEffectDefinition::FromJson(nlohmann::json::parse(file));
 			original_.reset();
 			openedPath_ = path;
 			auto name = Utf8(path.filename());
+
+			// 旧形式は比較用に保存し、編集側に新しい名前と保存先候補を設定する。
 			const bool imported = effect.legacy;
 			if (imported) {
 				original_ = effect;
@@ -308,6 +385,8 @@ namespace MiiEngine {
 				openedPath_.clear();
 				name = (path.filename() == ".json" ? original_->name : Utf8(path.stem())) + "_system.json";
 			}
+
+			// 読み込んだ定義を適用し、履歴とプレビューを作り直す。
 			effect_ = std::move(effect);
 			compareOriginal_ = false;
 			std::snprintf(saveName_.data(), saveName_.size(), "%s", name.c_str());
@@ -319,8 +398,12 @@ namespace MiiEngine {
 		}
 	}
 
+	///-------------------------------------------///
+	/// 定義を検証し、一時ファイルを経由して JSON を保存する
+	///-------------------------------------------///
 	void ParticleEditor::Save(bool overwrite) {
 		try {
+			// 保存するエフェクト名とファイル名を確認する。
 			std::string filename = saveName_.data();
 			if (effect_.name.empty()) throw std::invalid_argument("エフェクト名を入力してください。");
 			if (original_ && effect_.name == original_->name) {
@@ -332,6 +415,8 @@ namespace MiiEngine {
 			}
 			if (!filename.ends_with(".json")) filename += ".json";
 			const auto path = std::filesystem::path(kSaveDirectory) / Utf8Path(filename);
+
+			// 同名ファイルの形式を確かめ、必要な場合は上書き確認を表示する。
 			if (std::filesystem::exists(path)) {
 				std::ifstream existing(path);
 				if (!existing || ParticleEffectDefinition::FromJson(nlohmann::json::parse(existing)).legacy) {
@@ -342,6 +427,8 @@ namespace MiiEngine {
 					return;
 				}
 			}
+
+			// JSON の内容を検証し、競合しない一時ファイル名を決める。
 			const auto json = effect_.ToJson();
 			ParticleEffectDefinition::FromJson(json);
 			std::filesystem::create_directories(kSaveDirectory);
@@ -352,6 +439,7 @@ namespace MiiEngine {
 				temporary += L".tmp" + std::to_wstring(index);
 			}
 			try {
+				// 一時ファイルへの書き込みを完了してから保存先へ移動する。
 				std::ofstream file(temporary, std::ios::binary);
 				file.exceptions(std::ios::badbit | std::ios::failbit);
 				file << json.dump(2) << '\n';
@@ -366,6 +454,8 @@ namespace MiiEngine {
 				std::filesystem::remove(temporary, error);
 				throw;
 			}
+
+			// 保存したパスと状態を記録し、ファイル一覧を更新する。
 			openedPath_ = path;
 			std::snprintf(saveName_.data(), saveName_.size(), "%s", filename.c_str());
 			SetStatus("保存しました。 " + Utf8(path));
@@ -375,6 +465,9 @@ namespace MiiEngine {
 		}
 	}
 
+	///-------------------------------------------///
+	/// ファイル操作と Undo・Redo のメニューを表示する
+	///-------------------------------------------///
 	void ParticleEditor::RenderFileMenu() {
 		if (!ImGui::BeginMenuBar()) return;
 		bool newEffect = false;
@@ -387,6 +480,8 @@ namespace MiiEngine {
 			}
 			ImGui::EndMenu();
 		}
+
+		// Undo・Redo の可否を表示し、操作したらプレビューも更新する。
 		if (ImGui::BeginMenu("編集")) {
 			if (ImGui::MenuItem("元に戻す", "Ctrl+Z", false, history_.CanUndo())) {
 				effect_ = history_.Undo();
@@ -403,6 +498,9 @@ namespace MiiEngine {
 		if (openFile) ImGui::OpenPopup("JSON を開く");
 	}
 
+	///-------------------------------------------///
+	/// プレビューの再生・停止・繰り返しと発生位置の操作欄を表示する
+	///-------------------------------------------///
 	void ParticleEditor::RenderPreviewControls() {
 		if (ImGui::Button(preview_ && !paused_ ? "一時停止" : "再生")) {
 			if (preview_ && !paused_) paused_ = true;
@@ -431,9 +529,14 @@ namespace MiiEngine {
 		if (original_ && ImGui::Checkbox("旧形式をプレビュー", &compareOriginal_)) RestartPreview();
 	}
 
+	///-------------------------------------------///
+	/// エミッター一覧の選択・有効化・追加・複製・削除を処理する
+	///-------------------------------------------///
 	bool ParticleEditor::RenderEmitters() {
 		bool changed = false;
 		ImGui::TextUnformatted("エミッター");
+
+		// エミッターごとの有効状態と選択を表示する。
 		for (size_t index = 0; index < effect_.emitters.size(); ++index) {
 			auto& emitter = effect_.emitters[index];
 			ImGui::PushID(static_cast<int>(index));
@@ -443,6 +546,8 @@ namespace MiiEngine {
 			ImGui::PopID();
 		}
 		ImGui::BeginDisabled(effect_.emitters.size() >= ParticleEffectDefinition::kMaxEmitters);
+
+		// エミッターの追加・複製・削除を処理する。
 		if (ImGui::Button("追加")) {
 			effect_.emitters.emplace_back();
 			selectedEmitter_ = effect_.emitters.size() - 1;
@@ -468,13 +573,24 @@ namespace MiiEngine {
 		return changed;
 	}
 
+	///-------------------------------------------///
+	/// 発生・初期化・更新モジュール・描画の設定欄を表示する
+	///-------------------------------------------///
 	bool ParticleEditor::RenderStack(ParticleEmitterDefinition& emitter) {
+		// 更新モジュールの列挙順に対応する表示名
+		static constexpr const char* kModuleLabels[]{
+			"重力", "加速度", "速度から位置を更新", "回転", "寿命に沿った色",
+			"寿命に沿ったサイズ", "エミッター追従", "速度減衰", "渦巻き", "回転の影響", "Z軸スピン"
+		};
+		static_assert(std::size(kModuleLabels) == ParticleUpdateProgram::kMaxModules);
+
 		auto& settings = emitter.settings;
 		auto& emission = settings.emission;
 		auto& physics = settings.physics;
 		auto& appearance = settings.appearance;
 		bool changed = EditText("エミッター名", emitter.name);
 
+		// 発生方式と容量、方式ごとの発生数や間隔を編集する。
 		if (ImGui::CollapsingHeader("発生", ImGuiTreeNodeFlags_DefaultOpen)) {
 			int capacity = static_cast<int>(settings.maxInstance);
 			if (ImGui::DragInt("最大粒子数", &capacity, 1.0f, 1, 10000, "%d", ImGuiSliderFlags_AlwaysClamp)) {
@@ -505,6 +621,7 @@ namespace MiiEngine {
 			}
 		}
 
+		// 発生位置、初速、初期スケール、回転の範囲を編集する。
 		if (ImGui::CollapsingHeader("粒子の初期化")) {
 			changed |= ImGui::DragFloatRange2("寿命（秒）", &emission.lifetimeMin, &emission.lifetimeMax, 0.02f, 0.001f, 120.0f);
 			changed |= ImGui::DragFloat3("発生位置のばらつき", &physics.explosionRange.x, 0.05f, 0.0f, 1000.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
@@ -522,6 +639,7 @@ namespace MiiEngine {
 			}
 		}
 
+		// 更新モジュールを追加・並べ替え・削除し、各設定を編集する。
 		if (ImGui::CollapsingHeader("粒子の更新", ImGuiTreeNodeFlags_DefaultOpen)) {
 			if (ImGui::Button("更新モジュールを追加")) ImGui::OpenPopup("更新モジュール");
 			if (ImGui::BeginPopup("更新モジュール")) {
@@ -569,6 +687,7 @@ namespace MiiEngine {
 			}
 		}
 
+		// モデル、形状、テクスチャ、ブレンドなどの描画設定を編集する。
 		if (ImGui::CollapsingHeader("描画")) {
 			constexpr const char* models[]{ "plane", "sphere", "cube", "triangle" };
 			int shape = static_cast<int>(settings.shape);
@@ -588,6 +707,9 @@ namespace MiiEngine {
 		return changed;
 	}
 
+	///-------------------------------------------///
+	/// エディターのウィンドウを描画し、ファイル操作と編集履歴を処理する
+	///-------------------------------------------///
 	void ParticleEditor::Render() {
 		if (!visible_) return;
 		const auto* viewport = ImGui::GetMainViewport();
@@ -601,6 +723,8 @@ namespace MiiEngine {
 			return;
 		}
 		RenderFileMenu();
+
+		// 新規作成とファイル選択のポップアップを処理する。
 		if (ImGui::BeginPopup("新規エフェクト")) {
 			ImGui::TextUnformatted("現在の編集を閉じて新規作成します。");
 			if (ImGui::Button("新規作成")) {
@@ -624,6 +748,8 @@ namespace MiiEngine {
 		bool changed = EditText("エフェクト名", effect_.name);
 		ImGui::InputText("JSON ファイル名", saveName_.data(), saveName_.size());
 		ImGui::SameLine();
+
+		// 保存と上書きの操作、結果のメッセージを表示する。
 		if (ImGui::Button("保存")) Save();
 		if (ImGui::BeginPopup("同名ファイルを置き換えますか？")) {
 			ImGui::TextUnformatted(saveName_.data());
@@ -652,11 +778,15 @@ namespace MiiEngine {
 		ImGui::EndChild();
 
 		pendingEdit_ |= changed;
+
+		// 入力操作が完了した時点で履歴に記録し、現在のプレビューへ反映する。
 		if (pendingEdit_ && !ImGui::IsAnyItemActive()) {
 			history_.PushState(effect_);
 			pendingEdit_ = false;
 			if (preview_ && !compareOriginal_) RestartPreview();
 		}
+
+		// テキスト入力中を除き、Undo と Redo のショートカットを受け付ける。
 		if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::GetIO().WantTextInput) {
 			if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z) && history_.CanUndo()) {
 				effect_ = history_.Undo();

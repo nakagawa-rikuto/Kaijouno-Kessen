@@ -4,77 +4,127 @@
 #include <optional>
 
 namespace MiiEngine {
-
 	/// === カメラの種類を表す列挙型 === ///
 	enum class FollowCameraType {
 		FixedOffset,        // 固定オフセット型（一定のオフセット距離で追従）
 		Interpolated,       // スムージング追従型（補間で滑らかに追従）
 		Orbiting,           // 回転可能型（対象の周りを回るカメラ）
-		CollisionAvoidance, // 衝突回避型（障害物を避ける）
+		CollisionAvoidance, // 衝突回避用（現在は追従位置の計算を行う）
 		TopDown,           // 上からの視点
 	};
 
-	///=====================================================/// 
+	///=====================================================///
 	/// 追従カメラクラス
 	///=====================================================///
 	class FollowCamera : public CameraCommon {
 	public:
+		/// <summary>
+		/// 追従対象を登録する前の状態と追従用の初期設定を用意する。
+		/// </summary>
 		FollowCamera() = default;
+
+		/// <summary>
+		/// 追従対象の位置と回転への参照を解除する。
+		/// </summary>
 		~FollowCamera() override;
 
 		/// <summary>
-		/// 初期化
+		/// カメラ共通の設定と行列を初期化し、追従カメラの種別を設定する。
 		/// </summary>
 		void Initialize() override;
 
 		/// <summary>
-		/// 更新
+		/// 有効な追従を処理し、シェイクと描画用の行列を更新する。
 		/// </summary>
 		void Update() override;
 
 		/// <summary>
-		/// ImGui情報の更新
+		/// 追従オフセット・補間係数と共通のカメラ設定を表示する。
 		/// </summary>
 		void ImGuiUpdate() override;
 
 		/// <summary>
-		/// デバッグ用の更新処理を実行します。
+		/// 回転追従中のマウス入力を周回・パン・ズームに反映する。
 		/// </summary>
 		void DebugUpdate() override;
 
 		/// <summary>
-		/// 追従カメラの種類を設定
+		/// 追従位置を計算する方式を切り替える。
 		/// </summary>
 		/// <param name="type">設定するフォローカメラの種類（FollowCameraType 型）。</param>
 		void SetFollowCamera(FollowCameraType type);
 
 	public: /// ===Getter=== ///
-
+		/// <summary>
+		/// 追従処理が保持するオフセットを返す。
+		/// </summary>
 		const Vector3& GetOffset() const;
+
+		/// <summary>
+		/// 回転追従で回転を適用する前の基準オフセットを返す。
+		/// </summary>
 		const Vector3& GetOrbitingOffset() const;
+
+		/// <summary>
+		/// ロックオンの注視点が設定されているかを返す。
+		/// </summary>
 		bool HasLockOnTarget() const { return lockOnTarget_.has_value(); }
+
+		/// <summary>
+		/// 現在のロックオンの注視点への参照を返す。
+		/// </summary>
 		const std::optional<Vector3>& GetLockOnTarget() const { return lockOnTarget_; }
 
 	public:/// ===Setter=== ///
-		// 追従対象の座標を設定
+		/// <summary>
+		/// 追従対象の位置と回転を参照するためのポインターを設定する。
+		/// </summary>
 		void SetTarget(Vector3* position, Quaternion* rotation);
-		// 回転型カメラの注視対象を設定・解除する
+
+		/// <summary>
+		/// 注視点の設定または解除を行い、新しくロックオンしたときの方位を記録する。
+		/// </summary>
 		void SetLockOnTarget(const std::optional<Vector3>& position);
-		// 追従オフセット
+
+		/// <summary>
+		/// 通常の追従に使う基準オフセットを設定する。
+		/// </summary>
 		void SetOffset(const Vector3& offset);
-		// 回転型追従カメラのオフセット
+
+		/// <summary>
+		/// 回転追従で使う基準オフセットを設定する。
+		/// </summary>
 		void SetOrbitingOffset(const Vector3& offset);
-		// 追従速度を設定
+
+		/// <summary>
+		/// 追従位置の補間係数を設定する。
+		/// </summary>
 		void SetFollowSpeed(float speed);
-		// 回転補間速度を設定
+
+		/// <summary>
+		/// 追従時の回転の補間係数を設定する。
+		/// </summary>
 		void SetLerpSpeed(float speed);
-		// スティック入力
+
+		/// <summary>
+		/// 回転追従や見下ろし追従に使うスティック入力を保存する。
+		/// </summary>
 		void SetStick(const Vector2& stickValue);
-		// 追従処理の有効設定
+
+		/// <summary>
+		/// 追従対象に合わせてカメラを更新するか設定する。
+		/// </summary>
 		void SetFollowEnabled(bool enabled);
+
+		/// <summary>
+		/// デバッグ操作中のホイールズームの有効・無効を設定する。
+		/// </summary>
 		void SetDebugWheelZoomEnabled(bool enabled) { debugWheelZoomEnabled_ = enabled; }
 
 	private:/// ===変数=== ///
+		// 回転追従とロックオン中に保つカメラの最低高度
+		static constexpr float kMinCameraHeight_ = 0.5f;
+
 		/// ===追従=== ///
 		Vector3* targetPos_ = nullptr;  // 追従対象の座標ポインタ
 		Quaternion* targetRot_ = nullptr;  // 追従対象の回転ポインタ
@@ -94,33 +144,37 @@ namespace MiiEngine {
 
 	private:
 		/// <summary>
-		/// 追従カメラの更新処理
+		/// 選択した追従方式に対応する更新処理を呼び出す。
 		/// </summary>
 		void UpdateFollowCamera();
 
 		/// <summary>
-		/// 固定オフセット型カメラの処理 
+		/// 対象のヨーでオフセットを回し、カメラの位置と向きを補間する。
 		/// </summary>
 		void FollowFixedOffset();
 
 		/// <summary>
-		/// スムージング追従型カメラの処理 
+		/// 対象の回転をオフセットに反映し、目標位置へカメラを補間する。
 		/// </summary>
 		void FollowInterpolated();
 
 		/// <summary>
-		/// 回転可能型カメラの処理 
+		/// スティック入力またはロックオンに応じて対象の周りのカメラ位置と向きを更新する。
 		/// </summary>
 		void FollowOrbiting();
+
+		/// <summary>
+		/// 追従対象とロックオンの注視点が画面に収まるよう位置と向きを調整する。
+		/// </summary>
 		void FollowLockOn();
 
 		/// <summary>
-		/// 衝突回避型カメラの処理 
+		/// 対象の回転を使って追従位置と向きを決める。
 		/// </summary>
 		void FollowCollisionAvoidance();
 
 		/// <summary>
-		/// 上からの見下ろし追従カメラの処理
+		/// スティック方向に応じた見下ろし位置を求め、現在位置から補間する。
 		/// </summary>
 		void FollowTopDown();
 	};

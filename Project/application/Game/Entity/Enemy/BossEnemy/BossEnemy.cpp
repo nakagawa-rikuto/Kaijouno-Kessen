@@ -32,88 +32,81 @@ namespace {
 		std::unique_ptr<BossState> (*createState)();
 	};
 
+	///-------------------------------------------///
+	/// 手動確認で選んだ型の攻撃ステートを生成する
+	///-------------------------------------------///
 	template<class State>
 	std::unique_ptr<BossState> CreateAttackState() {
 		return std::make_unique<State>();
 	}
 
-	constexpr DebugAttack kAirAttacks[] = {
-		{ "ダイブ攻撃", Attack::Dive, CreateAttackState<BossDiveAttackState> },
-		{ "地上戦への移行攻撃", Attack::DangerArea, CreateAttackState<BossDangerAreaAttackState> },
-		{ "ミサイル攻撃", Attack::Missile, CreateAttackState<BossMissileAttackState> },
-	};
-	constexpr DebugAttack kGroundAttacks[] = {
-		{ "回転攻撃", Attack::Rotate, CreateAttackState<BossRotateAttackState> },
-		{ "振り下ろし攻撃", Attack::DownwardSwing, CreateAttackState<BossDownwarAttackState> },
-		{ "放物線攻撃", Attack::ParabolicShot, CreateAttackState<BossParabolicShotState> },
-		{ "周回攻撃", Attack::OrbitingOrbs, CreateAttackState<BossOrbitingOrbsState> },
-		{ "ダイブ攻撃", Attack::Dive, CreateAttackState<BossDiveAttackState> },
-		{ "ジャンプ叩きつけ攻撃", Attack::JumpSmash, CreateAttackState<BossJumpSmashAttackState> },
-	};
-
+	///-------------------------------------------///
+	/// 3 次元ベクトルの各成分をラベル付きで表示する
+	///-------------------------------------------///
 	void ShowVector3(const char* label, const Vector3& value) {
 		ImGui::Text("%s: (%.2f, %.2f, %.2f)", label, value.x, value.y, value.z);
 	}
 }
 #endif // USE_IMGUI
 
-///-------------------------------------------/// 
-/// デストラクタ
+///-------------------------------------------///
+/// 現在の行動を終了し、武器と描画オブジェクトを解放する
 ///-------------------------------------------///
 BossEnemy::~BossEnemy() {
-	/// ===状態を解放=== ///
+	// 状態を解放
 	if (currentState_) {
 		currentState_->Finalize();
 		currentState_.reset();
 	}
-	/// ==Weapon==== ///
+
+	// Weapon
 	weapon_.reset();
-	/// ===Object3Dの解放=== ///
+
+	// Object3Dの解放
 	object3d_.reset();
 }
 
-///-------------------------------------------/// 
-/// ゲームシーンで呼び出す初期化処理
+///-------------------------------------------///
+/// ボスを指定位置に配置し、戦闘の設定と初期ステートを用意する
 ///-------------------------------------------///
 void BossEnemy::InitGameScene(const Vector3& translate) {
-
-	/// ===BossEnemyの初期化=== ///
+	// BossEnemyの初期化
 	Initialize();
 
-	/// ===位置の設定=== ///
+	// 位置の設定
 	transform_.translate = translate;
 
-	/// ===Componentの設定=== ///
+	// Componentの設定
 	SetComponentConfig();
 
 	// 共通の方向光に、Boss追従の補助ポイントライトを加える
 	ConfigureCharacterLighting({ 0.0f, 12.0f, -30.0f });
 
-	/// ===BulletManagerの初期化=== ///
+	// BulletManagerの初期化
 	bulletManager_ = std::make_unique<BossBulletManager>();
 
 	// Stateの設定
 	ChangeState(std::make_unique<BossMoveState>());
 }
 
-///-------------------------------------------/// 
-/// 初期化処理
+///-------------------------------------------///
+/// モデルと当たり判定・武器を初期化し、最大 HP を設定する
 ///-------------------------------------------///
 void BossEnemy::Initialize() {
-
-	/// ===Object3Dの初期化=== ///
+	// Object3Dの初期化
 	object3d_ = std::make_unique<Object3d>();
 	object3d_->Init(std::make_unique<MiiEngine::Model>(), "CloseEnemy");
 
-	/// ===BaseEnemyの初期化=== ///
+	// BaseEnemyの初期化
 	BaseEnemy::Initialize();
 
-	/// ===OBBのサイズを設定=== ///
+	// OBBのサイズを設定
 	SetHalfSize({ 7.0f, 7.5f, 7.0f });
+
 	// 地面との衝突処理のために半サイズYをGroundInfoにセット
 	SetHalfSizeY(GetOBB().halfSize.y);
 
-	/// ===Weapon=== ///
+	// Weapon
 	weapon_ = std::make_unique<BossWeapon>();
 	weapon_->Initialize();
 	weapon_->SetUpParent(this);
@@ -121,12 +114,12 @@ void BossEnemy::Initialize() {
 	// 無敵時間
 	invincibleInfo_.time = 0.5f;
 
-	// HP 
+	// HP
 	baseInfo_.HP = maxHP_;
 }
 
-///-------------------------------------------/// 
-/// 更新処理
+///-------------------------------------------///
+/// 生死と戦闘フェーズを確認し、行動・弾・武器・モデルを更新する
 ///-------------------------------------------///
 void BossEnemy::Update() {
 	// 死亡している場合は更新しない
@@ -135,60 +128,68 @@ void BossEnemy::Update() {
 		return;
 	}
 
-	/// ===Timerの更新=== ///
+	// Timerの更新
 	advanceTimer();
 #ifdef USE_IMGUI
+	// 手動で指定された攻撃の切り替えを適用する。
 	ApplyAttackDebugRequest();
 	if (!debugAttackMode_)
 #endif
 	{
+		// HP が半分未満なら、空中戦の弾を消して地上戦への移行攻撃を開始する。
 		if (battlePhase_ == BattlePhase::Air && baseInfo_.HP * 2 < maxHP_) {
 			battlePhase_ = BattlePhase::Transition;
 			bulletManager_->ClearMissiles();
 			ChangeState(std::make_unique<BossDangerAreaAttackState>());
 		}
 	}
+
+	// 戦闘フェーズに応じてボスに掛かる重力を切り替える。
 	baseInfo_.gravity = IsFirstPhase() ? 0.0f : -9.8f;
 
-	/// ===Stateの更新=== ///
+	// Stateの更新
 	if (currentState_) {
 		currentState_->Update();
 	}
 
-	/// ===BulletManagerの更新=== ///
+	// BulletManagerの更新
 	bulletManager_->Update(transform_.translate, *player_, *GetGroundOcean(), baseInfo_.deltaTime);
 
-	/// ==Weaponの更新==== ///
+	// Weaponの更新
 	weapon_->Update();
 
-	/// ===Animationの更新=== ///
+	// Animationの更新
 	UpdateAnimation();
 }
 
-///-------------------------------------------/// 
-/// 描画
+///-------------------------------------------///
+/// 現在のステートと武器、ボスのモデルを描画する
 ///-------------------------------------------///
 void BossEnemy::Draw(MiiEngine::BlendMode mode) {
+	// 攻撃ステートに描画があれば、本体より先に描画する。
 	if (currentState_) {
 		currentState_->Draw(mode);
 	}
 
-	/// ==Weaponの描画==== ///
+	// Weaponの描画
 	weapon_->Draw(mode);
 
-	/// ===GameCharacterの描画=== ///
+	// GameCharacterの描画
 	BaseEnemy::Draw(mode);
 }
 
-///-------------------------------------------/// 
-/// ImGui情報の表示
+///-------------------------------------------///
+/// ボスの戦闘状態や調整項目を ImGui に表示する
 ///-------------------------------------------///
 void BossEnemy::Information() {
 #ifdef USE_IMGUI
 	if (ImGui::Begin("ボスエネミー")) {
+		// HP と現在のフェーズを表示する。
 		ImGui::Text("HP: %u / %u", baseInfo_.HP, maxHP_);
 		const bool inTransition = !debugAttackMode_ && battlePhase_ == BattlePhase::Transition;
 		ImGui::TextUnformatted(inTransition ? "地上戦への移行中" : (IsFirstPhase() ? "空中戦" : "地上戦"));
+
+		// 攻撃の手動確認とボスの基本情報を表示する。
 		ShowAttackDebug();
 		if (ImGui::TreeNode("基本情報")) {
 			ShowBasicInformation();
@@ -201,12 +202,18 @@ void BossEnemy::Information() {
 }
 
 #ifdef USE_IMGUI
+///-------------------------------------------///
+/// 変換・当たり判定・移動・ライトの値を表示する
+///-------------------------------------------///
 void BossEnemy::ShowBasicInformation() const {
+	// 表示位置・姿勢・大きさ・色を確認する。
 	ShowVector3("位置", transform_.translate);
 	const auto& rotation = transform_.rotate;
 	ImGui::Text("回転 (Quaternion): (%.2f, %.2f, %.2f, %.2f)", rotation.x, rotation.y, rotation.z, rotation.w);
 	ShowVector3("スケール", transform_.scale);
 	ImGui::Text("色 (RGBA): (%.2f, %.2f, %.2f, %.2f)", color_.x, color_.y, color_.z, color_.w);
+
+	// 衝突範囲と移動中の値を表示する。
 	ShowVector3("OBB 中心", GetOBB().center);
 	ShowVector3("OBB 半サイズ", GetOBB().halfSize);
 	ImGui::Text("デルタタイム: %.4f 秒", baseInfo_.deltaTime);
@@ -214,6 +221,8 @@ void BossEnemy::ShowBasicInformation() const {
 	ImGui::Text("重力: %.2f", baseInfo_.gravity);
 	ImGui::Text("死亡: %s", baseInfo_.isDead ? "はい" : "いいえ");
 	ImGui::Text("接地: %s", GetIsGrounded() ? "はい" : "いいえ");
+
+	// ボスに追従するライトの設定を表示する。
 	if (ImGui::TreeNode("ライティング")) {
 		ImGui::Text("光沢度: %.2f", baseInfo_.lightInfo_.shininess);
 		const auto& light = baseInfo_.lightInfo_.point;
@@ -226,7 +235,26 @@ void BossEnemy::ShowBasicInformation() const {
 	}
 }
 
+///-------------------------------------------///
+/// 手動で再生する攻撃の選択とパラメータ編集の UI を表示する
+///-------------------------------------------///
 void BossEnemy::ShowAttackDebug() {
+	// 戦闘フェーズごとに手動再生できる攻撃を定義する。
+	static constexpr DebugAttack kAirAttacks[] = {
+		{ "ダイブ攻撃", Attack::Dive, CreateAttackState<BossDiveAttackState> },
+		{ "地上戦への移行攻撃", Attack::DangerArea, CreateAttackState<BossDangerAreaAttackState> },
+		{ "ミサイル攻撃", Attack::Missile, CreateAttackState<BossMissileAttackState> },
+	};
+	static constexpr DebugAttack kGroundAttacks[] = {
+		{ "回転攻撃", Attack::Rotate, CreateAttackState<BossRotateAttackState> },
+		{ "振り下ろし攻撃", Attack::DownwardSwing, CreateAttackState<BossDownwarAttackState> },
+		{ "放物線攻撃", Attack::ParabolicShot, CreateAttackState<BossParabolicShotState> },
+		{ "周回攻撃", Attack::OrbitingOrbs, CreateAttackState<BossOrbitingOrbsState> },
+		{ "ダイブ攻撃", Attack::Dive, CreateAttackState<BossDiveAttackState> },
+		{ "ジャンプ叩きつけ攻撃", Attack::JumpSmash, CreateAttackState<BossJumpSmashAttackState> },
+	};
+
+	// 現在の戦闘フェーズを基準に手動確認を切り替える。
 	const bool actualFirstPhase = battlePhase_ != BattlePhase::Ground;
 	ImGui::BeginDisabled(baseInfo_.isDead || baseInfo_.HP == 0);
 	if (ImGui::Checkbox("攻撃を手動で確認", &debugAttackMode_)) {
@@ -236,12 +264,15 @@ void BossEnemy::ShowAttackDebug() {
 		debugResetRequested_ = true;
 	}
 	if (debugAttackMode_) {
+		// 確認するフェーズを選び、攻撃の選び直しを予約する。
 		const char* phases[] = { "空中戦（HP 50% 以上）", "地上戦（HP 50% 未満）" };
 		if (ImGui::Combo("確認するフェーズ", &debugPhase_, phases, IM_ARRAYSIZE(phases))) {
 			debugAttackIndex_ = 0;
 			debugRequestedAttack_.reset();
 			debugResetRequested_ = true;
 		}
+
+		// 選んだフェーズで再生できる攻撃を表示する。
 		const std::span<const DebugAttack> attacks = IsFirstPhase()
 			? std::span<const DebugAttack>(kAirAttacks) : std::span<const DebugAttack>(kGroundAttacks);
 		if (ImGui::BeginCombo("攻撃", attacks[debugAttackIndex_].name)) {
@@ -256,6 +287,8 @@ void BossEnemy::ShowAttackDebug() {
 			}
 			ImGui::EndCombo();
 		}
+
+		// 攻撃の再生を予約し、選択中の攻撃パラメータを調整する。
 		const auto& attack = attacks[debugAttackIndex_];
 		if (ImGui::Button("この攻撃を再生")) {
 			debugRequestedAttack_ = attack.createState();
@@ -282,15 +315,21 @@ void BossEnemy::ShowAttackDebug() {
 	}
 }
 
+///-------------------------------------------///
+/// 予約された手動確認に備えて戦闘状態を戻し、指定された攻撃を開始する
+///-------------------------------------------///
 void BossEnemy::ApplyAttackDebugRequest() {
 	if (!debugResetRequested_) {
 		return;
 	}
 	debugResetRequested_ = false;
+
 	// 手動再生で移行攻撃を中断したら、通常戦闘へ戻る際に再開できるようにする。
 	if (battlePhase_ == BattlePhase::Transition) {
 		battlePhase_ = BattlePhase::Air;
 	}
+
+	// 現在の攻撃を終了し、発射済みの弾を片付ける。
 	ChangeState(std::make_unique<BossMoveState>());
 	bulletManager_->ClearProjectiles();
 
@@ -306,20 +345,22 @@ void BossEnemy::ApplyAttackDebugRequest() {
 			SetRotate(Math::DirectionToQuaternion({ 0.0f, 0.0f, 1.0f }, Normalize(direction)));
 		}
 	}
+
+	// 選択した攻撃を開始する。
 	if (debugRequestedAttack_) {
 		ChangeState(std::move(debugRequestedAttack_));
 	}
 }
 #endif // USE_IMGUI
 
-///-------------------------------------------/// 
-/// 衝突処理
+///-------------------------------------------///
+/// 共通の衝突処理を実行し、プレイヤーの武器が命中したらダメージを受ける
 ///-------------------------------------------///
 void BossEnemy::OnCollision(MiiEngine::Collider* collider) {
-	/// ===GameCharacterの衝突=== ///
+	// GameCharacterの衝突
 	BaseEnemy::OnCollision(collider);
 
-	/// ===Playerとの衝突=== ///
+	// Playerとの衝突
 	// Weaponとの当たり判定
 	if (collider->GetColliderName() == MiiEngine::ColliderName::PlayerWeapon &&
 		player_->GetActiveAttackFlag()) {
@@ -327,6 +368,9 @@ void BossEnemy::OnCollision(MiiEngine::Collider* collider) {
 	}
 }
 
+///-------------------------------------------///
+/// ダメージの可否を判定し、HP・被弾演出・無敵時間に反映する
+///-------------------------------------------///
 void BossEnemy::ReceiveDamage(uint32_t amount, const Vector3& sourcePosition) {
 #ifdef USE_IMGUI
 	if (debugAttackMode_) {
@@ -344,13 +388,14 @@ void BossEnemy::ReceiveDamage(uint32_t amount, const Vector3& sourcePosition) {
 		ChangeState(std::make_unique<BossHitReactionState>(Normalize(knockback)));
 	}
 
+	// HP を減らし、被弾パーティクルと無敵時間を開始する。
 	baseInfo_.HP = amount >= baseInfo_.HP ? 0 : baseInfo_.HP - amount;
 	hitParticle_ = Service::Particle::Emit("EnemyHitEffect", transform_.translate);
 	SetInvincibleTime();
 }
 
-///-------------------------------------------/// 
-/// 状態の変更
+///-------------------------------------------///
+/// 現在の行動を終了し、次のステートに切り替える
 ///-------------------------------------------///
 void BossEnemy::ChangeState(std::unique_ptr<BossState> nextState) {
 	if (currentState_) {
@@ -361,10 +406,14 @@ void BossEnemy::ChangeState(std::unique_ptr<BossState> nextState) {
 
 	// 新しい状態をセット
 	currentState_ = std::move(nextState);
+
 	// 新しい状態を初期化
 	currentState_->Enter(this);
 }
 
+///-------------------------------------------///
+/// 戦闘フェーズを地上戦に切り替える
+///-------------------------------------------///
 void BossEnemy::BeginGroundBattle() {
 #ifdef USE_IMGUI
 	if (debugAttackMode_) {
@@ -376,8 +425,8 @@ void BossEnemy::BeginGroundBattle() {
 	battlePhase_ = BattlePhase::Ground;
 }
 
-///-------------------------------------------/// 
-/// パラメータの設定
+///-------------------------------------------///
+/// JSON から戦闘パラメータを読み込み、ジャンプ攻撃の移動距離に射程を反映する
 ///-------------------------------------------///
 void BossEnemy::SetComponentConfig() {
 	// Jsonファイルからパラメータを読み込む
@@ -388,11 +437,10 @@ void BossEnemy::SetComponentConfig() {
 	parameters_.jumpSmashAttack.maxDistance = parameters_.attackRange.jumpSmashMax;
 }
 
-///-------------------------------------------/// 
-/// 時間を進める
+///-------------------------------------------///
+/// 無敵時間と各攻撃のクールダウンを更新する
 ///-------------------------------------------///
 void BossEnemy::advanceTimer() {
-
 	// 死んでなければ
 	if (!baseInfo_.isDead) {
 		// 無敵タイマーを進める
@@ -415,32 +463,36 @@ void BossEnemy::advanceTimer() {
 	cooldownTimer_.parabolicShot = (std::max)(0.0f, cooldownTimer_.parabolicShot - GetDeltaTime());
 }
 
-///-------------------------------------------/// 
-///	死亡時の処理
+///-------------------------------------------///
+/// 行動・弾・被弾演出を片付け、死亡演出と当たり判定の解除を一度だけ行う
 ///-------------------------------------------///
 void BossEnemy::DeathUpdate() {
-
+	// 初回の死亡処理で行動と残っているミサイルを終了する。
 	if (!isTentativeDeath_) {
 		if (currentState_) {
 			currentState_->Finalize();
 			currentState_.reset();
 		}
 		bulletManager_->ClearMissiles();
+
 		// ヒットパーティクルを止める
 		if (hitParticle_) {
 			hitParticle_->Stop();
 			hitParticle_ = nullptr;
 		}
+
 		// パーティクルの発生
 		deathParticle_ = Service::Particle::Emit("EnemyDeathParticle", transform_.translate);
 
 		// フラグを立てる
 		isTentativeDeath_ = true;
-		
+
 		// 速度を0にする
 		baseInfo_.velocity = {0.0f, 0.0f, 0.0f};
+
 		// 透明度を下げる
 		color_ = { 1.0f, 1.0f, 1.0f, 0.0f };
+
 		// コライダーを消す
 		SetColliderActive(false);
 	}

@@ -10,9 +10,9 @@
 #include <imgui.h>
 
 namespace {
-	constexpr const char* kScreenLabels[] = { "ゲーム画面のHUD", "タイトル画面", "オプション（タイトル）", "オプション（ゲーム中）", "ゲームオーバー演出" };
-	static_assert(std::size(kScreenLabels) == static_cast<std::size_t>(UILayout::Screen::Count));
-
+	///-------------------------------------------///
+	/// 既定スプライトの ID を編集画面用の表示名に変換する
+	///-------------------------------------------///
 	const char* SpriteLabel(const char* id) {
 		constexpr std::pair<std::string_view, const char*> labels[] = {
 			{ "player.move", "移動アイコン" },
@@ -85,6 +85,9 @@ namespace {
 		return entry != std::end(labels) ? entry->second : id;
 	}
 
+	///-------------------------------------------///
+	/// 基準点と回転を適用し、プレビュー上の四隅の座標を求める
+	///-------------------------------------------///
 	std::array<ImVec2, 4> SpriteCorners(const UILayout::Sprite& sprite, ImVec2 origin, float scale) {
 		const float angle = sprite.rotation * (std::numbers::pi_v<float> / 180.0f);
 		const float cosAngle = std::cos(angle);
@@ -102,6 +105,9 @@ namespace {
 		return { point(left, top), point(right, top), point(right, bottom), point(left, bottom) };
 	}
 
+	///-------------------------------------------///
+	/// 指定点が回転後のスプライトの四辺の内側にあるかを判定する
+	///-------------------------------------------///
 	bool Contains(const std::array<ImVec2, 4>& corners, ImVec2 point) {
 		for (std::size_t i = 0; i < corners.size(); ++i) {
 			const auto& a = corners[i];
@@ -113,6 +119,9 @@ namespace {
 		return true;
 	}
 
+	///-------------------------------------------///
+	/// 優先項目が選択可能なら使い、そうでなければ表示対象の先頭を探す
+	///-------------------------------------------///
 	std::optional<std::size_t> FindIncluded(const UILayout::Layout& layout, std::optional<std::size_t> preferred) {
 		if (preferred && *preferred < layout.size() && layout[*preferred].included) {
 			return preferred;
@@ -126,6 +135,9 @@ namespace {
 	}
 }
 
+///-------------------------------------------///
+/// テクスチャ候補と画面ごとの編集用レイアウトを読み込む
+///-------------------------------------------///
 void UIEditorScene::Initialize() {
 	IScene::Initialize();
 	textureKeys_ = Service::Locator::GetTextureManager()->GetSpriteTextureKeys();
@@ -137,11 +149,18 @@ void UIEditorScene::Initialize() {
 	screen_ = UILayout::Screen::Game;
 }
 
+///-------------------------------------------///
+/// 現在の画面のレイアウトを読み直し、選択と編集状態を初期化する
+///-------------------------------------------///
 void UIEditorScene::Reload(Document& document) {
 	UILayout::LoadStatus status;
+
+	// 現在の画面のレイアウトを読み直して編集状態を初期化する。
 	document.layout = UILayout::Load(screen_, &status);
 	SelectSprite(document, FindIncluded(document.layout, document.selected));
 	document.dirty = false;
+
+	// 読み込み結果に合わせて編集画面に表示する状態を設定する。
 	switch (status) {
 	case UILayout::LoadStatus::Loaded:
 		document.status = "読み込みました";
@@ -155,6 +174,9 @@ void UIEditorScene::Reload(Document& document) {
 	}
 }
 
+///-------------------------------------------///
+/// 選択するスプライトと、その入力デバイスに合わせたプレビュー条件を設定する
+///-------------------------------------------///
 void UIEditorScene::SelectSprite(Document& document, std::optional<std::size_t> index) {
 	document.selected = index;
 	dragging_ = false;
@@ -166,7 +188,14 @@ void UIEditorScene::SelectSprite(Document& document, std::optional<std::size_t> 
 	}
 }
 
+///-------------------------------------------///
+/// 画面の切り替えと JSON の保存・読み込みを処理し、編集欄とプレビューを表示する
+///-------------------------------------------///
 void UIEditorScene::Update() {
+	// 画面種別の列挙順に対応する編集画面の名前
+	static constexpr const char* kScreenLabels[] = { "ゲーム画面のHUD", "タイトル画面", "オプション（タイトル）", "オプション（ゲーム中）", "ゲームオーバー演出" };
+	static_assert(std::size(kScreenLabels) == static_cast<std::size_t>(UILayout::Screen::Count));
+
 	ImGui::SetNextWindowSize(ImVec2(1100.0f, 590.0f), ImGuiCond_FirstUseEver);
 	ImGui::SetNextWindowBgAlpha(1.0f);
 	if (!ImGui::Begin("UIエディター###UIEditor")) {
@@ -175,6 +204,8 @@ void UIEditorScene::Update() {
 	}
 
 	const auto index = static_cast<std::size_t>(screen_);
+
+	// 画面を切り替え、未保存の変更がある画面を区別して表示する。
 	if (ImGui::BeginCombo("画面", kScreenLabels[index])) {
 		for (std::size_t i = 0; i < documents_.size(); ++i) {
 			std::string label = kScreenLabels[i];
@@ -190,6 +221,8 @@ void UIEditorScene::Update() {
 	}
 
 	auto& document = documents_[static_cast<std::size_t>(screen_)];
+
+	// JSON の保存と再読み込みの操作を受け付ける。
 	if (ImGui::Button("JSONに保存")) {
 		if (UILayout::Save(screen_, document.layout)) {
 			document.dirty = false;
@@ -206,6 +239,8 @@ void UIEditorScene::Update() {
 			Reload(document);
 		}
 	}
+
+	// 編集内容がある場合は、破棄が確認されてから読み込み直す。
 	if (ImGui::BeginPopupModal("未保存の変更を破棄しますか？", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 		ImGui::TextUnformatted("この画面の未保存の変更を破棄して、JSONから読み込み直します。");
 		if (ImGui::Button("破棄して読み込む")) {
@@ -224,6 +259,8 @@ void UIEditorScene::Update() {
 	ImGui::Text("%s | %s", status, document.status.c_str());
 
 	const float panelWidth = (std::min)(340.0f, ImGui::GetContentRegionAvail().x * 0.45f);
+
+	// プロパティ欄とプレビューを並べて表示する。
 	if (ImGui::BeginChild("Properties", ImVec2(panelWidth, 0.0f), ImGuiChildFlags_Borders)) {
 		DrawProperties(document);
 	}
@@ -236,6 +273,9 @@ void UIEditorScene::Update() {
 	ImGui::End();
 }
 
+///-------------------------------------------///
+/// 選択中のスプライトの見た目と配置を編集し、初期化や削除を行う
+///-------------------------------------------///
 void UIEditorScene::DrawProperties(Document& document) {
 	DrawAddSprite(document);
 	DrawRestoreSprite(document);
@@ -246,7 +286,7 @@ void UIEditorScene::DrawProperties(Document& document) {
 
 	const auto label = [](const UILayout::Sprite& sprite) {
 		return UILayout::IsCustom(sprite.id)
-			? "追加 " + sprite.id.substr(UILayout::CustomPrefix.size()) + " / " + sprite.texture
+			? "追加 " + sprite.id.substr(UILayout::Sprite::kCustomPrefix.size()) + " / " + sprite.texture
 			: SpriteLabel(sprite.id.c_str());
 	};
 	if (ImGui::BeginCombo("スプライト", label(document.layout[*document.selected]).c_str())) {
@@ -269,6 +309,7 @@ void UIEditorScene::DrawProperties(Document& document) {
 	auto& sprite = document.layout[*document.selected];
 	document.dirty |= DrawTexturePicker(sprite.texture);
 
+	// 位置・大きさ・基準点・回転・色を編集する。
 	constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
 	document.dirty |= ImGui::DragFloat2("位置", &sprite.position.x, 1.0f, -100000.0f, 100000.0f, "%.1f", clamp);
 	document.dirty |= ImGui::DragFloat2("サイズ", &sprite.size.x, 1.0f, 0.01f, 100000.0f, "%.2f", clamp);
@@ -276,6 +317,7 @@ void UIEditorScene::DrawProperties(Document& document) {
 	document.dirty |= ImGui::DragFloat("回転", &sprite.rotation, 1.0f, -360.0f, 360.0f, "%.1f 度", clamp);
 	document.dirty |= ImGui::ColorEdit4("色", &sprite.color.x);
 
+	// 既定項目のリセットと、追加項目を含むスプライトの削除を処理する。
 	const bool custom = UILayout::IsCustom(sprite.id);
 	if (!custom && ImGui::Button("選択中のスプライトを初期値に戻す")) {
 		sprite = UILayout::Get(UILayout::Defaults(screen_), sprite.id);
@@ -292,6 +334,9 @@ void UIEditorScene::DrawProperties(Document& document) {
 	}
 }
 
+///-------------------------------------------///
+/// 削除した既定スプライトを一覧から復元する
+///-------------------------------------------///
 void UIEditorScene::DrawRestoreSprite(Document& document) {
 	const auto canRestore = [](const UILayout::Sprite& sprite) {
 		return !sprite.included && !UILayout::IsCustom(sprite.id);
@@ -321,6 +366,9 @@ void UIEditorScene::DrawRestoreSprite(Document& document) {
 	}
 }
 
+///-------------------------------------------///
+/// テクスチャを選択し、編集中の画面に追加スプライトを作る
+///-------------------------------------------///
 void UIEditorScene::DrawAddSprite(Document& document) {
 	if (ImGui::Button("スプライトを追加")) {
 		newTexture_ = "White";
@@ -332,11 +380,13 @@ void UIEditorScene::DrawAddSprite(Document& document) {
 
 	ImGui::SetNextItemWidth(260.0f);
 	DrawTexturePicker(newTexture_);
+
+	// 重複しない ID を割り当て、基準画面の中央に追加する。
 	if (ImGui::Button("追加")) {
 		std::string id;
 		std::size_t number = 1;
 		do {
-			id = std::string(UILayout::CustomPrefix) + std::to_string(number++);
+			id = std::string(UILayout::Sprite::kCustomPrefix) + std::to_string(number++);
 		} while (std::ranges::any_of(document.layout, [&id](const auto& sprite) { return sprite.id == id; }));
 
 		auto& textures = *Service::Locator::GetTextureManager();
@@ -345,7 +395,7 @@ void UIEditorScene::DrawAddSprite(Document& document) {
 		const float height = static_cast<float>(metadata.height);
 		const float scale = (std::min)(1.0f, 240.0f / (std::max)(width, height));
 		document.layout.push_back({
-			std::move(id), newTexture_, { UILayout::Width * 0.5f, UILayout::Height * 0.5f },
+			std::move(id), newTexture_, { UILayout::Sprite::kReferenceWidth * 0.5f, UILayout::Sprite::kReferenceHeight * 0.5f },
 			{ width * scale, height * scale }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f
 		});
 		SelectSprite(document, document.layout.size() - 1);
@@ -359,6 +409,9 @@ void UIEditorScene::DrawAddSprite(Document& document) {
 	ImGui::EndPopup();
 }
 
+///-------------------------------------------///
+/// テクスチャの候補とプレビューを表示し、選択の変更を反映する
+///-------------------------------------------///
 bool UIEditorScene::DrawTexturePicker(std::string& texture) {
 	auto& textures = *Service::Locator::GetTextureManager();
 	bool changed = false;
@@ -380,6 +433,9 @@ bool UIEditorScene::DrawTexturePicker(std::string& texture) {
 	return changed;
 }
 
+///-------------------------------------------///
+/// レイアウトを縮尺付きで描画し、選択中のスプライトのドラッグ移動を処理する
+///-------------------------------------------///
 void UIEditorScene::DrawPreview(Document& document) {
 	if (screen_ == UILayout::Screen::Game) {
 		if (ImGui::RadioButton("キーボード・マウス", !document.previewController)) {
@@ -394,19 +450,23 @@ void UIEditorScene::DrawPreview(Document& document) {
 	}
 	ImGui::Checkbox("選択中のスプライトのみ表示", &document.solo);
 	ImGui::TextDisabled("プレビュー（1920 × 1080）  選択したスプライトをドラッグして移動");
+
+	// 基準解像度の画面が収まる縮尺と表示領域を求める。
 	const auto available = ImGui::GetContentRegionAvail();
-	const float scale = (std::min)(available.x / UILayout::Width, available.y / UILayout::Height);
+	const float scale = (std::min)(available.x / UILayout::Sprite::kReferenceWidth, available.y / UILayout::Sprite::kReferenceHeight);
 	if (scale <= 0.0f) {
 		return;
 	}
 
 	const auto origin = ImGui::GetCursorScreenPos();
-	const ImVec2 canvasSize{ UILayout::Width * scale, UILayout::Height * scale };
+	const ImVec2 canvasSize{ UILayout::Sprite::kReferenceWidth * scale, UILayout::Sprite::kReferenceHeight * scale };
 	const ImVec2 bottomRight{ origin.x + canvasSize.x, origin.y + canvasSize.y };
 	ImGui::InvisibleButton("Canvas", canvasSize);
 	auto* selected = document.selected ? &document.layout[*document.selected] : nullptr;
 	const bool selectedVisible = selected && UILayout::ShowsForDevice(selected->display, document.previewController);
 	const auto& io = ImGui::GetIO();
+
+	// 選択中のスプライトを押したときだけドラッグ移動を開始する。
 	if (ImGui::IsItemActivated()) {
 		dragging_ = selectedVisible && Contains(SpriteCorners(*selected, origin, scale), io.MousePos);
 	}
@@ -417,6 +477,7 @@ void UIEditorScene::DrawPreview(Document& document) {
 		document.dirty = true;
 	}
 
+	// 現在の入力デバイスと表示条件に合わせてスプライトを描画する。
 	auto* draw = ImGui::GetWindowDrawList();
 	draw->AddRectFilled(origin, bottomRight, IM_COL32(42, 48, 56, 255));
 	draw->PushClipRect(origin, bottomRight, true);

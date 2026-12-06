@@ -4,25 +4,27 @@
 // State
 #include <application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.h>
 
-///-------------------------------------------/// 
-/// 開始時に呼び出す
+///-------------------------------------------///
+/// ボスを停止させ、元の大きさを保存して予備動作を開始する
 ///-------------------------------------------///
 void BossOrbitingOrbsState::Enter(BossEnemy* enemy) {
 	boss_ = enemy;
+
 	// velocityをリセット
 	boss_->SetVelocity({ 0.0f, 0.0f, 0.0f });
+
 	// 現在のスケールを保存
-	state_.scale_ = boss_->GetTransform().scale; 
+	state_.scale_ = boss_->GetTransform().scale;
 
 	// フェーズをAnticipationに設定
 	currentPhase_ = Phase::Anticipation;
 }
 
-///-------------------------------------------/// 
-/// 更新時に呼び出す
+///-------------------------------------------///
+/// 大きさを変える予備動作を進め、ボスの周囲に周回弾を発生させる
 ///-------------------------------------------///
 void BossOrbitingOrbsState::Update() {
-	/// ===フェーズがAnticipation(予備動作)のとき=== ///
+	// フェーズがAnticipation(予備動作)のとき
 	if (currentPhase_ == Phase::Anticipation) {
 		// タイマーを進める
 		state_.anticipationTimer += boss_->GetDeltaTime();
@@ -41,7 +43,7 @@ void BossOrbitingOrbsState::Update() {
 		}
 	}
 
-	/// ===フェーズがStartAttackになったら=== ///
+	// フェーズがStartAttackになったら
 	if (currentPhase_ == Phase::StartAttack) {
 		// 現在のスケールを取得
 		Vector3 currentScale = boss_->GetTransform().scale;
@@ -57,7 +59,6 @@ void BossOrbitingOrbsState::Update() {
 
 		// スケールがほぼ 1.0f に戻りきったら攻撃し、次のステートへ遷移
 		if (std::abs(currentScale.x - 1.0f) <= 0.01f) {
-
 			// スケールを完全に 1.0f にリセット
 			boss_->SetScale({ 1.0f, 1.0f, 1.0f });
 
@@ -72,11 +73,12 @@ void BossOrbitingOrbsState::Update() {
 	}
 }
 
-///-------------------------------------------/// 
-/// 終了時に呼び出す
+///-------------------------------------------///
+/// ボスの大きさを復元し、周回弾攻撃のクールダウンを設定する
 ///-------------------------------------------///
 void BossOrbitingOrbsState::Finalize() {
 	boss_->SetScale(state_.scale_);
+
 	// クールダウンの設定
 	boss_->SetOrbitingOrbsCooldown();
 

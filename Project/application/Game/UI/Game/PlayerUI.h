@@ -6,23 +6,29 @@
 /// ===前方宣言=== ///
 class Player;
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// プレイヤーUI
 ///-------------------------------------------///
 class PlayerUI {
 public:
-
+	/// <summary>
+	/// プレイヤーの HUD を初期化前の状態にする。
+	/// </summary>
 	PlayerUI() = default;
+
+	/// <summary>
+	/// プレイヤーの HP ゲージと操作アイコンを解放する。
+	/// </summary>
 	~PlayerUI();
 
 	/// <summary>
-	/// プレイヤーとウィンドウサイズを使用して初期化します。
+	/// レイアウトから HP ゲージと移動・回避・攻撃の表示を初期化する。
 	/// </summary>
 	/// <param name="player">初期化するプレイヤーへのポインター。</param>
 	void Initialize(Player* player, const UILayout::Layout& layout, Vector2 scale);
 
 	/// <summary>
-	/// 更新処理
+	/// 現在の入力と攻撃状態を読み取り、プレイヤーの HUD を更新する。
 	/// </summary>
 	void Update(bool beamFired);
 
@@ -58,13 +64,18 @@ private:
 	Vector4 cooldownColor_ = { 1.0f, 1.0f, 0.0f, 1.0f }; // クールダウンカラー
 
 private:
+	/// <summary>
+	/// 入力デバイスと移動入力に合わせて移動ガイドの位置と大きさを更新する。
+	/// </summary>
 	void SpriteUpdate();
 
 	/// <summary>
-	/// 色の更新処理
+	/// 回避中かどうかに応じて回避ガイドの色を更新する。
 	/// </summary>
 	void UpdateDodgeUI();
+
+	/// <summary>
+	/// 攻撃種別の切り替えと、チャージ・発射に応じた攻撃アイコンの表示を更新する。
+	/// </summary>
 	void UpdateAttackUI(bool beamFired, float deltaTime);
-
 };
-

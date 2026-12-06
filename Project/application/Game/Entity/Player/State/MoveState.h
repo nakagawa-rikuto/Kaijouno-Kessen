@@ -11,33 +11,37 @@ namespace MiiEngine {
 	class ParticleGroup;
 }
 
-///=====================================================/// 
+///=====================================================///
 /// MoveState
 ///=====================================================///
 class MoveState : public PlayerState{
 public:
-
+	/// <summary>
+	/// 移動ステートを破棄する。
+	/// </summary>
 	~MoveState() override = default;
 
 	/// <summary>
-	/// ステートに入った時に呼ばれる処理
+	/// 移動ステートの状態を初期化し、移動アニメーションを再生する。
 	/// </summary>
 	/// <param name="player">処理対象のプレイヤーを指すポインタ。状態遷移時にプレイヤーに対する初期化や設定を行うために使用される。</param>
 	/// <param name="camera">状態で使用するゲームカメラを指すポインタ。表示や視点の初期設定に使用される。</param>
 	void Enter(Player* player, MiiEngine::CameraCommon* camera) override;
 
 	/// <summary>
-	/// ステート時の更新処理
+	/// 攻撃・回避への遷移を確認し、移動とカメラ操作を処理する。
 	/// </summary>
 	void Update() override;
 
-	// 移動後の足元に水しぶきと波紋を出す。
+	/// <summary>
+	/// 接地中の移動に応じて波紋を作り、水しぶきの発生位置を更新する。
+	/// </summary>
 	void UpdateMovementSplash(const Vector3& previousPosition);
 
 	/// <summary>
-	/// ステートの終了処理
+	/// 移動中の水しぶきを止め、カメラ入力とステートの参照を解除する。
 	/// </summary>
-	void Finalize() override;	
+	void Finalize() override;
 
 private:
 	/// ===状態=== ///
@@ -52,28 +56,30 @@ private:
 	float rippleCooldown_ = 0.0f;
 
 private:
+	/// <summary>
+	/// 移動中の水しぶきを停止し、発生の間隔をリセットする。
+	/// </summary>
 	void StopMovementSplash();
 
 	/// <summary>
-	/// 移動処理
+	/// デバイス別の移動入力を取得し、移動または減速を実行する。
 	/// </summary>
 	void Move();
 
 	/// <summary>
-	/// 動きを適用します。
+	/// カメラの向きを基準に移動方向を求め、速度とプレイヤーの回転を更新する。
 	/// </summary>
 	/// <param name="input">入力を表す2Dベクトル。</param>
 	void ApplyMovement(const Vector2& input);
 
 	/// <summary>
-	/// カメラの回転処理
+	/// デバイスに応じてカメラの回転入力を組み立てる。
 	/// </summary>
 	void CameraRotation();
 
 	/// <summary>
-	/// カメラの回転を適用。
+	/// 追従カメラに入力を送り、移動中の向きにヨーの差分を反映する。
 	/// </summary>
 	/// <param name="input"></param>
 	void ApplyCameraRotation(const Vector2& input);
 };
-

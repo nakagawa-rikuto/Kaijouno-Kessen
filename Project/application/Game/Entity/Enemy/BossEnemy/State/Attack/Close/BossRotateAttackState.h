@@ -5,27 +5,30 @@
 #include <Math/Vector3.h>
 #include <Math/Quaternion.h>
 
-///=====================================================/// 
+///=====================================================///
 /// BossRotateAttackState
 /// 突き攻撃の状態を表すクラス
 ///=====================================================///
 class BossRotateAttackState : public BossState {
 public:
+	/// <summary>
+	/// 回転攻撃ステートを破棄する。
+	/// </summary>
 	~BossRotateAttackState() override = default;
 
 	/// <summary>
-	/// 初期化処理
+	/// ボスを停止させ、回転攻撃の溜めとパーティクルを開始する。
 	/// </summary>
 	/// <param name="enemy">状態に入るボスエネミーへのポインタ。</param>
 	void Enter(BossEnemy* enemy) override;
 
 	/// <summary>
-	/// 更新処理
+	/// 回転攻撃を進めてボスの向きと武器位置を反映し、終了後に移動へ戻る。
 	/// </summary>
 	void Update() override;
 
 	/// <summary>
-	/// 終了処理
+	/// パーティクルと武器を停止し、回転攻撃のクールダウンを設定する。
 	/// </summary>
 	void Finalize() override;
 
@@ -52,38 +55,36 @@ private:
 	bool isAttacking_ = false;
 
 	// 攻撃終了フラグ
-	bool isFinished_ = false; 
+	bool isFinished_ = false;
 
 private:
-
 	/// <summary>
-	/// 攻撃開始処理
+	/// ボスの開始姿勢を保存し、回転攻撃の溜めを開始する。
 	/// </summary>
 	void StartAttack();
 
 	/// <summary>
-	/// タイマーの更新
+	/// 現在フェーズの経過時間を進める。
 	/// </summary>
 	void UpdateTimer();
 
 	/// <summary>
-	/// 攻撃の更新を実行します。
+	/// 溜め・回転攻撃・姿勢の復帰をフェーズごとに進める。
 	/// </summary>
 	void UpdateAttack();
 
 	/// <summary>
-	/// 予備動作の更新を実行します。	
+	/// 溜めの時間が経過したら武器を有効化する。
 	/// </summary>
 	void UpdateWindUp();
 
 	/// <summary>
-	/// 攻撃の更新を実行します。
+	/// ボスを Y 軸回りに回転させ、武器の位置を更新する。
 	/// </summary>
 	void UpdateStrike();
 
 	/// <summary>
-	/// 回復の更新を実行します。
+	/// ボスの回転と武器の位置を攻撃後の姿勢へ補間する。
 	/// </summary>
 	void UpdateRecovery();
 };
-

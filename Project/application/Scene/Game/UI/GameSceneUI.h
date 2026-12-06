@@ -11,27 +11,41 @@
 class Player;
 class BossEnemy;
 
-///=====================================================/// 
+///=====================================================///
 /// GameSceneUI
 ///=====================================================///
 class GameSceneUI {
 public:
-
+	/// <summary>
+	/// ゲーム画面の HUD を初期化前の状態にする。
+	/// </summary>
 	GameSceneUI() = default;
+
+	/// <summary>
+	/// プレイヤーとボスの UI、照準、追加スプライトを破棄する。
+	/// </summary>
 	~GameSceneUI() = default;
 
 	/// <summary>
-	/// 初期化処理
+	/// レイアウトから操作ガイド、HP ゲージ、照準の基準位置とサイズを初期化する。
 	/// </summary>
 	/// <param name="player">初期化するプレイヤーへのポインタ。</param>
 	/// <param name="boss">初期化するボスエネミーへのポインタ。</param>
 	void Initialize(Player* player, BossEnemy* boss);
 
 	/// <summary>
-	/// 更新処理
+	/// プレイヤーとボスの HUD に現在の状態を反映する。
 	/// </summary>
 	void Update(bool beamFired = false);
+
+	/// <summary>
+	/// 入力デバイスに応じて表示する操作ガイドを切り替える。
+	/// </summary>
 	void UpdateInputGuides();
+
+	/// <summary>
+	/// 遠距離攻撃の照準を更新し、ロックオン位置とチャージ状態を反映する。
+	/// </summary>
 	void UpdateReticle(const std::optional<Vector3>& lockTarget, bool isVisible);
 
 private:
@@ -54,4 +68,3 @@ private:
 	std::vector<HudSprite> hudSprites_;
 	std::vector<std::unique_ptr<Object2d>> customSprites_;
 };
-

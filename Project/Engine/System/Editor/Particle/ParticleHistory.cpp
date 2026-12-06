@@ -1,12 +1,11 @@
 #include "ParticleHistory.h"
 
-
 namespace MiiEngine {
-	///-------------------------------------------/// 
-	/// 状態の保存
+	///-------------------------------------------///
+	/// 現在の編集状態を記録し、やり直し履歴と上限を超えた履歴を破棄する
 	///-------------------------------------------///
 	void ParticleHistory::PushState(const ParticleEffectDefinition& state) {
-		// もし過去の状態に戻っている途中で新しい操作をしたら、それ以降の未来（Redo履歴）を消す
+		// Undo 後に編集した場合は、現在位置より後ろのやり直し履歴を破棄する。
 		if (currentIndex_ < static_cast<int>(history_.size()) - 1) {
 			history_.erase(history_.begin() + currentIndex_ + 1, history_.end());
 		}
@@ -15,25 +14,25 @@ namespace MiiEngine {
 		history_.push_back(state);
 		currentIndex_ = static_cast<int>(history_.size()) - 1;
 
-		// メモリの無駄を防ぐため、履歴の上限（例：50回）を超えたら古いものを消す処理を入れても良いです
-		if (history_.size() > 50) {
+		// 上限を超えたら最も古い状態を取り除く。
+		if (history_.size() > kMaxHistorySize_) {
 			history_.erase(history_.begin());
 			currentIndex_--;
 		}
 	}
 
-	///-------------------------------------------/// 
-	/// 元に戻すことができるか
+	///-------------------------------------------///
+	/// 履歴を 1 つ前へ戻せるかを返す
 	///-------------------------------------------///
 	bool ParticleHistory::CanUndo() const { return currentIndex_ > 0; }
 
-	///-------------------------------------------/// 
-	/// やり直すことができるか
+	///-------------------------------------------///
+	/// 履歴を 1 つ先へ進められるかを返す
 	///-------------------------------------------///
 	bool ParticleHistory::CanRedo() const { return currentIndex_ < static_cast<int>(history_.size()) - 1; }
 
-	///-------------------------------------------/// 
-	/// Undoした後の状態を返す
+	///-------------------------------------------///
+	/// 履歴を 1 つ前へ戻し、その時点のエフェクト定義を返す
 	///-------------------------------------------///
 	ParticleEffectDefinition ParticleHistory::Undo() {
 		if (CanUndo()) {
@@ -42,8 +41,8 @@ namespace MiiEngine {
 		return history_[currentIndex_];
 	}
 
-	///-------------------------------------------/// 
-	/// Redoした後の状態を返す
+	///-------------------------------------------///
+	/// 履歴を 1 つ先へ進め、その時点のエフェクト定義を返す
 	///-------------------------------------------///
 	ParticleEffectDefinition ParticleHistory::Redo() {
 		if (CanRedo()) {
@@ -52,8 +51,8 @@ namespace MiiEngine {
 		return history_[currentIndex_];
 	}
 
-	///-------------------------------------------/// 
-	/// 履歴をリセット
+	///-------------------------------------------///
+	/// 保存した編集状態を取り除き、履歴の位置をリセットする
 	///-------------------------------------------///
 	void ParticleHistory::ClearHistory() {
 		history_.clear();

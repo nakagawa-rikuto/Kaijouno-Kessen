@@ -8,15 +8,21 @@
 #include <cmath>
 
 namespace {
-	constexpr int kController = 0;
-	constexpr int kMaxVolume = 100;
+	///-------------------------------------------///
+	/// 選択中の項目を元の透明度を保った黄色で表示する
+	///-------------------------------------------///
 	Vector4 Highlight(const Vector4& color, bool selected) {
 		return selected ? Vector4{ 1.0f, 1.0f, 0.0f, color.w } : color;
 	}
 }
 
+///-------------------------------------------///
+/// タイトルまたはゲーム中のレイアウトでオプション画面を作る
+///-------------------------------------------///
 void OptionUI::Initialize(Context context) {
 	context_ = context;
+
+	// タイトルとゲーム中で使うレイアウトを切り替える。
 	const auto screen = context_ == Context::Game ? UILayout::Screen::GameOption : UILayout::Screen::TitleOption;
 	const auto layout = UILayout::Load(screen);
 	const auto scale = Service::Sprite::GetBaseScale();
@@ -24,6 +30,7 @@ void OptionUI::Initialize(Context context) {
 		UILayout::InitializeSprite(sprite, UILayout::Get(layout, id), scale);
 	};
 
+	// オプションの各スプライトを作り、ゲーム中はタイトルへ戻る項目も追加する。
 	initialize(dimSprite_, "dim");
 	initialize(volumeLabel_, "volumeLabel");
 	initialize(volumeTrack_, "volumeTrack");
@@ -34,6 +41,7 @@ void OptionUI::Initialize(Context context) {
 		titleLabelColor_ = titleLabel_.GetColor();
 	}
 
+	// 音量バーと強調表示に使う元のサイズ・色を保存する。
 	volumeFillSize_ = volumeFill_.GetSize();
 	volumeLabelColor_ = volumeLabel_.GetColor();
 	volumeFillColor_ = volumeFill_.GetColor();
@@ -42,41 +50,50 @@ void OptionUI::Initialize(Context context) {
 	SetVisible(false);
 }
 
+///-------------------------------------------///
+/// 現在のマスター音量を読み取り、音量の行を選択して画面を開く
+///-------------------------------------------///
 void OptionUI::Open() {
 	selectedRow_ = Row::Volume;
-	volume_ = std::clamp(static_cast<int>(std::lround(Service::Audio::GetAllVolumeSound() * kMaxVolume)),
-		0, kMaxVolume);
+	volume_ = std::clamp(static_cast<int>(std::lround(Service::Audio::GetAllVolumeSound() * kMaxVolume_)),
+		0, kMaxVolume_);
 	SetVisible(true);
 	UpdateSprites();
 }
 
+///-------------------------------------------///
+/// 選択や音量変更を処理し、閉じるまたはタイトルへ戻る操作を返す
+///-------------------------------------------///
 OptionUI::Action OptionUI::Update() {
-	if (Service::Input::TriggerButton(kController, ControllerButtonType::B) ||
+	// キャンセル入力で表示を閉じる。
+	if (Service::Input::TriggerButton(kController_, ControllerButtonType::B) ||
 		Service::Input::TriggerKey(DIK_ESCAPE) ||
-		(context_ == Context::Game && Service::Input::TriggerButton(kController, ControllerButtonType::Start))) {
+		(context_ == Context::Game && Service::Input::TriggerButton(kController_, ControllerButtonType::Start))) {
 		SetVisible(false);
 		return Action::Close;
 	}
 
-	const bool up = Service::Input::TriggerButton(kController, ControllerButtonType::DPadUP) ||
+	// 上下の入力を読み取り、画面にある項目の範囲で選択を循環させる。
+	const bool up = Service::Input::TriggerButton(kController_, ControllerButtonType::DPadUP) ||
 		Service::Input::TriggerKey(DIK_UP) || Service::Input::TriggerKey(DIK_W);
-	const bool down = Service::Input::TriggerButton(kController, ControllerButtonType::DPadDOWN) ||
+	const bool down = Service::Input::TriggerButton(kController_, ControllerButtonType::DPadDOWN) ||
 		Service::Input::TriggerKey(DIK_DOWN) || Service::Input::TriggerKey(DIK_S);
 	const int rowCount = static_cast<int>(context_ == Context::Game ? Row::Count : Row::Title);
 	const int nextRow = static_cast<int>(selectedRow_) + static_cast<int>(down) - static_cast<int>(up);
 	selectedRow_ = static_cast<Row>((nextRow + rowCount) % rowCount);
 
+	// 音量の行では左右の入力を反映し、それ以外では決定操作を受け付ける。
 	if (selectedRow_ == Row::Volume) {
-		const bool left = Service::Input::PushButton(kController, ControllerButtonType::DPadLEFT) ||
+		const bool left = Service::Input::PushButton(kController_, ControllerButtonType::DPadLEFT) ||
 			Service::Input::PushKey(DIK_LEFT) || Service::Input::PushKey(DIK_A);
-		const bool right = Service::Input::PushButton(kController, ControllerButtonType::DPadRIGHT) ||
+		const bool right = Service::Input::PushButton(kController_, ControllerButtonType::DPadRIGHT) ||
 			Service::Input::PushKey(DIK_RIGHT) || Service::Input::PushKey(DIK_D);
-		const int nextVolume = std::clamp(volume_ + static_cast<int>(right) - static_cast<int>(left), 0, kMaxVolume);
+		const int nextVolume = std::clamp(volume_ + static_cast<int>(right) - static_cast<int>(left), 0, kMaxVolume_);
 		if (nextVolume != volume_) {
 			volume_ = nextVolume;
-			Service::Audio::AllVolumeSound(static_cast<float>(volume_) / kMaxVolume);
+			Service::Audio::AllVolumeSound(static_cast<float>(volume_) / kMaxVolume_);
 		}
-	} else if (Service::Input::TriggerButton(kController, ControllerButtonType::A) ||
+	} else if (Service::Input::TriggerButton(kController_, ControllerButtonType::A) ||
 		Service::Input::TriggerKey(DIK_SPACE) || Service::Input::TriggerKey(DIK_RETURN)) {
 		SetVisible(false);
 		return selectedRow_ == Row::Close ? Action::Close : Action::ReturnToTitle;
@@ -86,6 +103,9 @@ OptionUI::Action OptionUI::Update() {
 	return Action::None;
 }
 
+///-------------------------------------------///
+/// オプション画面のスプライトの表示状態を切り替える
+///-------------------------------------------///
 void OptionUI::SetVisible(bool visible) {
 	dimSprite_.SetIsDraw(visible);
 	volumeLabel_.SetIsDraw(visible);
@@ -98,6 +118,9 @@ void OptionUI::SetVisible(bool visible) {
 	}
 }
 
+///-------------------------------------------///
+/// 音量バーの長さと、選択行の強調表示を更新する
+///-------------------------------------------///
 void OptionUI::UpdateSprites() {
 	volumeLabel_.SetColor(Highlight(volumeLabelColor_, selectedRow_ == Row::Volume));
 	volumeFill_.SetColor(Highlight(volumeFillColor_, selectedRow_ == Row::Volume));
@@ -106,7 +129,7 @@ void OptionUI::UpdateSprites() {
 		titleLabel_.SetColor(Highlight(titleLabelColor_, selectedRow_ == Row::Title));
 	}
 
-	const float fillRatio = static_cast<float>(volume_) / kMaxVolume;
+	const float fillRatio = static_cast<float>(volume_) / kMaxVolume_;
 	volumeFill_.SetIsDraw(volume_ > 0);
 	volumeFill_.SetSize({ volumeFillSize_.x * fillRatio, volumeFillSize_.y });
 }

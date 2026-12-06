@@ -19,50 +19,52 @@
 // Math
 #include <Math/sMath.h>
 
-///-------------------------------------------/// 
-/// 開始時に呼び出す
+///-------------------------------------------///
+/// ボスを参照し、移動開始時の速度をリセットする
 ///-------------------------------------------///
 void BossMoveState::Enter(BossEnemy* enemy) {
 	boss_ = enemy;
-	// velocityをリセット
+
+	// 前の行動で設定された移動速度をリセットする。
 	boss_->SetVelocity({ 0.0f, 0.0f, 0.0f });
 }
 
-///-------------------------------------------/// 
-/// 更新時に呼び出す
+///-------------------------------------------///
+/// 接地と攻撃条件を確認し、行動を切り替えなければ移動と波紋を更新する
 ///-------------------------------------------///
 void BossMoveState::Update() {
+	// 地上戦への移行後、ボスが着地するまで新しい攻撃の選択を保留する。
 	if (!boss_->IsFirstPhase()) {
 		const float groundCenterY = boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y;
 		if (boss_->GetTransform().translate.y > groundCenterY + 0.05f) {
-			// 空中戦の攻撃終了後は、地面に着くまで攻撃選択を待つ
+			// 空中からの降下を進め、水面に波紋を出す。
 			UpdateMove();
 			boss_->GetGroundOcean()->AddRipple(boss_->GetTransform().translate, 1.0f, 0.1f);
 			return;
 		}
 	}
 
-	/// ===Stateの変更=== ///
+	// 射程とクールダウンを確認し、実行できる攻撃があれば切り替える。
 	if (ChangeStateIfNeeded()) {
 		return;
 	}
 
-	/// ===移動処理=== ///
+	// 攻撃を切り替えなかった場合は周回移動を進める。
 	UpdateMove();
 
-	/// ===波紋の生成=== ///
+	// 波紋の生成
 	boss_->GetGroundOcean()->AddRipple(boss_->GetTransform().translate, 1.0f, 0.1f);
 }
 
-///-------------------------------------------/// 
-/// 終了時に呼び出す
+///-------------------------------------------///
+/// 移動ステートが保持するボスの参照を解除する
 ///-------------------------------------------///
 void BossMoveState::Finalize() {
 	BossState::Finalize();
 }
 
-///-------------------------------------------/// 
-/// 移動処理を更新する。
+///-------------------------------------------///
+/// プレイヤーとの距離に応じて接近・周回し、ボスの高さと向きを更新する
 ///-------------------------------------------///
 void BossMoveState::UpdateMove() {
 	const auto& component = boss_->GetComponentParameters().move;
@@ -70,6 +72,8 @@ void BossMoveState::UpdateMove() {
 	const float orbitRadius = isAirBattle ? kAirOrbitRadius : kGroundOrbitRadius;
 	const float moveSpeed = (std::max)(component.moveSpeed, 0.0f);
 	const Vector3 bossPosition = boss_->GetTransform().translate;
+
+	// 周回の基準になるプレイヤーとの水平距離と向きを求める。
 	Vector3 fromPlayer = bossPosition - boss_->GetPlayer()->GetTransform().translate;
 	fromPlayer.y = 0.0f;
 	const float distance = Length(fromPlayer);
@@ -91,6 +95,8 @@ void BossMoveState::UpdateMove() {
 		nextOffset = { nextOffset.x * cosAngle - nextOffset.z * sinAngle, 0.0f,
 			nextOffset.x * sinAngle + nextOffset.z * cosAngle };
 	}
+
+	// 水平移動に、戦闘フェーズに応じた上下方向の速度を加える。
 	Vector3 velocity = nextOffset - fromPlayer;
 	if (isAirBattle) {
 		// 前半は地面から一定の高さを保ってホバリングする
@@ -108,11 +114,10 @@ void BossMoveState::UpdateMove() {
 	const float t = (std::min)(component.rotationSpeed * boss_->GetDeltaTime(), 1.0f);
 	Quaternion rotate = Math::SLerp(boss_->GetTransform().rotate, targetRotate, t);
 	boss_->SetRotate(rotate);
-
 }
 
-///-------------------------------------------/// 
-/// Stateの変更が必要か判定して、必要なら変更する。
+///-------------------------------------------///
+/// 戦闘フェーズ・距離・クールダウンに応じて次の攻撃を選ぶ
 ///-------------------------------------------///
 bool BossMoveState::ChangeStateIfNeeded() {
 #ifdef USE_IMGUI
@@ -137,6 +142,7 @@ bool BossMoveState::ChangeStateIfNeeded() {
 		return false;
 	}
 
+	// 地上戦で使える攻撃を距離と優先順に従って調べる。
 	const float dist = CalcDistToPlayer();
 #ifdef DEBUG
 	if (boss_->CanParabolicShot(dist)) {
@@ -145,7 +151,7 @@ bool BossMoveState::ChangeStateIfNeeded() {
 		return true;
 	}
 #else
-	/// ===遷移状態の判定=== ///
+	// 遷移状態の判定
 	if (boss_->CanRotateAttack(dist)) {
 		// Rotate攻撃へ遷移
 		boss_->ChangeState(std::make_unique<BossRotateAttackState>());

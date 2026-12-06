@@ -10,8 +10,8 @@
 #include <cmath>
 #include <numbers>
 
-///-------------------------------------------/// 
-/// デストラクタ
+///-------------------------------------------///
+/// プレイヤーの HP ゲージと操作アイコンを解放する
 ///-------------------------------------------///
 PlayerUI::~PlayerUI() {
 	moveUI_.reset();
@@ -19,8 +19,8 @@ PlayerUI::~PlayerUI() {
 	hpUI_.reset();
 }
 
-///-------------------------------------------/// 
-/// 初期化処理
+///-------------------------------------------///
+/// レイアウトから HP ゲージと移動・回避・攻撃の表示を初期化する
 ///-------------------------------------------///
 void PlayerUI::Initialize(Player* player, const UILayout::Layout& layout, Vector2 scale) {
 	player_ = player;
@@ -52,8 +52,8 @@ void PlayerUI::Initialize(Player* player, const UILayout::Layout& layout, Vector
 	hpUI_->Initialize(layout, "player.hp", scale, static_cast<float>(player_->GetHP()));
 }
 
-///-------------------------------------------/// 
-/// 更新処理
+///-------------------------------------------///
+/// 現在の入力と攻撃状態を読み取り、プレイヤーの HUD を更新する
 ///-------------------------------------------///
 void PlayerUI::Update(bool beamFired) {
 	const float deltaTime = player_->GetDeltaTime();
@@ -63,21 +63,21 @@ void PlayerUI::Update(bool beamFired) {
 	hpUI_->Update(deltaTime, static_cast<float>(player_->GetHP()));
 }
 
-///-------------------------------------------/// 
-/// スプライトの更新処理
+///-------------------------------------------///
+/// 入力デバイスと移動入力に合わせて移動ガイドの位置と大きさを更新する
 ///-------------------------------------------///
 void PlayerUI::SpriteUpdate() {
-
-	/// ===入力値の取得=== ///
+	// 入力値の取得
 	Vector2 leftStickValue = player_->GetLeftStickValue();
 	leftStickValue.y *= -1.0f;
 	Vector2 keybordValue = player_->GetKeybordValue();
 	keybordValue.y *= -1.0f;
 
-	/// ===位置の更新=== ///
+	// 位置の更新
 	DeviceType activeDevice = Service::Input::GetActiveDevice();
 	bool isValue = false;
 	Vector2 moveValue = { 0.0f, 0.0f };
+
 	// デバイスの判定
 	if (activeDevice == DeviceType::Controller) {
 		isValue = std::abs(leftStickValue.x) > 0.1f || std::abs(leftStickValue.y) > 0.1f;
@@ -89,6 +89,7 @@ void PlayerUI::SpriteUpdate() {
 
 	// 移動UIの位置更新
 	moveUI_->SetPosition(moveUIPos_ + moveValue * 5.0f);
+
 	// 移動UIのサイズ更新
 	if (isValue) {
 		moveUI_->SetSize(moveSize_ * 1.2f);
@@ -97,6 +98,9 @@ void PlayerUI::SpriteUpdate() {
 	}
 }
 
+///-------------------------------------------///
+/// 回避中かどうかに応じて回避ガイドの色を更新する
+///-------------------------------------------///
 void PlayerUI::UpdateDodgeUI() {
 	if (player_->GetActiveDodgeFlag()) {
 		dodgeUI_->SetSize(dodgeSize_ * 1.2f);
@@ -110,6 +114,9 @@ void PlayerUI::UpdateDodgeUI() {
 	}
 }
 
+///-------------------------------------------///
+/// 攻撃種別の切り替えと、チャージ・発射に応じた攻撃アイコンの表示を更新する
+///-------------------------------------------///
 void PlayerUI::UpdateAttackUI(bool beamFired, float deltaTime) {
 	constexpr float switchDuration = 0.28f;
 	constexpr float shotFlashDuration = 0.22f;
@@ -126,11 +133,13 @@ void PlayerUI::UpdateAttackUI(bool beamFired, float deltaTime) {
 		(swordIcon_.position.x - beamIcon_.position.x) * arc
 	};
 
+	// 発射時の点滅を開始または減衰させ、近接攻撃とチャージの状態を取得する。
 	beamFlashRemaining_ = beamFired ? shotFlashDuration : (std::max)(0.0f, beamFlashRemaining_ - deltaTime);
 	const bool meleeActive = player_->IsMeleeAttacking();
 	const bool beamCharging = player_->IsChargingBeam();
 	const bool beamFlashing = beamFlashRemaining_ > 0.0f;
 
+	// アイコンの位置を補間し、選択中か攻撃中かで大きさと透明度を調節する。
 	const auto setIcon = [&](AttackIcon& icon, const Vector2& other, float travel, float side, float emphasis,
 		const Vector4& color, bool attacking) {
 		icon.sprite->SetPosition({
@@ -144,6 +153,7 @@ void PlayerUI::UpdateAttackUI(bool beamFired, float deltaTime) {
 		});
 	};
 
+	// 攻撃中、チャージ中、発射直後の状態に対応する色を反映する。
 	const auto& swordColor = meleeActive ? activeColor_ : swordIcon_.color;
 	const auto& beamColor = beamFlashing ? activeColor_ : beamCharging ? cooldownColor_ : beamIcon_.color;
 	setIcon(swordIcon_, beamIcon_.position, progress, 1.0f, 1.0f - progress, swordColor, meleeActive);

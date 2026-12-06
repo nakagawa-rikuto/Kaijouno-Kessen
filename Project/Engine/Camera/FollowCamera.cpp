@@ -14,87 +14,112 @@
 #include <numbers>
 
 namespace MiiEngine {
-	constexpr float kMinCameraHeight = 0.5f;
-
-	///-------------------------------------------/// 
-	/// デストラクタ
+	///-------------------------------------------///
+	/// 追従対象の位置と回転への参照を解除する
 	///-------------------------------------------///
 	FollowCamera::~FollowCamera() {
 		targetPos_ = nullptr;
 		targetRot_ = nullptr;
 	}
 
-	///-------------------------------------------/// 
-	/// FollowCameraの設定
+	///-------------------------------------------///
+	/// 追従位置を計算する方式を切り替える
 	///-------------------------------------------///
 	void FollowCamera::SetFollowCamera(FollowCameraType type) {
 		followType_ = type;
 	}
 
-	///-------------------------------------------/// 
-	/// Getter
 	///-------------------------------------------///
-	// 追従のオフセットを取得
+	/// 追従処理が保持するオフセットを返す
+	///-------------------------------------------///
 	const Vector3& FollowCamera::GetOffset() const { return offset_; }
-	// 回転型追従カメラのオフセットを取得
+
+	///-------------------------------------------///
+	/// 回転追従で回転を適用する前の基準オフセットを返す
+	///-------------------------------------------///
 	const Vector3& FollowCamera::GetOrbitingOffset() const { return OrbitingOffset_; }
 
-	///-------------------------------------------/// 
-	/// Setter
 	///-------------------------------------------///
-	// 追従対象の座標を設定
+	/// 追従対象の位置と回転を参照するためのポインターを設定する
+	///-------------------------------------------///
 	void FollowCamera::SetTarget(Vector3* position, Quaternion* rotation) {
 		targetPos_ = position;
 		targetRot_ = rotation;
 	}
 
+	///-------------------------------------------///
+	/// 注視点の設定または解除を行い、新しくロックオンしたときの方位を記録する
+	///-------------------------------------------///
 	void FollowCamera::SetLockOnTarget(const std::optional<Vector3>& position) {
+		// ロックオン開始時のカメラ方位を覚え、注視点が真上にある場合にも使えるようにする。
 		if (position && !lockOnTarget_) {
 			lockOnYaw_ = Math::GetYAngle(transform_.rotate);
 		}
 		lockOnTarget_ = position;
 	}
-	// 追従のオフセット
+
+	///-------------------------------------------///
+	/// 通常の追従に使う基準オフセットを設定する
+	///-------------------------------------------///
 	void FollowCamera::SetOffset(const Vector3& offset) { offset_ = offset; }
+
+	///-------------------------------------------///
+	/// 回転追従で使う基準オフセットを設定する
+	///-------------------------------------------///
 	void FollowCamera::SetOrbitingOffset(const Vector3& offset) { OrbitingOffset_ = offset; }
-	// 追従速度を設定
+
+	///-------------------------------------------///
+	/// 追従位置の補間係数を設定する
+	///-------------------------------------------///
 	void FollowCamera::SetFollowSpeed(float speed) { followSpeed_ = speed; }
-	// 回転補間速度
+
+	///-------------------------------------------///
+	/// 追従時の回転の補間係数を設定する
+	///-------------------------------------------///
 	void FollowCamera::SetLerpSpeed(float speed) { rotationLerpSpeed_ = speed; }
-	// 回転の重み
+
+	///-------------------------------------------///
+	/// 回転追従や見下ろし追従に使うスティック入力を保存する
+	///-------------------------------------------///
 	void FollowCamera::SetStick(const Vector2& stickValue) { stickValue_ = stickValue; }
-	// 追従処理の有効設定
+
+	///-------------------------------------------///
+	/// 追従対象に合わせてカメラを更新するか設定する
+	///-------------------------------------------///
 	void FollowCamera::SetFollowEnabled(bool enabled) { isFollowEnabled_ = enabled; }
 
-	///-------------------------------------------/// 
-	/// 初期化
+	///-------------------------------------------///
+	/// カメラ共通の設定と行列を初期化し、追従カメラの種別を設定する
 	///-------------------------------------------///
 	void FollowCamera::Initialize() {
 		// 基底クラスの初期化を呼ぶ
 		CameraCommon::Initialize();
+
 		// タイプ設定
 		cameraType_ = CameraType::Follow;
 	}
 
-	///-------------------------------------------/// 
-	/// 更新
+	///-------------------------------------------///
+	/// 有効な追従を処理し、シェイクと描画用の行列を更新する
 	///-------------------------------------------///
 	void FollowCamera::Update() {
+		// 追従を有効にしており、対象の位置と回転を参照できる場合に追従処理を行う。
 		if (isFollowEnabled_ && targetPos_ && targetRot_) {
-			// 追従処理
 			UpdateFollowCamera();
 		}
 
-		// 基底クラスの更新を呼ぶ
+		// 追従後の位置と向きで、シェイクと描画用の行列を更新する。
 		CameraCommon::Update();
 	}
 
-	///-------------------------------------------/// 
-	/// ImGui情報の更新
+	///-------------------------------------------///
+	/// 追従オフセット・補間係数と共通のカメラ設定を表示する
 	///-------------------------------------------///
 	void FollowCamera::ImGuiUpdate() {
 #ifdef USE_IMGUI
 		ImGui::Begin("FollowCamera");
+
+		// 追従位置と回転の調整値を編集する。
 		ImGui::DragFloat3("Offset", &offset_.x, 0.01f);
 		ImGui::DragFloat3("OrbitingOffset_", &OrbitingOffset_.x, 0.01f);
 		ImGui::DragFloat("followSpeed_", &followSpeed_, 0.01f);
@@ -104,56 +129,47 @@ namespace MiiEngine {
 #endif // USE_IMGUI
 	}
 
-	///-------------------------------------------/// 
-	/// デバッグ用の更新
+	///-------------------------------------------///
+	/// 回転追従中のマウス入力を周回・パン・ズームに反映する
 	///-------------------------------------------///
 	void FollowCamera::DebugUpdate() {
 #ifdef USE_IMGUI
 
 		// 回転可能型カメラのデバッグ操作
 		if (isFollowEnabled_ && targetPos_ && followType_ == FollowCameraType::Orbiting && !lockOnTarget_) {
-
-			// マウスの移動量を取得
+			// 回転とパンに共通で使うマウスの移動量を取得する。
 			Vector2 mouseDelta = {
 				static_cast<float>(Service::Input::GetMouseDeltaX()),
 				static_cast<float>(Service::Input::GetMouseDeltaY())
 			};
 
-			// 右クリック状態でマウスを操作することでカメラを回転させる。（例ブレンダー）
+			// 右ドラッグで対象を中心にカメラの位置と向きを回転させる。
 			if (Service::Input::PushMouse(MouseButtonType::Right)) {
-				// マウス感度の設定
+				// マウスの移動量を回転角度に変換する。
 				const float mouseSensitivity = 0.003f;
 
-				// マウスの移動量を回転角度に変換
 				float deltaYaw = mouseDelta.x * mouseSensitivity;    // 左右回転（Yaw）
 				float deltaPitch = -mouseDelta.y * mouseSensitivity; // 上下回転（Pitch）
 
-				// ターゲット位置からカメラ位置へのベクトルを取得
+				// 対象から見たカメラの位置と、ヨー・ピッチの回転軸を求める。
 				Vector3 toCamera = transform_.translate - *targetPos_;
-
-				// Yaw回転（ワールドのY軸周り）
 				Quaternion yawRotation = Math::MakeRotateAxisAngle(Vector3(0, 1, 0), deltaYaw);
 
-				// Pitch回転（カメラの右方向軸周り）
 				Vector3 rightAxis = Math::RotateVector(Vector3(1, 0, 0), transform_.rotate);
 				Quaternion pitchRotation = Math::MakeRotateAxisAngle(rightAxis, deltaPitch);
 
-				// 回転を適用
+				// 両軸の回転を合成し、カメラの姿勢と対象から見た位置に適用する。
 				Quaternion totalRotation = yawRotation * pitchRotation;
 				transform_.rotate = Normalize(totalRotation * transform_.rotate);
 
-				// ターゲットを中心にカメラ位置を回転
 				Vector3 newOffset = Math::RotateVector(toCamera, totalRotation);
 				transform_.translate = *targetPos_ + newOffset;
 			}
 
-			// 中クリック（ホイールクリック）でパン移動
+			// 中ドラッグでカメラと対象を同じ量だけ移動させる。
 			if (Service::Input::PushMouse(MouseButtonType::Scroll)) {
-
-				// マウス感度の設定
+				// パン移動に使うカメラの右方向と上方向を求める。
 				const float mouseSensitivity = 0.005f;
-
-				// カメラの右方向と上方向のベクトルを取得
 				Vector3 rightAxis = Math::RotateVector(Vector3(1, 0, 0), transform_.rotate);
 				Vector3 upAxis = Math::RotateVector(Vector3(0, 1, 0), transform_.rotate);
 
@@ -172,8 +188,7 @@ namespace MiiEngine {
 			// マウスホイールでズーム
 			float wheelDelta = static_cast<float>(Service::Input::GetMouseDeltaScroll());
 			if (debugWheelZoomEnabled_ && wheelDelta != 0.0f) {
-
-				// ズーム感度の設定
+				// 基準オフセットの奥行きにホイール入力を足す。
 				const float zoomSensitivity = 0.05f;
 
 				OrbitingOffset_.z += wheelDelta * zoomSensitivity;
@@ -182,8 +197,8 @@ namespace MiiEngine {
 #endif // USE_IMGUI
 	}
 
-	///-------------------------------------------/// 
-	/// 追従処理
+	///-------------------------------------------///
+	/// 選択した追従方式に対応する更新処理を呼び出す
 	///-------------------------------------------///
 	void FollowCamera::UpdateFollowCamera() {
 		switch (followType_) {
@@ -205,7 +220,9 @@ namespace MiiEngine {
 		}
 	}
 
-	// 回転軸がY座標だけの追従処理
+	///-------------------------------------------///
+	/// 対象のヨーでオフセットを回し、カメラの位置と向きを補間する
+	///-------------------------------------------///
 	void FollowCamera::FollowFixedOffset() {
 		// 目標の回転（Quaternion）の Yaw 成分のみを取得
 		float targetYaw = Math::GetYAngle(*targetRot_);
@@ -224,7 +241,9 @@ namespace MiiEngine {
 		transform_.rotate = Math::SLerp(transform_.rotate, targetYawRotation, rotationLerpSpeed_);
 	}
 
-	// 回転軸がXとY座標の追従処理
+	///-------------------------------------------///
+	/// 対象の回転をオフセットに反映し、目標位置へカメラを補間する
+	///-------------------------------------------///
 	void FollowCamera::FollowInterpolated() {
 		// 目標の回転（Quaternion）を取得
 		Quaternion targetRotation = *targetRot_;
@@ -237,13 +256,13 @@ namespace MiiEngine {
 
 		// カメラの位置を補間（Lerp）で滑らかに移動
 		transform_.translate = Math::Lerp(transform_.translate, targetCameraPos, followSpeed_);
-
-		// カメラの回転をスムーズに補間（SLerp を使用）
-		//transform_.rotate = Math::SLerp(transform_.rotate, targetRotation, rotationLerpSpeed_);
 	}
 
-	// 自分の周りをまわるカメラの追従処理
+	///-------------------------------------------///
+	/// スティック入力またはロックオンに応じて対象の周りのカメラ位置と向きを更新する
+	///-------------------------------------------///
 	void FollowCamera::FollowOrbiting() {
+		// 注視点が設定されている間はロックオン用の追従処理に切り替える。
 		if (lockOnTarget_) {
 			FollowLockOn();
 			return;
@@ -252,7 +271,7 @@ namespace MiiEngine {
 		// クォータニオンで回転を管理
 		Quaternion rotationDelta = Math::IdentityQuaternion();
 
-		// 右スティックのX・Y軸の値を取得 (-32768 ～ 32767)
+		// 右スティックの X と Y をヨーとピッチの入力に使う。
 		float rightStickX = stickValue_.x; // Yaw（左右回転）
 		float rightStickY = stickValue_.y; // Pitch（上下回転）
 
@@ -281,34 +300,35 @@ namespace MiiEngine {
 		Quaternion pitchRotation = Math::MakeRotateAxisAngle(
 			Math::RotateVector(Vector3(1, 0, 0), yawRotation * transform_.rotate), deltaPitch);
 
-		// 回転の補間
+		// ヨーとピッチを合成して、カメラの累積回転に適用する。
 		rotationDelta = pitchRotation * yawRotation;
-
-		// 累積回転を更新
 		transform_.rotate = rotationDelta * transform_.rotate;
 
-
+		// 周回の基準オフセットを現在のカメラ姿勢で回転する。
 		offset_ = OrbitingOffset_;
-
-		// 回転を適用
 		offset_ = Math::RotateVector(offset_, transform_.rotate);
 
 		// 地面（Y=0）より下にカメラが入る場合、オフセット全体を縮めて地上に留める。
-		if (offset_.y < 0.0f && targetPos_->y + offset_.y < kMinCameraHeight) {
-			const float allowedDrop = (std::max)(targetPos_->y - kMinCameraHeight, 0.0f);
+		if (offset_.y < 0.0f && targetPos_->y + offset_.y < kMinCameraHeight_) {
+			const float allowedDrop = (std::max)(targetPos_->y - kMinCameraHeight_, 0.0f);
 			const float scale = allowedDrop / -offset_.y;
 			offset_ = offset_ * std::clamp(scale, 0.0f, 1.0f);
 		}
 
+		// 対象の位置にオフセットを加え、カメラの最低高度を保証する。
 		transform_.translate = offset_ + *targetPos_;
-		if (transform_.translate.y < kMinCameraHeight) {
-			transform_.translate.y = kMinCameraHeight;
+		if (transform_.translate.y < kMinCameraHeight_) {
+			transform_.translate.y = kMinCameraHeight_;
 		}
 
 		transform_.rotate = Normalize(transform_.rotate); // クォータニオンを正規化して数値誤差を防ぐ
 	}
 
+	///-------------------------------------------///
+	/// 追従対象とロックオンの注視点が画面に収まるよう位置と向きを調整する
+	///-------------------------------------------///
 	void FollowCamera::FollowLockOn() {
+		// フレームの経過時間から方位と回転に使う補間係数を求める。
 		const float blend = std::clamp(12.0f * Service::DeltaTime::GetDeltaTime(), 0.0f, 1.0f);
 		if (blend == 0.0f) {
 			return;
@@ -328,7 +348,7 @@ namespace MiiEngine {
 		const float framingDistance = std::abs(toEnemy.y) * 3.0f - enemyHorizontalDistance;
 		orbitOffset.z = (std::min)(orbitOffset.z, -framingDistance);
 		transform_.translate = *targetPos_ + Math::RotateVector(orbitOffset, Math::RotateY(lockOnYaw_));
-		transform_.translate.y = (std::max)(transform_.translate.y, kMinCameraHeight);
+		transform_.translate.y = (std::max)(transform_.translate.y, kMinCameraHeight_);
 		offset_ = transform_.translate - *targetPos_;
 
 		// カメラから見た両者の方向を合わせ、高低差があっても両者を画面に収める。
@@ -344,19 +364,20 @@ namespace MiiEngine {
 		}
 	}
 
-	// 障害物を避ける追従処理
+	///-------------------------------------------///
+	/// 対象の回転を使って追従位置と向きを決める
+	///-------------------------------------------///
 	void FollowCamera::FollowCollisionAvoidance() {
-		// プレイヤーの回転を基にY軸回転行列を作成
+		// 対象の回転からオフセットを変換し、追従の目標位置を求める。
 		Matrix4x4 rotationMatrix = Math::MakeRotateYMatrix(targetRot_->y);
 
-		// オフセットを回転行列で変換し、適切な位置に調整
 		Vector3 rotatedOffset = Math::TransformVector(offset_, rotationMatrix);
 
 		// 目標位置を算出
 		Vector3 targetCameraPos = *targetPos_ + rotatedOffset;
 
-		// 障害物の有無をチェック（レイキャストを使用予定）
-		bool hitWall = false; // ここにレイキャストを実装する（仮）
+		// レイキャストを実装するまでは、障害物なしとして扱う。
+		bool hitWall = false;
 
 		// 壁がある場合はターゲットに寄る
 		if (hitWall) {
@@ -369,13 +390,14 @@ namespace MiiEngine {
 		transform_.rotate = *targetRot_;
 	}
 
-	///-------------------------------------------/// 
-	/// 上からの見下ろしカメラの追従処理
+	///-------------------------------------------///
+	/// スティック方向に応じた見下ろし位置を求め、現在位置から補間する
 	///-------------------------------------------///
 	void FollowCamera::FollowTopDown() {
 		const float deadzone = 0.1f;
 		const float radius = 15.0f; // 回転半径（お好みで）
 
+		// 追従対象の位置と基準オフセットから、入力がない場合の目標位置を求める。
 		Vector3 desiredPosition = *targetPos_ + offset_; // デフォルト位置（追従対象の真上）
 
 		// スティック入力がある場合はカメラを円運動させる

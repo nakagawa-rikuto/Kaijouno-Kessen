@@ -11,8 +11,8 @@
 using json = nlohmann::json;
 
 namespace {
-	///-------------------------------------------/// 
-	/// JSONからVector3を読み込む 
+	///-------------------------------------------///
+	/// 長さ 3 の JSON 配列をベクトルとして読み込み、形式が合わない場合は既定値を使う
 	///-------------------------------------------///
 	Vector3 ReadVector3(const json& json, const Vector3& defaultValue) {
 		// 配列のサイズが3であることを確認
@@ -23,15 +23,15 @@ namespace {
 		return Vector3{ json[0].get<float>(), json[1].get<float>(), json[2].get<float>() };
 	}
 
-	///-------------------------------------------/// 
-	/// Vector3をJSONに書き込む 
+	///-------------------------------------------///
+	/// 3 次元ベクトルを JSON 配列に変換する
 	///-------------------------------------------///
 	json WriteVector3(const Vector3& v) {
 		return json::array({ v.x, v.y, v.z });
 	}
 
-	///-------------------------------------------/// 
-	/// JSONから値を読み込む 
+	///-------------------------------------------///
+	/// JSON に項目がある場合に、指定型へ変換して出力先に代入する
 	///-------------------------------------------///
 	template<typename T>
 	void ReadValue(const json& json, const char* key, T& out) {
@@ -40,6 +40,9 @@ namespace {
 		}
 	}
 #ifdef USE_IMGUI
+	///-------------------------------------------///
+	/// 指定の下限を設定した数値編集用の ImGui コントロールを表示する
+	///-------------------------------------------///
 	bool DragPositive(const char* label, float& value, float min = 0.0f, const char* format = "%.2f") {
 		return ImGui::DragFloat(label, &value, 0.05f, min, (std::numeric_limits<float>::max)(),
 			format, ImGuiSliderFlags_AlwaysClamp);
@@ -47,19 +50,19 @@ namespace {
 #endif // USE_IMGUI
 }
 
-///-------------------------------------------/// 
-/// ImGui情報の表示
+///-------------------------------------------///
+/// 移動、テレポート、被弾リアクションの設定値を表示する
 ///-------------------------------------------///
 void BossComponent::Information(const Parameters& parameters) {
 #ifdef USE_IMGUI
-	// ===移動=== //
+	// 移動
 	if (ImGui::TreeNode("移動 (Move)")) {
 		ImGui::Text("移動速度: %.2f", parameters.move.moveSpeed);
 		ImGui::Text("回転速度: %.2f", parameters.move.rotationSpeed);
 		ImGui::TreePop();
 	}
 
-	// ===テレポート=== //
+	// テレポート
 	if (ImGui::TreeNode("テレポート (Teleport)")) {
 		ImGui::Text("向き補間速度: %.2f", parameters.teleport.rotationSpeed);
 		ImGui::Text("SpinOut時間: %.2f秒", parameters.teleport.spinOutDuration);
@@ -68,7 +71,7 @@ void BossComponent::Information(const Parameters& parameters) {
 		ImGui::TreePop();
 	}
 
-	// ===ヒットリアクション=== //
+	// ヒットリアクション
 	if (ImGui::TreeNode("ヒットリアクション (HitReaction)")) {
 		ImGui::Text("ノックバックの強さ: %.2f", parameters.hitReaction.knockBackForce);
 		ImGui::Text("減速率: %.2f", parameters.hitReaction.slowdownFactor);
@@ -85,6 +88,9 @@ void BossComponent::Information(const Parameters& parameters) {
 }
 
 #ifdef USE_IMGUI
+///-------------------------------------------///
+/// 選択した攻撃の設定を編集する ImGui コントロールを表示する
+///-------------------------------------------///
 void BossComponent::EditAttackParameters(Attack selectedAttack, Parameters& parameters) {
 	switch (selectedAttack) {
 	case Attack::Dive: {
@@ -203,10 +209,11 @@ void BossComponent::EditAttackParameters(Attack selectedAttack, Parameters& para
 }
 #endif // USE_IMGUI
 
-///-------------------------------------------/// 
-/// JSONの読み込み
+///-------------------------------------------///
+/// JSON を読み込み、存在する項目をボスの設定に反映する
 ///-------------------------------------------///
 bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parameters) {
+	// 設定ファイルを開き、読み込める形式か確認する。
 	std::ifstream ifs(filePath);
 	if (!ifs.is_open()) {
 		// ファイルが存在しない場合はデフォルト値のまま何もしない
@@ -221,7 +228,7 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 		return false;
 	}
 
-	/// ===攻撃の射程=== ///
+	// 攻撃の射程
 	if (j.contains("attackRange")) {
 		const json& r = j.at("attackRange");
 		ReadValue(r, "rotateAttack", parameters.attackRange.rotateAttack);
@@ -234,7 +241,7 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 		ReadValue(r, "parabolicShot", parameters.attackRange.parabolicShot);
 	}
 
-	/// ===攻撃のクールダウン=== ///
+	// 攻撃のクールダウン
 	if (j.contains("attackCooldown")) {
 		const json& c = j.at("attackCooldown");
 		ReadValue(c, "rotateAttack", parameters.attackCooldown.rotateAttack);
@@ -246,12 +253,14 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 		ReadValue(c, "parabolicShot", parameters.attackCooldown.parabolicShot);
 	}
 
-	/// ===移動=== ///
+	// 移動
 	if (j.contains("move")) {
 		const json& m = j.at("move");
 		ReadValue(m, "moveSpeed", parameters.move.moveSpeed);
 		ReadValue(m, "rotationSpeed", parameters.move.rotationSpeed);
 	}
+
+	// テレポートの向き補間と演出時間を読み込む。
 	if (j.contains("teleport")) {
 		const json& t = j.at("teleport");
 		ReadValue(t, "rotationSpeed", parameters.teleport.rotationSpeed);
@@ -260,7 +269,7 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 		ReadValue(t, "spinInDuration", parameters.teleport.spinInDuration);
 	}
 
-	/// ===ヒットリアクション=== ///
+	// ヒットリアクション
 	if (j.contains("hitReaction")) {
 		const json& h = j.at("hitReaction");
 		ReadValue(h, "knockBackForce", parameters.hitReaction.knockBackForce);
@@ -271,7 +280,7 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 		ReadValue(h, "flashSpeed", parameters.hitReaction.flashSpeed);
 	}
 
-	/// ===近距離攻撃=== ///
+	// 近距離攻撃
 	if (j.contains("rotateAttack")) {
 		const json& a = j.at("rotateAttack");
 		ReadValue(a, "windUpDuration", parameters.rotateAttack.windUpDuration);
@@ -331,6 +340,8 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 			parameters.diveAttack.weaponOffset = ReadVector3(a.at("weaponOffset"), parameters.diveAttack.weaponOffset);
 		}
 	}
+
+	// 地上戦への移行時に使う危険範囲の設定を読み込む。
 	if (j.contains("dangerAreaAttack")) {
 		const json& a = j.at("dangerAreaAttack");
 		ReadValue(a, "warningDuration", parameters.dangerAreaAttack.warningDuration);
@@ -339,6 +350,8 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 		ReadValue(a, "radius", parameters.dangerAreaAttack.radius);
 		ReadValue(a, "stageHalfExtent", parameters.dangerAreaAttack.stageHalfExtent);
 	}
+
+	// ミサイルの発射・飛行・着弾範囲の設定を読み込む。
 	if (j.contains("missileAttack")) {
 		const json& a = j.at("missileAttack");
 		ReadValue(a, "bulletCount", parameters.missileAttack.bulletCount);
@@ -348,7 +361,7 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 		ReadValue(a, "impactRadius", parameters.missileAttack.impactRadius);
 	}
 
-	/// ===遠距離攻撃=== ///
+	// 遠距離攻撃
 	if (j.contains("orbitingAttack")) {
 		const json& a = j.at("orbitingAttack");
 		ReadValue(a, "bulletCount", parameters.orbitingAttack.bulletCount);
@@ -373,12 +386,13 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 	return true;
 }
 
-///-------------------------------------------/// 
-/// JSONへの書き込み
+///-------------------------------------------///
+/// ボスの行動パラメータを JSON に変換し、指定ファイルに書き込む
 ///-------------------------------------------///
 bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& parameters) {
 	json j;
 
+	// 各攻撃の射程を JSON にまとめる。
 	j["attackRange"] = {
 		{ "rotateAttack", parameters.attackRange.rotateAttack },
 		{ "downwardSwingAttack", parameters.attackRange.downwardSwingAttack },
@@ -390,6 +404,7 @@ bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& pa
 		{ "parabolicShot", parameters.attackRange.parabolicShot },
 	};
 
+	// 攻撃ごとのクールダウンを JSON にまとめる。
 	j["attackCooldown"] = {
 		{ "rotateAttack", parameters.attackCooldown.rotateAttack },
 		{ "downwardSwingAttack", parameters.attackCooldown.downwardSwingAttack },
@@ -400,6 +415,7 @@ bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& pa
 		{ "parabolicShot", parameters.attackCooldown.parabolicShot },
 	};
 
+	// 移動・テレポート・被弾リアクションの設定をまとめる。
 	j["move"] = {
 		{ "moveSpeed", parameters.move.moveSpeed },
 		{ "rotationSpeed", parameters.move.rotationSpeed },
@@ -421,6 +437,7 @@ bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& pa
 		{ "flashSpeed", parameters.hitReaction.flashSpeed },
 	};
 
+	// 回転、振り下ろし、ジャンプ、ダイブの設定をまとめる。
 	j["rotateAttack"] = {
 		{ "windUpDuration", parameters.rotateAttack.windUpDuration },
 		{ "strikeAngle", parameters.rotateAttack.strikeAngle },
@@ -468,6 +485,8 @@ bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& pa
 		{ "recoveryDuration", parameters.diveAttack.recoveryDuration },
 		{ "weaponOffset", WriteVector3(parameters.diveAttack.weaponOffset) },
 	};
+
+	// 地上戦への移行攻撃と遠距離攻撃の設定をまとめる。
 	j["dangerAreaAttack"] = {
 		{ "warningDuration", parameters.dangerAreaAttack.warningDuration },
 		{ "placementInterval", parameters.dangerAreaAttack.placementInterval },
@@ -502,6 +521,7 @@ bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& pa
 		{ "maxHorizontalSpeed", parameters.parabolicShotAttack.maxHorizontalSpeed },
 	};
 
+	// 保存先のファイルを開き、整形した JSON を書き出す。
 	std::ofstream ofs(filePath);
 	if (!ofs.is_open()) {
 		return false;

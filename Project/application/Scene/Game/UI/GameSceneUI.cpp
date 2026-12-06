@@ -6,15 +6,16 @@
 #include "Service/Input.h"
 #include "Service/Sprite.h"
 
-///-------------------------------------------/// 
-/// 初期化処理
+///-------------------------------------------///
+/// レイアウトから操作ガイド、HP ゲージ、照準の基準位置とサイズを初期化する
 ///-------------------------------------------///
 void GameSceneUI::Initialize(Player* player, BossEnemy* boss) {
 	player_ = player;
 	const auto layout = UILayout::Load(UILayout::Screen::Game);
 	const auto scale = Service::Sprite::GetBaseScale();
-	const Vector2 center{ UILayout::Width * 0.5f * scale.x, UILayout::Height * 0.5f * scale.y };
+	const Vector2 center{ UILayout::Sprite::kReferenceWidth * 0.5f * scale.x, UILayout::Sprite::kReferenceHeight * 0.5f * scale.y };
 
+	// HUD と入力ガイドのスプライトを作り、入力デバイスに応じた表示を設定する。
 	hudSprites_.clear();
 	for (const auto& setting : layout) {
 		if (!setting.included || setting.display == UILayout::Display::Scene) {
@@ -26,11 +27,13 @@ void GameSceneUI::Initialize(Player* player, BossEnemy* boss) {
 	}
 	UpdateInputGuides();
 
+	// プレイヤーとボスの状態を表示する UI を初期化する。
 	playerUI_ = std::make_unique<PlayerUI>();
 	playerUI_->Initialize(player, layout, scale);
 	bossUI_ = std::make_unique<BossUI>();
 	bossUI_->Initialize(boss, layout, scale);
 
+	// 照準の 4 本のマークについて、中央からの距離と元の大きさ・色を記録する。
 	const char* ids[] = { "reticle.left", "reticle.right", "reticle.top", "reticle.bottom" };
 	for (size_t i = 0; i < reticleMarks_.size(); ++i) {
 		auto& mark = reticleMarks_[i];
@@ -45,8 +48,8 @@ void GameSceneUI::Initialize(Player* player, BossEnemy* boss) {
 	customSprites_ = UILayout::CreateCustomSprites(layout, scale);
 }
 
-///-------------------------------------------/// 
-/// 更新処理
+///-------------------------------------------///
+/// プレイヤーとボスの HUD に現在の状態を反映する
 ///-------------------------------------------///
 void GameSceneUI::Update(bool beamFired) {
 	/// ===UIの更新処理=== ///
@@ -54,6 +57,9 @@ void GameSceneUI::Update(bool beamFired) {
 	bossUI_->Update();
 }
 
+///-------------------------------------------///
+/// 入力デバイスに応じて表示する操作ガイドを切り替える
+///-------------------------------------------///
 void GameSceneUI::UpdateInputGuides() {
 	const bool controller = Service::Input::GetActiveDevice() == DeviceType::Controller;
 	for (const auto& hud : hudSprites_) {
@@ -61,7 +67,11 @@ void GameSceneUI::UpdateInputGuides() {
 	}
 }
 
+///-------------------------------------------///
+/// 遠距離攻撃の照準を更新し、ロックオン位置とチャージ状態を反映する
+///-------------------------------------------///
 void GameSceneUI::UpdateReticle(const std::optional<Vector3>& lockTarget, bool isVisible) {
+	// 遠距離攻撃が選択されている場合に照準を表示する。
 	const bool showReticle = isVisible && player_->IsRangedAttackSelected();
 	for (auto& mark : reticleMarks_) {
 		mark.SetIsDraw(showReticle);
@@ -70,10 +80,13 @@ void GameSceneUI::UpdateReticle(const std::optional<Vector3>& lockTarget, bool i
 		return;
 	}
 
+	// ロックオン対象を画面に投影し、対象がいない場合は画面中央を基準にする。
 	Vector2 center = lockTarget ? Math::WorldToScreen(*lockTarget) : Vector2{
 		static_cast<float>(Service::GraphicsResourceGetter::GetWindowWidth()) * 0.5f,
 		static_cast<float>(Service::GraphicsResourceGetter::GetWindowHeight()) * 0.5f
 	};
+
+	// チャージ進行率に応じて照準マークの間隔と長さを縮める。
 	const float charge = player_->GetBeamChargeRatio();
 	const float radiusScale = 1.0f - (16.0f / 24.0f) * charge;
 	const float lengthScale = 1.0f - (7.0f / 12.0f) * charge;
@@ -85,6 +98,7 @@ void GameSceneUI::UpdateReticle(const std::optional<Vector3>& lockTarget, bool i
 		mark.SetSize(i < 2 ? Vector2{ size.x * lengthScale, size.y } : Vector2{ size.x, size.y * lengthScale });
 		const auto& color = reticleColors_[i];
 		mark.SetColor(charge >= 0.99999f ? Vector4{ 0.30f, 1.0f, 0.75f, color.w } : color);
+
 		// カメラ更新後の座標を同じフレームのスプライト描画に反映する。
 		mark.Update();
 	}

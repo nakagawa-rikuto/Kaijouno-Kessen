@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// PlayerComponent
 /// Playerクラスのコンポーネントをまとめるための名前空間
 ///-------------------------------------------///
@@ -43,7 +43,7 @@ namespace PlayerComponent {
 	};
 
 	/// <summary>
-	/// ImGui情報の表示
+	/// プレイヤーの行動パラメータを表示するためのインターフェース。
 	/// </summary>
 	/// <param name="params"></param>
 	void Information(const Parameters& params);

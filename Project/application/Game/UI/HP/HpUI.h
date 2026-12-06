@@ -3,21 +3,30 @@
 #include "application/Drawing/2d/Object2d.h"
 #include "application/Game/UI/UILayout.h"
 
-///=====================================================/// 
+///=====================================================///
 /// HPUI
 ///=====================================================///
 class HpUI {
 public:
-
+	/// <summary>
+	/// HP ゲージを初期化前の状態にする。
+	/// </summary>
 	HpUI() = default;
+
+	/// <summary>
+	/// HP ゲージの枠・背景・残量・ダメージのスプライトを解放する。
+	/// </summary>
 	~HpUI();
 
+	/// <summary>
+	/// HP ゲージの各スプライトを作り、最大 HP で表示を初期化する。
+	/// </summary>
 	void Initialize(const UILayout::Layout& layout, const char* prefix, Vector2 scale, float maxHp);
 
 	/// <summary>
-	/// 現在のHPと最大HPに基づいて更新します。
+	/// 現在 HP に残量バーを近づけ、遅れてダメージバーを追従させる。
 	/// </summary>
-	/// <param name="deltaTIme">デルタタイム（秒）。</param>
+	/// <param name="deltaTime">デルタタイム（秒）。</param>
 	/// <param name="currentHP">現在のヒットポイント。</param>
 	void Update(float deltaTime, float currentHP);
 
@@ -46,8 +55,7 @@ private:
 
 private:
 	/// <summary>
-	/// スプライトの位置・サイズを更新します。
+	/// HP 割合とダメージ割合を各バーの幅に反映する。
 	/// </summary>
 	void UpdateSprites();
 };
-
