@@ -24,7 +24,7 @@ public:
 	/// <summary>
 	/// 更新処理
 	/// </summary>
-	void Update();
+	void Update(bool beamFired);
 
 private:
 	// Player
@@ -33,7 +33,16 @@ private:
 	/// ===Object2d=== ///
 	// アクション
 	std::unique_ptr<Object2d> moveUI_;      // 移動UI
-	std::unique_ptr<Object2d> attackUI_;    // 攻撃UI
+	struct AttackIcon {
+		std::unique_ptr<Object2d> sprite;
+		Vector2 position{};
+		Vector2 size{};
+		Vector4 color{};
+	};
+	AttackIcon swordIcon_;
+	AttackIcon beamIcon_;
+	float slotProgress_ = 0.0f;
+	float beamFlashRemaining_ = 0.0f;
 	std::unique_ptr<Object2d> dodgeUI_;		// 回避UI
 	// HPUI
 	std::unique_ptr<HpUI> hpUI_;			// HPUI
@@ -41,22 +50,12 @@ private:
 	/// ===位置=== ///
 	Vector2 moveUIPos_{};
 	Vector2 moveSize_{};
-	Vector2 attackSize_{};
 	Vector2 dodgeSize_{};
 
 	/// ===Color=== ///
-	Vector4 attackColor_{};
 	Vector4 dodgeColor_{};
 	Vector4 activeColor_ = { 1.0f, 0.0f, 0.0f, 1.0f };   // アクティブカラー
 	Vector4 cooldownColor_ = { 1.0f, 1.0f, 0.0f, 1.0f }; // クールダウンカラー
-
-	/// ===フラグ=== ///
-	struct ColorChange {
-		bool attackUI = false;		  // 攻撃UIアクティブフラグ
-		bool dodgeActiveUI = false;   // 回避UIアクティブフラグ
-		bool dodgeCooldownUI = false; // 回避UIクールダウンフラグ
-	};
-	ColorChange colorChange_;
 
 private:
 	void SpriteUpdate();
@@ -64,7 +63,8 @@ private:
 	/// <summary>
 	/// 色の更新処理
 	/// </summary>
-	void ColorUpdate();
+	void UpdateDodgeUI();
+	void UpdateAttackUI(bool beamFired, float deltaTime);
 
 };
 

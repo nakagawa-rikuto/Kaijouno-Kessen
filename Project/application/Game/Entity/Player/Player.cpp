@@ -350,6 +350,11 @@ void Player::ChangState(std::unique_ptr<PlayerState> newState) {
 ///-------------------------------------------/// 
 /// 攻撃のトリガー判定
 ///-------------------------------------------///
+bool Player::IsMeleeAttacking() const {
+	const auto* state = dynamic_cast<const AttackState*>(currentState_.get());
+	return GetActiveAttackFlag() && state && state->GetType() == AttackState::Type::Melee;
+}
+
 bool Player::IsMeleeAttackTriggered() const {
 	return !isRangedAttackSelected_ && (Service::Input::TriggerButton(0, ControllerButtonType::X) ||
 		Service::Input::TriggerMouse(MouseButtonType::Left));

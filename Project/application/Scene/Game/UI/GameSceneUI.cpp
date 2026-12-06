@@ -48,9 +48,9 @@ void GameSceneUI::Initialize(Player* player, BossEnemy* boss) {
 ///-------------------------------------------/// 
 /// 更新処理
 ///-------------------------------------------///
-void GameSceneUI::Update() {
+void GameSceneUI::Update(bool beamFired) {
 	/// ===UIの更新処理=== ///
-	playerUI_->Update();
+	playerUI_->Update(beamFired);
 	bossUI_->Update();
 }
 

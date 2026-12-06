@@ -102,6 +102,7 @@ void GameSceneInGameState::Update() {
 		Service::DeltaTime::SetDeltaTime(0.0f);
 		isOptionActive_ = true;
 		gameScene_->GetPlayer()->ResetBeamCharge();
+		ui_->Update();
 		optionUI_->Open();
 		return;
 	}
@@ -111,10 +112,11 @@ void GameSceneInGameState::Update() {
 	UpdateCameraLockOn();
 	auto* player = gameScene_->GetPlayer();
 	player->Update();
-	if (const auto shot = player->ConsumeBeamShot()) {
+	const auto shot = player->ConsumeBeamShot();
+	if (shot) {
 		ResolveBeamShot(*shot);
 	}
-	ui_->Update();
+	ui_->Update(shot.has_value());
 
 	/// ===Stateの移動=== ///
 	// Playerが死亡しているか確認

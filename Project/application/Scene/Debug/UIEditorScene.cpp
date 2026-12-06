@@ -17,7 +17,8 @@ namespace {
 		constexpr std::pair<std::string_view, const char*> labels[] = {
 			{ "player.move", "移動アイコン" },
 			{ "player.leftStick", "左スティック" },
-			{ "player.attack", "攻撃アイコン" },
+			{ "player.attack", "剣アイコン" },
+			{ "player.beam", "ビームアイコン" },
 			{ "player.xButton", "Xボタン" },
 			{ "player.dodge", "回避アイコン" },
 			{ "player.aButton", "Aボタン" },
@@ -48,7 +49,6 @@ namespace {
 			{ "hud.weaponLabel", "武器変更表記" },
 			{ "hud.dodgeLabel", "回避表記" },
 			{ "hud.cameraLabel", "カメラ表記" },
-			{ "hud.weaponIcon", "武器変更アイコン" },
 			{ "hud.cameraIcon", "カメラアイコン" },
 			{ "hud.weaponPad", "武器変更（Yボタン）" },
 			{ "hud.cameraPad", "カメラ（右スティック）" },

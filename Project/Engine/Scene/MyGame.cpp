@@ -83,7 +83,7 @@ namespace MiiEngine {
 		sceneManager_->Initialize(sceneFactory_.get(), spriteManager_.get());
 		// スタートシーンの設定
 #ifdef _DEBUG
-		sceneManager_->ChangeScene(SceneType::Game);
+		sceneManager_->ChangeScene(SceneType::UIEditor);
 #else
 		sceneManager_->ChangeScene(SceneType::Title);
 #endif
@@ -198,6 +198,7 @@ namespace MiiEngine {
 		Loader::LoadTexture("MoveUI", "GameUI/MoveUI.png");
 		Loader::LoadTexture("CameraUI", "GameUI/CameraUi.png");
 		Loader::LoadTexture("AttackUI", "GameUI/AttackUI.png");
+		Loader::LoadTexture("BeamUI", "GameUI/BeamUI.png");
 		Loader::LoadTexture("DodgeUI", "GameUI/DodgeUI.png");
 		Loader::LoadTexture("xButton", "GameUI/xbox_button_color_x.png");
 		Loader::LoadTexture("aButton", "GameUI/xbox_button_color_a.png");

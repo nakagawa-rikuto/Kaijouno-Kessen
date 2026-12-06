@@ -5,14 +5,16 @@
 #include <Service/Input.h>
 // Math
 #include <Math/MatrixMath.h>
+#include "Math/EasingMath.h"
+#include <algorithm>
 #include <cmath>
+#include <numbers>
 
 ///-------------------------------------------/// 
 /// デストラクタ
 ///-------------------------------------------///
 PlayerUI::~PlayerUI() {
 	moveUI_.reset();
-	attackUI_.reset();
 	dodgeUI_.reset();
 	hpUI_.reset();
 }
@@ -30,14 +32,20 @@ void PlayerUI::Initialize(Player* player, const UILayout::Layout& layout, Vector
 	};
 
 	moveUI_ = createSprite("player.move");
-	attackUI_ = createSprite("player.attack");
+	for (auto* icon : { &swordIcon_, &beamIcon_ }) {
+		icon->sprite = createSprite(icon == &swordIcon_ ? "player.attack" : "player.beam");
+		icon->position = icon->sprite->GetPosition();
+		icon->size = icon->sprite->GetSize();
+		icon->color = icon->sprite->GetColor();
+	}
+	slotProgress_ = player_->IsRangedAttackSelected() ? 1.0f : 0.0f;
+	beamFlashRemaining_ = 0.0f;
+	UpdateAttackUI(false, 0.0f);
 	dodgeUI_ = createSprite("player.dodge");
 
 	moveUIPos_ = moveUI_->GetPosition();
 	moveSize_ = moveUI_->GetSize();
-	attackSize_ = attackUI_->GetSize();
 	dodgeSize_ = dodgeUI_->GetSize();
-	attackColor_ = attackUI_->GetColor();
 	dodgeColor_ = dodgeUI_->GetColor();
 
 	hpUI_ = std::make_unique<HpUI>();
@@ -47,33 +55,12 @@ void PlayerUI::Initialize(Player* player, const UILayout::Layout& layout, Vector
 ///-------------------------------------------/// 
 /// 更新処理
 ///-------------------------------------------///
-void PlayerUI::Update() {
-	/// ===フラグと色のリセット=== ///
-	if (colorChange_.attackUI) {
-		colorChange_.attackUI = false;
-		attackUI_->SetSize(attackSize_);
-		attackUI_->SetColor(attackColor_);
-	} 
-	if (colorChange_.dodgeActiveUI) {
-		colorChange_.dodgeActiveUI = false;
-		dodgeUI_->SetSize(dodgeSize_);
-		dodgeUI_->SetColor(dodgeColor_);
-	} 
-	if (colorChange_.dodgeCooldownUI) {
-		colorChange_.dodgeCooldownUI = false;
-		dodgeUI_->SetSize(dodgeSize_);
-		dodgeUI_->SetColor(dodgeColor_);
-	}
-
-	// スプライトの更新処理
+void PlayerUI::Update(bool beamFired) {
+	const float deltaTime = player_->GetDeltaTime();
 	SpriteUpdate();
-
-	// 色の更新処理
-	ColorUpdate();
-
-	// HPUIの更新処理
-	float currentHp = static_cast<float>(player_->GetHP());
-	hpUI_->Update(player_->GetDeltaTime(), currentHp);
+	UpdateDodgeUI();
+	UpdateAttackUI(beamFired, deltaTime);
+	hpUI_->Update(deltaTime, static_cast<float>(player_->GetHP()));
 }
 
 ///-------------------------------------------/// 
@@ -110,36 +97,55 @@ void PlayerUI::SpriteUpdate() {
 	}
 }
 
-///-------------------------------------------/// 
-/// 色の更新処理
-///-------------------------------------------///
-void PlayerUI::ColorUpdate() {
-	/// ===色変更のフラグ管理=== ///
-	// 攻撃UI
-	if (player_->GetActiveAttackFlag() && !colorChange_.attackUI) {
-		colorChange_.attackUI = true;
-		attackUI_->SetSize(attackSize_ * 1.2f);
-	}
-	// 回避UI
-	if (player_->GetActiveDodgeFlag() && !colorChange_.dodgeActiveUI) {
-		colorChange_.dodgeActiveUI = true;
+void PlayerUI::UpdateDodgeUI() {
+	if (player_->GetActiveDodgeFlag()) {
 		dodgeUI_->SetSize(dodgeSize_ * 1.2f);
-	} else if (!player_->CanDodge() && !colorChange_.dodgeCooldownUI) {
-		colorChange_.dodgeCooldownUI = true;
-		dodgeUI_->SetSize(dodgeSize_ * 0.8f);
-	}
-
-	/// ===UIの色更新=== ///
-	if (colorChange_.attackUI) {
-		// 攻撃UI
-		attackUI_->SetColor(activeColor_);
-	}
-	if (colorChange_.dodgeActiveUI) {
-		// 回避UI
 		dodgeUI_->SetColor(activeColor_);
-	} 
-	if (colorChange_.dodgeCooldownUI) {
-		// 回避UI
+	} else if (!player_->CanDodge()) {
+		dodgeUI_->SetSize(dodgeSize_ * 0.8f);
 		dodgeUI_->SetColor(cooldownColor_);
+	} else {
+		dodgeUI_->SetSize(dodgeSize_);
+		dodgeUI_->SetColor(dodgeColor_);
 	}
+}
+
+void PlayerUI::UpdateAttackUI(bool beamFired, float deltaTime) {
+	constexpr float switchDuration = 0.28f;
+	constexpr float shotFlashDuration = 0.22f;
+	constexpr float standbySize = 0.55f;
+	constexpr float standbyOpacity = 0.48f;
+
+	// 切り替えの途中で再入力された場合は、現在の位置から逆向きに動かす。
+	const float direction = player_->IsRangedAttackSelected() ? 1.0f : -1.0f;
+	slotProgress_ = std::clamp(slotProgress_ + direction * deltaTime / switchDuration, 0.0f, 1.0f);
+	const float progress = Easing::EaseInOutSine(slotProgress_);
+	const float arc = 0.32f * std::sin(progress * std::numbers::pi_v<float>);
+	const Vector2 offset{
+		(beamIcon_.position.y - swordIcon_.position.y) * arc,
+		(swordIcon_.position.x - beamIcon_.position.x) * arc
+	};
+
+	beamFlashRemaining_ = beamFired ? shotFlashDuration : (std::max)(0.0f, beamFlashRemaining_ - deltaTime);
+	const bool meleeActive = player_->IsMeleeAttacking();
+	const bool beamCharging = player_->IsChargingBeam();
+	const bool beamFlashing = beamFlashRemaining_ > 0.0f;
+
+	const auto setIcon = [&](AttackIcon& icon, const Vector2& other, float travel, float side, float emphasis,
+		const Vector4& color, bool attacking) {
+		icon.sprite->SetPosition({
+			std::lerp(icon.position.x, other.x, travel) + offset.x * side,
+			std::lerp(icon.position.y, other.y, travel) + offset.y * side
+		});
+		const float scale = std::lerp(standbySize, 1.0f, emphasis);
+		icon.sprite->SetSize(icon.size * (attacking ? scale * 1.2f : scale));
+		icon.sprite->SetColor({
+			color.x, color.y, color.z, icon.color.w * std::lerp(standbyOpacity, 1.0f, emphasis)
+		});
+	};
+
+	const auto& swordColor = meleeActive ? activeColor_ : swordIcon_.color;
+	const auto& beamColor = beamFlashing ? activeColor_ : beamCharging ? cooldownColor_ : beamIcon_.color;
+	setIcon(swordIcon_, beamIcon_.position, progress, 1.0f, 1.0f - progress, swordColor, meleeActive);
+	setIcon(beamIcon_, swordIcon_.position, progress, -1.0f, progress, beamColor, beamFlashing);
 }

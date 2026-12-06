@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "sprites": {
     "hud.playerLabel": {
       "texture": "HudPlayer",
@@ -38,9 +38,9 @@
         0.5
       ],
       "color": [
-        1.0,
-        1.0,
-        1.0,
+        0.5232067108154297,
+        0.0,
+        0.0,
         1.0
       ],
       "rotation": 0.0
@@ -114,22 +114,22 @@
     "player.hp.frame": {
       "texture": "White",
       "position": [
-        40.0,
-        85.0
+        39.5,
+        83.5
       ],
       "size": [
-        404.0,
-        32.0
+        406.0,
+        34.0
       ],
       "anchor": [
         0.0,
         0.0
       ],
       "color": [
-        0.8999999761581421,
-        0.949999988079071,
-        1.0,
-        0.949999988079071
+        0.0,
+        0.0,
+        0.0,
+        1.0
       ],
       "rotation": 0.0
     },
@@ -148,9 +148,9 @@
         0.0
       ],
       "color": [
-        0.10000000149011612,
-        0.10000000149011612,
-        0.10000000149011612,
+        1.0,
+        1.0,
+        1.0,
         1.0
       ],
       "rotation": 0.0
@@ -202,22 +202,22 @@
     "boss.hp.frame": {
       "texture": "White",
       "position": [
-        1150.0,
-        85.0
+        1149.5,
+        83.5
       ],
       "size": [
-        704.0,
-        32.0
+        706.0,
+        34.0
       ],
       "anchor": [
         0.0,
         0.0
       ],
       "color": [
-        0.8999999761581421,
-        0.949999988079071,
-        1.0,
-        0.949999988079071
+        0.0,
+        0.0,
+        0.0,
+        1.0
       ],
       "rotation": 0.0
     },
@@ -290,7 +290,7 @@
     "player.move": {
       "texture": "MoveUI",
       "position": [
-        1093.0,
+        1462.0,
         945.0
       ],
       "size": [
@@ -312,7 +312,7 @@
     "player.attack": {
       "texture": "AttackUI",
       "position": [
-        1273.0,
+        1562.0,
         945.0
       ],
       "size": [
@@ -331,11 +331,11 @@
       ],
       "rotation": 0.0
     },
-    "hud.weaponIcon": {
-      "texture": "HudSwap",
+    "player.beam": {
+      "texture": "BeamUI",
       "position": [
-        1453.0,
-        945.0
+        1562.0,
+        865.0
       ],
       "size": [
         58.0,
@@ -356,7 +356,7 @@
     "player.dodge": {
       "texture": "DodgeUI",
       "position": [
-        1633.0,
+        1712.0,
         945.0
       ],
       "size": [
@@ -378,7 +378,7 @@
     "hud.cameraIcon": {
       "texture": "CameraUI",
       "position": [
-        1813.0,
+        1812.0,
         945.0
       ],
       "size": [
@@ -400,7 +400,7 @@
     "player.leftStick": {
       "texture": "leftStick",
       "position": [
-        1093.0,
+        1462.0,
         1024.0
       ],
       "size": [
@@ -422,7 +422,7 @@
     "player.xButton": {
       "texture": "xButton",
       "position": [
-        1273.0,
+        1562.0,
         1024.0
       ],
       "size": [
@@ -444,8 +444,8 @@
     "hud.weaponPad": {
       "texture": "yButton",
       "position": [
-        1453.0,
-        1024.0
+        1622.0,
+        945.0
       ],
       "size": [
         63.0,
@@ -466,7 +466,7 @@
     "player.aButton": {
       "texture": "aButton",
       "position": [
-        1633.0,
+        1712.0,
         1024.0
       ],
       "size": [
@@ -488,7 +488,7 @@
     "hud.cameraPad": {
       "texture": "rightStick",
       "position": [
-        1813.0,
+        1812.0,
         1024.0
       ],
       "size": [
@@ -510,7 +510,7 @@
     "hud.moveKeyW": {
       "texture": "wKey",
       "position": [
-        1093.0,
+        1462.0,
         1006.0
       ],
       "size": [
@@ -532,7 +532,7 @@
     "hud.moveKeyA": {
       "texture": "aKey",
       "position": [
-        1055.0,
+        1424.0,
         1041.0
       ],
       "size": [
@@ -554,7 +554,7 @@
     "hud.moveKeyS": {
       "texture": "sKey",
       "position": [
-        1093.0,
+        1462.0,
         1041.0
       ],
       "size": [
@@ -576,7 +576,7 @@
     "hud.moveKeyD": {
       "texture": "dKey",
       "position": [
-        1131.0,
+        1500.0,
         1041.0
       ],
       "size": [
@@ -598,7 +598,7 @@
     "hud.attackMouse": {
       "texture": "leftMouseButton",
       "position": [
-        1273.0,
+        1562.0,
         1024.0
       ],
       "size": [
@@ -620,8 +620,8 @@
     "hud.weaponMouse": {
       "texture": "scrollWheel",
       "position": [
-        1453.0,
-        1024.0
+        1622.0,
+        945.0
       ],
       "size": [
         59.0,
@@ -642,7 +642,7 @@
     "hud.dodgeKey": {
       "texture": "spaceKey",
       "position": [
-        1633.0,
+        1712.0,
         1024.0
       ],
       "size": [
@@ -664,7 +664,7 @@
     "hud.cameraMouse": {
       "texture": "mouseHorizontal",
       "position": [
-        1813.0,
+        1812.0,
         1024.0
       ],
       "size": [

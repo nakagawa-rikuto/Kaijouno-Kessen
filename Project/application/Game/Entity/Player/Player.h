@@ -97,6 +97,8 @@ public: /// ===Getter=== ///
 	// アクティブフラグの取得
 	bool GetActiveAttackFlag() const { return activeInfo_.isAttacking; }
 	bool GetActiveDodgeFlag() const { return activeInfo_.isDodge; }
+	bool IsMeleeAttacking() const;
+	bool IsChargingBeam() const { return isChargingBeam_; }
 	bool IsRangedAttackSelected() const { return isRangedAttackSelected_; }
 	float GetBeamChargeRatio() const;
 

@@ -30,7 +30,7 @@ public:
 	/// <summary>
 	/// 更新処理
 	/// </summary>
-	void Update();
+	void Update(bool beamFired = false);
 	void UpdateInputGuides();
 	void UpdateReticle(const std::optional<Vector3>& lockTarget, bool isVisible);
 

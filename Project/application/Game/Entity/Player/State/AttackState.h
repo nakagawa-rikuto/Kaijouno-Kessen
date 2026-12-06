@@ -18,6 +18,7 @@ public:
 
 	explicit AttackState(Type type = Type::Melee);
 	~AttackState() override = default;
+	Type GetType() const { return type_; }
 
 	/// <summary>
 	/// ステートに入った時に呼ばれる処理

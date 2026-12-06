@@ -17,7 +17,9 @@ namespace UILayout {
 namespace {
 	using Json = nlohmann::ordered_json;
 	constexpr int kLayoutVersion = 2;
-	constexpr int kGameLayoutVersion = 3;
+	constexpr int kPreviousGameLayoutVersion = 3;
+	constexpr int kGameLayoutVersion = 4;
+	constexpr float kBeamStandbyOffset = 80.0f;
 
 	int LayoutVersion(Screen screen) {
 		return screen == Screen::Game ? kGameLayoutVersion : kLayoutVersion;
@@ -136,12 +138,12 @@ Layout Defaults(Screen screen) {
 			{ "hud.cameraLabel", "HudCamera", { 1813.0f, 888.0f }, { 128.0f, 27.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
 			{ "player.move", "MoveUI", { 1093.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
 			{ "player.attack", "AttackUI", { 1273.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
-			{ "hud.weaponIcon", "HudSwap", { 1453.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
+			{ "player.beam", "BeamUI", { 1273.0f, 945.0f - kBeamStandbyOffset }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
 			{ "player.dodge", "DodgeUI", { 1633.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
 			{ "hud.cameraIcon", "CameraUI", { 1813.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
 			{ "player.leftStick", "leftStick", { 1093.0f, 1024.0f }, { 62.0f, 62.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Controller },
 			{ "player.xButton", "xButton", { 1273.0f, 1024.0f }, { 57.0f, 57.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Controller },
-			{ "hud.weaponPad", "yButton", { 1453.0f, 1024.0f }, { 63.0f, 63.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Controller },
+			{ "hud.weaponPad", "yButton", { 1361.0f, 945.0f }, { 63.0f, 63.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Controller },
 			{ "player.aButton", "aButton", { 1633.0f, 1024.0f }, { 57.0f, 57.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Controller },
 			{ "hud.cameraPad", "rightStick", { 1813.0f, 1024.0f }, { 62.0f, 62.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Controller },
 			{ "hud.moveKeyW", "wKey", { 1093.0f, 1006.0f }, { 39.0f, 39.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
@@ -149,7 +151,7 @@ Layout Defaults(Screen screen) {
 			{ "hud.moveKeyS", "sKey", { 1093.0f, 1041.0f }, { 39.0f, 39.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
 			{ "hud.moveKeyD", "dKey", { 1131.0f, 1041.0f }, { 39.0f, 39.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
 			{ "hud.attackMouse", "leftMouseButton", { 1273.0f, 1024.0f }, { 59.0f, 59.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
-			{ "hud.weaponMouse", "scrollWheel", { 1453.0f, 1024.0f }, { 59.0f, 59.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
+			{ "hud.weaponMouse", "scrollWheel", { 1361.0f, 945.0f }, { 59.0f, 59.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
 			{ "hud.dodgeKey", "spaceKey", { 1633.0f, 1024.0f }, { 59.0f, 59.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
 			{ "hud.cameraMouse", "mouseHorizontal", { 1813.0f, 1024.0f }, { 59.0f, 59.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
 			{ "reticle.left", "White", { 936.0f, 540.0f }, { 24.0f, 4.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
@@ -211,7 +213,10 @@ Layout Load(Screen screen, LoadStatus* status) {
 		const Json document = Json::parse(input);
 		const auto& version = document.at("version");
 		const auto& sprites = document.at("sprites");
-		if (!version.is_number_integer() || (version != 1 && version != kLayoutVersion && version != LayoutVersion(screen)) || !sprites.is_object()) {
+		const bool oldGameLayout = screen == Screen::Game && version == kPreviousGameLayoutVersion;
+		if (!version.is_number_integer() ||
+			(version != 1 && version != kLayoutVersion && version != LayoutVersion(screen) && !oldGameLayout) ||
+			!sprites.is_object()) {
 			return defaults;
 		}
 
@@ -230,6 +235,15 @@ Layout Load(Screen screen, LoadStatus* status) {
 				return defaults;
 			}
 		}
+		if (screen == Screen::Game && version != kGameLayoutVersion && !sprites.contains("player.beam")) {
+			const auto& sword = Get(layout, "player.attack");
+			auto beam = std::find_if(layout.begin(), layout.end(), [](const Sprite& sprite) {
+				return sprite.id == "player.beam";
+			});
+			beam->included = sword.included;
+			beam->position = { sword.position.x, sword.position.y - kBeamStandbyOffset };
+		}
+
 		for (const auto& item : sprites.items()) {
 			if (!IsCustom(item.key())) {
 				continue;
