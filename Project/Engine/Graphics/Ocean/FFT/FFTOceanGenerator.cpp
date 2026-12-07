@@ -77,9 +77,9 @@ namespace MiiEngine {
 	///-------------------------------------------///
 	void FFTOceanGenerator::Update() {
 		float deltaTime = Service::DeltaTime::GetDeltaTime();
-
 		// ワールド行列を更新してBaseに渡す
 		UpdateWorldMatrix();
+		base_->ReadFFTSurfaceSamples();
 
 		// Compute側の時間更新
 		compute_->Update(deltaTime);
@@ -113,6 +113,7 @@ namespace MiiEngine {
 			FlushRipplenInjections(commandList);
 			compute_->Dispatch(commandList);
 			base_->SetRippleSRVIndex(compute_->GetRippleSimulator()->GetCurrentSRVIndex());
+			base_->DispatchFFTSurfaceSamples(commandList);
 		}
 		if (useFoamHistory_) base_->UpdateFoam(commandList, foamDeltaTime_, foamHalfLife_);
 		foamDeltaTime_ = 0.0f;
@@ -445,7 +446,10 @@ namespace MiiEngine {
 	void FFTOceanGenerator::SetGerstnerEnabled(bool enabled) {
 		if (useGerstner_ != enabled) {
 			useGerstner_ = enabled;
-			if (base_) base_->ResetFoam();
+			if (base_) {
+				base_->ResetFoam();
+				base_->ResetFFTSurfaceSamples();
+			}
 			waveEvents_.clear();
 			ripplenInjections_.clear();
 		}

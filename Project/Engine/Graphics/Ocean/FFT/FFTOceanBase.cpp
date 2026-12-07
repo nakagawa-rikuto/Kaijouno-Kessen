@@ -9,6 +9,7 @@
 // Service
 #include "Service/Locator.h"
 #include "Service/Render.h"
+#include "Service/GraphicsResourceGetter.h"
 // C++
 #include <cassert>
 #include <algorithm>
@@ -17,6 +18,18 @@
 
 namespace MiiEngine {
 	namespace {
+		// 海面全体のテクスチャを転送せず、物体の近くの格子点だけを読み戻す。
+		constexpr uint32_t kSurfaceQueryThreads = 64;
+
+		struct FFTQueryResult {
+			float height;
+			float valid;
+			Vector2 orbitalOffset;
+			Vector2 rippleFlow;
+		};
+		static_assert(sizeof(Vector2) == 2 * sizeof(float));
+		static_assert(sizeof(FFTQueryResult) == 6 * sizeof(float));
+
 		struct FoamStepConstants {
 			Vector2 currentOrigin;
 			Vector2 previousOrigin;
@@ -376,6 +389,187 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------///
+	/// FFT の近傍サンプルから船体などが接する位置の高さと流速を補間する
+	///-------------------------------------------///
+	OceanSurfaceSample FFTOceanBase::SampleFFTSurface(const Vector2& worldXZ, float meanHeight) const {
+		const auto& center = worldMatrix_.m[3];
+		const Vector2 grid{(worldXZ.x - center[0]) / fftSurfaceCellSize_,
+			(worldXZ.y - center[2]) / fftSurfaceCellSize_};
+		const auto x = static_cast<int32_t>(std::floor(grid.x));
+		const auto z = static_cast<int32_t>(std::floor(grid.y));
+
+		// 物体が読み戻しを待つ間に隣のセルへ動いても補間できるよう、外側を一列ずつ含める。
+		for (int32_t dz = -1; dz <= 2; ++dz) {
+			for (int32_t dx = -1; dx <= 2; ++dx) {
+				requestedSurfaceCells_.emplace(x + dx, z + dz);
+			}
+		}
+
+		const float fx = grid.x - static_cast<float>(x);
+		const float fz = grid.y - static_cast<float>(z);
+		const float xWeights[] = {1.0f - fx, fx};
+		const float zWeights[] = {1.0f - fz, fz};
+		OceanSurfaceSample blended{};
+		float totalWeight = 0.0f;
+		for (int32_t dz = 0; dz <= 1; ++dz) {
+			for (int32_t dx = 0; dx <= 1; ++dx) {
+				const auto it = fftSurfaceCells_.find({x + dx, z + dz});
+				if (it == fftSurfaceCells_.end()) continue;
+				const float weight = xWeights[dx] * zWeights[dz];
+				const auto& sample = it->second.surface;
+				blended.height += weight * sample.height;
+				blended.horizontalVelocity.x += weight * sample.horizontalVelocity.x;
+				blended.horizontalVelocity.y += weight * sample.horizontalVelocity.y;
+				totalWeight += weight;
+			}
+		}
+		if (totalWeight <= 1e-6f) return {meanHeight, {}};
+		return {blended.height / totalWeight,
+			{blended.horizontalVelocity.x / totalWeight, blended.horizontalVelocity.y / totalWeight}};
+	}
+
+	///-------------------------------------------///
+	/// 問い合わせ座標・GPU の出力・CPU の読み戻し用にバッファを確保する
+	///-------------------------------------------///
+	void FFTOceanBase::ResizeFFTSampleBuffers(size_t count) {
+		if (count <= fftSampleCapacity_) return;
+		const size_t capacity = (std::max)(count, (std::max)(size_t{64}, fftSampleCapacity_ * 2));
+		auto* device = Service::GraphicsResourceGetter::GetDXDevice();
+		const auto createBuffer = [device](UINT64 size, D3D12_HEAP_TYPE heapType, D3D12_RESOURCE_FLAGS flags,
+			D3D12_RESOURCE_STATES state) {
+			D3D12_HEAP_PROPERTIES heap{heapType};
+			heap.CreationNodeMask = heap.VisibleNodeMask = 1;
+			D3D12_RESOURCE_DESC desc{};
+			desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+			desc.Width = size;
+			desc.Height = desc.DepthOrArraySize = desc.MipLevels = 1;
+			desc.SampleDesc.Count = 1;
+			desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+			desc.Flags = flags;
+			ComPtr<ID3D12Resource> resource;
+			if (FAILED(device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc, state, nullptr,
+				IID_PPV_ARGS(&resource)))) {
+				throw std::runtime_error("Failed to create FFT surface query buffer");
+			}
+			return resource;
+		};
+		fftSamplePositions_ = createBuffer(capacity * sizeof(Vector2), D3D12_HEAP_TYPE_UPLOAD,
+			D3D12_RESOURCE_FLAG_NONE, D3D12_RESOURCE_STATE_GENERIC_READ);
+		fftSampleResults_ = createBuffer(capacity * sizeof(FFTQueryResult), D3D12_HEAP_TYPE_DEFAULT,
+			D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_COMMON);
+		fftSampleReadback_ = createBuffer(capacity * sizeof(FFTQueryResult), D3D12_HEAP_TYPE_READBACK,
+			D3D12_RESOURCE_FLAG_NONE, D3D12_RESOURCE_STATE_COPY_DEST);
+		fftSampleCapacity_ = capacity;
+	}
+
+	///-------------------------------------------///
+	/// 描画と同じ波のデータを使い、浮力に必要な座標だけ GPU で計算する
+	///-------------------------------------------///
+	void FFTOceanBase::DispatchFFTSurfaceSamples(ID3D12GraphicsCommandList* commandList) {
+		if (!submittedSurfaceCells_.empty()) return;
+		if (requestedSurfaceCells_.empty()) {
+			fftSurfaceCells_.clear();
+			return;
+		}
+		const auto count = static_cast<uint32_t>(requestedSurfaceCells_.size());
+		ResizeFFTSampleBuffers(count);
+		submittedSurfaceCells_.assign(requestedSurfaceCells_.begin(), requestedSurfaceCells_.end());
+		requestedSurfaceCells_.clear();
+		fftSubmittedTime_ = transformFrame_.time;
+
+		const D3D12_RANGE noRead{0, 0};
+		void* mapped = nullptr;
+		if (FAILED(fftSamplePositions_->Map(0, &noRead, &mapped))) {
+			throw std::runtime_error("Failed to map FFT surface query positions");
+		}
+		auto* positions = static_cast<Vector2*>(mapped);
+		const auto& center = worldMatrix_.m[3];
+		for (uint32_t i = 0; i < count; ++i) {
+			const auto& [x, z] = submittedSurfaceCells_[i];
+			positions[i] = {center[0] + x * fftSurfaceCellSize_, center[2] + z * fftSurfaceCellSize_};
+		}
+		const D3D12_RANGE written{0, count * sizeof(Vector2)};
+		fftSamplePositions_->Unmap(0, &written);
+
+		// DEFAULT ヒープのバッファは COMMON で作成し、計算とコピーに合わせて遷移する。
+		D3D12_RESOURCE_BARRIER barrier{};
+		barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+		barrier.Transition = {fftSampleResults_.Get(), D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+			D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_UNORDERED_ACCESS};
+		commandList->ResourceBarrier(1, &barrier);
+
+		ID3D12DescriptorHeap* heaps[] = {srvManager_->GetDescriptorHeap()};
+		commandList->SetDescriptorHeaps(1, heaps);
+		Service::Render::SetCSPSO(commandList, CSPipelineType::OceanSurfaceQuery);
+		commandList->SetComputeRootConstantBufferView(0, transformBuffer_->GetBuffer()->GetGPUVirtualAddress());
+		commandList->SetComputeRoot32BitConstant(1, count, 0);
+		commandList->SetComputeRootDescriptorTable(2, srvManager_->GetGPUDescriptorHandle(srvDisplaceIndex_));
+		commandList->SetComputeRootDescriptorTable(3, srvManager_->GetGPUDescriptorHandle(srvRippleIndex_));
+		commandList->SetComputeRootShaderResourceView(4, fftSamplePositions_->GetGPUVirtualAddress());
+		commandList->SetComputeRootUnorderedAccessView(5, fftSampleResults_->GetGPUVirtualAddress());
+		commandList->Dispatch((count + kSurfaceQueryThreads - 1) / kSurfaceQueryThreads, 1, 1);
+
+		barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
+		barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE;
+		commandList->ResourceBarrier(1, &barrier);
+		commandList->CopyBufferRegion(fftSampleReadback_.Get(), 0, fftSampleResults_.Get(), 0, count * sizeof(FFTQueryResult));
+		barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_SOURCE;
+		barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COMMON;
+		commandList->ResourceBarrier(1, &barrier);
+	}
+
+	///-------------------------------------------///
+	/// 前フレームの波高を受け取り、水平変位の時間差分と波紋から流速を求める
+	///-------------------------------------------///
+	void FFTOceanBase::ReadFFTSurfaceSamples() {
+		if (submittedSurfaceCells_.empty()) return;
+		if (discardFFTSamples_) {
+			submittedSurfaceCells_.clear();
+			discardFFTSamples_ = false;
+			return;
+		}
+
+		// DXCommon::PostDraw で前フレームのフェンス待ちが完了している。
+		const D3D12_RANGE read{0, submittedSurfaceCells_.size() * sizeof(FFTQueryResult)};
+		void* mapped = nullptr;
+		if (FAILED(fftSampleReadback_->Map(0, &read, &mapped))) {
+			throw std::runtime_error("Failed to read FFT surface query results");
+		}
+		const auto* results = static_cast<const FFTQueryResult*>(mapped);
+		const float elapsed = fftSubmittedTime_ - fftSampleTime_;
+		const bool hasVelocityHistory = elapsed > 1e-5f && elapsed <= 0.2f;
+		std::map<SurfaceCell, FFTCellSample> next;
+		for (size_t i = 0; i < submittedSurfaceCells_.size(); ++i) {
+			const auto& result = results[i];
+			if (result.valid == 0.0f || !std::isfinite(result.height) ||
+				!std::isfinite(result.orbitalOffset.x) || !std::isfinite(result.orbitalOffset.y) ||
+				!std::isfinite(result.rippleFlow.x) || !std::isfinite(result.rippleFlow.y)) continue;
+			const auto& cell = submittedSurfaceCells_[i];
+			Vector2 velocity = result.rippleFlow;
+			const auto previous = fftSurfaceCells_.find(cell);
+			if (hasVelocityHistory && previous != fftSurfaceCells_.end()) {
+				velocity.x += (result.orbitalOffset.x - previous->second.orbitalOffset.x) / elapsed;
+				velocity.y += (result.orbitalOffset.y - previous->second.orbitalOffset.y) / elapsed;
+			}
+			// 設定を大きく変更したフレームでも、差分による過大な流速を抑える。
+			constexpr float maxSpeed = 30.0f;
+			const float gain = maxSpeed / (std::max)(std::hypot(velocity.x, velocity.y), maxSpeed);
+			next.emplace(cell, FFTCellSample{{result.height, {velocity.x * gain, velocity.y * gain}}, result.orbitalOffset});
+		}
+		const D3D12_RANGE noWrite{0, 0};
+		fftSampleReadback_->Unmap(0, &noWrite);
+		fftSurfaceCells_.swap(next);
+		fftSampleTime_ = fftSubmittedTime_;
+		submittedSurfaceCells_.clear();
+	}
+
+	void FFTOceanBase::ResetFFTSurfaceSamples() {
+		requestedSurfaceCells_.clear();
+		fftSurfaceCells_.clear();
+		discardFFTSamples_ = !submittedSurfaceCells_.empty();
+	}
+
+	///-------------------------------------------///
 	/// 指定のワールド座標で海面の高さと水平流速を求める
 	///-------------------------------------------///
 	std::optional<OceanSurfaceSample> FFTOceanBase::SampleSurface(const Vector2& worldXZ) const {
@@ -417,10 +611,13 @@ namespace MiiEngine {
 		const float z = origin.y - world[3][2];
 		const float localX = (x * world[2][2] - z * world[2][0]) / determinant;
 		const float localZ = (world[0][0] * z - world[0][2] * x) / determinant;
-		if (std::abs(localX) > 0.5f || std::abs(localZ) > 0.5f) return std::nullopt;
+		if (!(std::abs(localX) <= 0.5f && std::abs(localZ) <= 0.5f)) return std::nullopt;
 
+		if (!gerstner) {
+			const float meanHeight = world[3][1] + localX * world[0][1] + localZ * world[2][1];
+			return SampleFFTSurface(worldXZ, meanHeight);
+		}
 		OceanSurfaceSample sample{world[3][1], {}};
-		if (!gerstner) return sample; // FFT の変位は GPU にあるため平均水位を使う。
 
 		// 逆算した座標で描画と同じ波高と位相を求め、浮力と水流に反映する。
 		const float bend = bendNoise(origin);
@@ -578,7 +775,19 @@ namespace MiiEngine {
 	///-------------------------------------------///
 	/// 海面のワールド行列を設定する
 	///-------------------------------------------///
-	void FFTOceanBase::SetWorldMatrix(const Matrix4x4& world) { worldMatrix_ = world; }
+	void FFTOceanBase::SetWorldMatrix(const Matrix4x4& world) {
+		const auto sameRow = [](const auto& left, const auto& right) { return std::ranges::equal(left, right); };
+		if (std::ranges::equal(world.m, worldMatrix_.m, sameRow)) return;
+		worldMatrix_ = world;
+		ResetFFTSurfaceSamples();
+
+		// 小さい海面や傾いた海面にも格子点が入るよう、XZ 投影の幅に合わせて間隔を縮める。
+		const auto& x = world.m[0];
+		const auto& z = world.m[2];
+		const float area = std::abs(x[0] * z[2] - x[2] * z[0]);
+		const float longestSide = (std::max)(std::hypot(x[0], x[2]), std::hypot(z[0], z[2]));
+		if (area > 1e-6f) fftSurfaceCellSize_ = (std::min)(2.0f, area / longestSide * 0.25f);
+	}
 
 	///-------------------------------------------///
 	/// テクスチャのタイリング倍率を設定する

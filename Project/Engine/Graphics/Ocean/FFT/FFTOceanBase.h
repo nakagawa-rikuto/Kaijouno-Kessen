@@ -5,8 +5,11 @@
 #include "Math/Matrix4x4.h"
 // c++
 #include <memory>
+#include <map>
 #include <optional>
+#include <set>
 #include <span>
+#include <vector>
 #include <d3d12.h>
 
 namespace MiiEngine {
@@ -59,6 +62,11 @@ namespace MiiEngine {
 		/// 指定のワールド座標で海面の高さと水平流速を求める。
 		/// </summary>
 		std::optional<OceanSurfaceSample> SampleSurface(const Vector2& worldXZ) const;
+
+		// 物体の周辺だけ GPU で波面を調べ、次の更新で浮力に使う。
+		void DispatchFFTSurfaceSamples(ID3D12GraphicsCommandList* commandList);
+		void ReadFFTSurfaceSamples();
+		void ResetFFTSurfaceSamples();
 
 		/// <summary>
 		/// 海面描画に使う定数バッファとテクスチャをバインドする。
@@ -188,6 +196,27 @@ namespace MiiEngine {
 		};
 
 	private:
+		using SurfaceCell = std::pair<int32_t, int32_t>;
+		struct FFTCellSample {
+			OceanSurfaceSample surface;
+			Vector2 orbitalOffset;
+		};
+
+		OceanSurfaceSample SampleFFTSurface(const Vector2& worldXZ, float meanHeight) const;
+		void ResizeFFTSampleBuffers(size_t count);
+
+		mutable std::set<SurfaceCell> requestedSurfaceCells_;
+		std::vector<SurfaceCell> submittedSurfaceCells_;
+		std::map<SurfaceCell, FFTCellSample> fftSurfaceCells_;
+		ComPtr<ID3D12Resource> fftSamplePositions_;
+		ComPtr<ID3D12Resource> fftSampleResults_;
+		ComPtr<ID3D12Resource> fftSampleReadback_;
+		size_t fftSampleCapacity_ = 0;
+		float fftSurfaceCellSize_ = 2.0f;
+		float fftSubmittedTime_ = 0.0f;
+		float fftSampleTime_ = 0.0f;
+		bool discardFFTSamples_ = false;
+
 		// 履歴テクスチャの解像度と、記録するワールド XZ 領域の一辺。
 		static constexpr uint32_t kFoamResolution_ = 384;
 		static constexpr uint32_t kFoamThreads_ = 8;

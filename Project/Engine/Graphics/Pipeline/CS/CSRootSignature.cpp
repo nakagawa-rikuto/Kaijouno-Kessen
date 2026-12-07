@@ -219,6 +219,48 @@ namespace MiiEngine {
 		return rootSignature;
 	}
 
+		ComPtr<ID3D12RootSignature> TypeOceanSurfaceQuery(ID3D12Device* device) {
+			D3D12_DESCRIPTOR_RANGE ranges[] = {
+				{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 0}, // FFT 変位と法線・泡
+				{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 2}, // 波紋
+			};
+			D3D12_ROOT_PARAMETER params[6]{};
+			params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+			params[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+			params[1].Constants = {1, 0, 1};
+			for (UINT i = 0; i < _countof(ranges); ++i) {
+				params[i + 2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+				params[i + 2].DescriptorTable = {1, &ranges[i]};
+			}
+			params[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
+			params[4].Descriptor.ShaderRegister = 3;
+			params[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_UAV;
+
+			D3D12_STATIC_SAMPLER_DESC sampler{};
+			sampler.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
+			sampler.AddressU = sampler.AddressV = sampler.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+			sampler.MaxAnisotropy = 1;
+			sampler.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+			sampler.MaxLOD = D3D12_FLOAT32_MAX;
+			D3D12_STATIC_SAMPLER_DESC samplers[] = {sampler, sampler};
+			samplers[1].ShaderRegister = 1;
+			samplers[1].AddressU = samplers[1].AddressV = samplers[1].AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+
+			D3D12_ROOT_SIGNATURE_DESC desc{_countof(params), params, _countof(samplers), samplers};
+			ComPtr<ID3DBlob> blob;
+			ComPtr<ID3DBlob> errors;
+			HRESULT hr = D3D12SerializeRootSignature(&desc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, &errors);
+			if (FAILED(hr)) {
+				if (errors) OutputDebugStringA(static_cast<const char*>(errors->GetBufferPointer()));
+				assert(false);
+				return nullptr;
+			}
+			ComPtr<ID3D12RootSignature> rootSignature;
+			hr = device->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&rootSignature));
+			assert(SUCCEEDED(hr));
+			return rootSignature;
+		}
+
 		/// ===マップに登録=== ///
 		using RootSigGenerator = std::function<ComPtr<ID3D12RootSignature>(ID3D12Device*)>;
 		const std::unordered_map<CSPipelineType, RootSigGenerator> kRootSignatureTable_ = {
@@ -226,6 +268,7 @@ namespace MiiEngine {
 			{CSPipelineType::FFTOcean,  TypeFFTOcean},
 			{CSPipelineType::Ripples,	TypeRipples},
 			{CSPipelineType::OceanFoam, TypeOceanFoam},
+			{CSPipelineType::OceanSurfaceQuery, TypeOceanSurfaceQuery},
 		};
 	}
 

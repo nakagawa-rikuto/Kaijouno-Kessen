@@ -34,6 +34,7 @@ namespace MiiEngine {
 				L"SaveIFFTResult", L"AssembleDisplacement", L"ComputeNormalFoam",}}},
 			{ CSPipelineType::Ripples,  { L"Ocean/Ripples.CS.hlsl", {L"SimulateRipple", L"AddRipplePoint"}}},
 			{ CSPipelineType::OceanFoam, { L"Ocean/OceanFoam.CS.hlsl", {L"main", L"FFTMain"}}},
+			{ CSPipelineType::OceanSurfaceQuery, { L"Ocean/FFTSurfaceQuery.CS.hlsl", {L"main"}}},
 		};
 	}
 

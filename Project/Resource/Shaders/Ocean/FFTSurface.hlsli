@@ -9,6 +9,7 @@ struct FFTSurfaceSample
     float4 detailVariation;
     float rippleFoam;
     float2 rippleFlow;
+    float2 orbitalOffset;
 };
 
 FFTSurfaceSample EvaluateFFTSurface(float2 meshUV, float2 worldXZ)
@@ -95,7 +96,9 @@ FFTSurfaceSample EvaluateFFTSurface(float2 meshUV, float2 worldXZ)
     float rippleFoam = saturate((rippleCurvature - RippleFoamThreshold) * RippleFoamStrength);
 
     // FFT の変位と波紋の高さを頂点のワールド座標に加える。
-    output.offset = displace.x * axisX + (height * heightGain + ripple) * axisY + displace.z * axisZ;
+    float3 orbitalOffset = displace.x * axisX + displace.z * axisZ;
+    output.offset = orbitalOffset + (height * heightGain + ripple) * axisY;
+    output.orbitalOffset = orbitalOffset.xz;
 
     float2 swellSlope = swellAmplitude * (wave1 * cos1 + 0.5 * wave2 * cos2) / axisSize;
     float2 baseNormal = fftNormal - normal.y * swellSlope;
