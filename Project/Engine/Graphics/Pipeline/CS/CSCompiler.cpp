@@ -33,7 +33,7 @@ namespace MiiEngine {
 				L"InitSpectrum", L"UpdateSpectrum", L"BitReverseSpectrum", L"ButterflyIFFT",
 				L"SaveIFFTResult", L"AssembleDisplacement", L"ComputeNormalFoam",}}},
 			{ CSPipelineType::Ripples,  { L"Ocean/Ripples.CS.hlsl", {L"SimulateRipple", L"AddRipplePoint"}}},
-			{ CSPipelineType::OceanFoam, { L"Ocean/OceanFoam.CS.hlsl", {L"main"}}},
+			{ CSPipelineType::OceanFoam, { L"Ocean/OceanFoam.CS.hlsl", {L"main", L"FFTMain"}}},
 		};
 	}
 

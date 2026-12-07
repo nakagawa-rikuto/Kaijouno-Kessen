@@ -102,7 +102,7 @@ void MoveState::UpdateMovementSplash(const Vector3& previousPosition) {
 	}
 
 	// 水しぶきが出ていれば発生位置を移し、なければ新しく生成する。
-	const Vector3 particlePosition = position + Vector3{ 0.0f, 0.1f, 0.0f };
+	const Vector3 particlePosition = position + Vector3{ 0.0f, 0.5f, 0.0f };
 	if (const auto particle = moveParticle_.lock()) {
 		particle->SetEmitterPosition(particlePosition);
 	} else {

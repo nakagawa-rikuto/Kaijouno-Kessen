@@ -126,16 +126,15 @@ namespace MiiEngine {
 	/// メッセージの処理
 	///-------------------------------------------///
 	bool WinApp::ProcessMessage() {
-		MSG msg{}; // メッセージ
+		MSG msg{};
 
-		// Windowにメッセージが来てたら最優先で処理させる
-		if (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE)) {
+		// ゲームの更新前に、キューにたまったメッセージを処理する。
+		while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
+			if (msg.message == WM_QUIT) {
+				return true;
+			}
 			TranslateMessage(&msg); // キー入力メッセージの処理
 			DispatchMessage(&msg); // ウィンドウプロシージャにメッセージを送る
-		}
-
-		if (msg.message == WM_QUIT) { //　終了メッセージが来たらループを抜ける
-			return true;
 		}
 
 		return false;

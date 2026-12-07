@@ -219,6 +219,7 @@ namespace MiiEngine {
         float gerstnerPhaseSpeeds[4]{}; // angular frequencies in radians per second
         float rippleFoamStrength = 0.0f;
         float rippleFoamThreshold = 0.0f;
+        Vector2 fftFoamDrift{};
     };
 
     struct GerstnerWaveSettings {

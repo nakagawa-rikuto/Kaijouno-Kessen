@@ -175,16 +175,18 @@ namespace MiiEngine {
 		}
 
 		ComPtr<ID3D12RootSignature> TypeOceanFoam(ID3D12Device* device) {
-		D3D12_DESCRIPTOR_RANGE ranges[2]{};
-		ranges[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-		ranges[1].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_UAV;
-		D3D12_ROOT_PARAMETER params[4]{};
+			D3D12_DESCRIPTOR_RANGE ranges[] = {
+				{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0}, // t0 泡履歴
+				{D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 1, 0}, // u0 更新先
+				{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1}, // t1, t2 FFT 変位と法線・泡
+				{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 3}, // t3 波紋
+			};
+			D3D12_ROOT_PARAMETER params[2 + _countof(ranges)]{};
 		params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 		params[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
 		params[1].Constants.ShaderRegister = 1;
-		params[1].Constants.Num32BitValues = 8;
-		for (UINT i = 0; i < 2; ++i) {
-			ranges[i].NumDescriptors = 1;
+			params[1].Constants.Num32BitValues = 9;
+			for (UINT i = 0; i < _countof(ranges); ++i) {
 			params[i + 2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
 			params[i + 2].DescriptorTable = {1, &ranges[i]};
 		}
@@ -195,11 +197,14 @@ namespace MiiEngine {
 		sampler.MaxAnisotropy = 1;
 		sampler.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
 		sampler.MaxLOD = D3D12_FLOAT32_MAX;
+			D3D12_STATIC_SAMPLER_DESC samplers[] = {sampler, sampler};
+			samplers[1].ShaderRegister = 1;
+			samplers[1].AddressU = samplers[1].AddressV = samplers[1].AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
 		D3D12_ROOT_SIGNATURE_DESC desc{};
 		desc.NumParameters = _countof(params);
 		desc.pParameters = params;
-		desc.NumStaticSamplers = 1;
-		desc.pStaticSamplers = &sampler;
+			desc.NumStaticSamplers = _countof(samplers);
+			desc.pStaticSamplers = samplers;
 		ComPtr<ID3DBlob> blob;
 		ComPtr<ID3DBlob> errors;
 		HRESULT hr = D3D12SerializeRootSignature(&desc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, &errors);

@@ -3,9 +3,9 @@
         "amplitude": 100.0,
         "foamThreshold": 0.0,
         "gridWidth": 500.0,
-        "lambda": 4.199999809265137,
-        "rippleFoamStrength": 20.0,
-        "rippleFoamThreshold": 1.0,
+        "lambda": 4.0,
+        "rippleFoamStrength": 0.0,
+        "rippleFoamThreshold": 0.054999999701976776,
         "windDirection": [
             1.0,
             -1.0
@@ -22,7 +22,7 @@
             0.12999999523162842,
             0.23000000417232513
         ],
-        "detailNormalStrength": 0.17000000178813934,
+        "detailNormalStrength": 0.029999999329447746,
         "foamColor": [
             1.0,
             1.0,
@@ -31,9 +31,9 @@
         "foamScrollSpeed": 1.0,
         "foamSoftness": 0.5,
         "fresnelBias": 0.019999999552965164,
-        "longWaveAmplitude": 0.2800000011920929,
-        "longWaveCycles": 3.0,
-        "longWaveSpeed": 1.5,
+        "longWaveAmplitude": 0.18000000715255737,
+        "longWaveCycles": 5.0,
+        "longWaveSpeed": 3.0,
         "refractionStrength": 0.3499999940395355,
         "roughness": 0.36000001430511475,
         "screenRefraction": 0.10000000149011612,

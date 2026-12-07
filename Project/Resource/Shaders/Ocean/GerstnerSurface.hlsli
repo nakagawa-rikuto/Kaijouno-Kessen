@@ -27,6 +27,7 @@ cbuffer TransformCB : register(b0)
     float4 GerstnerPhaseSpeeds;
     float RippleFoamStrength;
     float RippleFoamThreshold;
+    float2 FFTFoamDrift;
 }
 
 /// ================================================================

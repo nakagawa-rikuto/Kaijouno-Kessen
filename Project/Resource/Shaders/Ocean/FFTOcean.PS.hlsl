@@ -7,11 +7,11 @@
 /// ================================================================
 /// テクスチャ
 /// ================================================================
-Texture2D<float4> FoamTexture : register(t3); // 泡ノイズテクスチャ
 TextureCube<float4> EnvironmentMap : register(t4); // SkyBox cubemap
 Texture2D<float4> SceneColor : register(t5);
 Texture2D<float> SceneDepth : register(t6);
 SamplerState LinearWrap : register(s0);
+#include "OceanFoamRender.hlsli"
 
 /// ================================================================
 /// 入力（VS からの出力）
@@ -21,7 +21,6 @@ struct PSInput
     float4 SvPos : SV_POSITION;
     float3 WorldPos : TEXCOORD0;
     float3 Normal : TEXCOORD1;
-    float2 UV : TEXCOORD2;
     float Foam : TEXCOORD3;
     float3 ViewDir : TEXCOORD4;
     float4 DetailVariation : TEXCOORD5;
@@ -225,6 +224,8 @@ float3 ShadeWaterUnderside(PSInput input, float3 normal, float3 viewDirection)
 /// ================================================================
 float4 main(PSInput input, bool frontFace : SV_IsFrontFace) : SV_TARGET
 {
+    float2 worldXZ = input.WorldPos.xz;
+    float foamFootprint = max(length(ddx(worldXZ)), length(ddy(worldXZ)));
     // 浅瀬の設定に応じて、海面法線に細波を重ねる。
     bool shallowWater = UseShallowWater > 0.5 || GerstnerActive > 0.5;
     float3 N = normalize(input.Normal);
@@ -312,17 +313,9 @@ float4 main(PSInput input, bool frontFace : SV_IsFrontFace) : SV_TARGET
     float sssFactor = pow(sssView, 3.0) * sssHeight * SSSStrength;
     float3 sssColor = OceanShallowColor * sssFactor * SunColor;
 
-    // 波頭の泡の強度にスクロールする泡模様を掛ける。
-    float2 foamUV1 = input.UV * 4.0 + FoamTime * FoamScrollSpeed * float2(0.025, 0.018);
-    float2 foamUV2 = input.UV * 2.5 + float2(0.1, 0.05)
-                   + FoamTime * FoamScrollSpeed * float2(-0.016, 0.03);
-
-    float foamNoise = FoamTexture.Sample(LinearWrap, foamUV1).r
-                    * FoamTexture.Sample(LinearWrap, foamUV2).g;
-
-    // Jacobian 泡強度にノイズを掛けてマスク
-    float foamMask = saturate(input.Foam / max(FoamSoftness, 0.01));
-    float foamIntensity = foamMask * foamNoise;
+    // 波頭の泡と、ワールド座標に残った泡を Gerstner と同じ模様で描く。
+    float foamIntensity = input.Foam > 0.01 ? FoamCoverage(worldXZ, input.Foam, foamFootprint) : 0.0;
+    foamIntensity = BlendFoamHistory(worldXZ, input.Foam, foamIntensity, foamFootprint);
 
     // 反射・屈折・太陽光・泡を合成する。
     float3 finalColor = baseColor + (specular + sssColor) * waterCoverage;

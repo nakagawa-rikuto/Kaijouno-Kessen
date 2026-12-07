@@ -83,7 +83,7 @@ namespace MiiEngine {
 		sceneManager_->Initialize(sceneFactory_.get(), spriteManager_.get());
 		// スタートシーンの設定
 #ifdef _DEBUG
-		sceneManager_->ChangeScene(SceneType::UIEditor);
+		sceneManager_->ChangeScene(SceneType::ParticleEditor);
 #else
 		sceneManager_->ChangeScene(SceneType::Title);
 #endif
@@ -149,8 +149,6 @@ namespace MiiEngine {
 		// OffScreen
 		Loader::LoadTexture("noise0", "OffScreen/noise0.png");
 		Loader::LoadTexture("noise1", "OffScreen/noise1.png");
-		// Ocean
-		Loader::LoadTexture("oceanFFT", "Ocean/foam_noise.png");
 		// DDS
 		Loader::LoadTexture("skyBox", "DDS/rostock_laage_airport_4k.dds");
 
@@ -215,6 +213,7 @@ namespace MiiEngine {
 		Loader::LoadTexture("scrollWheel", "GameUI/mouse_scroll_vertical.png");
 		Loader::LoadTexture("mouseHorizontal", "GameUI/mouse_horizontal.png");
 		Loader::LoadTexture("yButton", "GameUI/xbox_button_color_y.png");
+		Loader::LoadTexture("RBButton", "GameUI/xbox_rb.png");
 		Loader::LoadTexture("HudPlayer", "GameUI/HudPlayer.png");
 		Loader::LoadTexture("HudBoss", "GameUI/HudBoss.png");
 		Loader::LoadTexture("HudOptions", "GameUI/HudOptions.png");

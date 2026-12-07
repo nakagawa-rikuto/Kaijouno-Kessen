@@ -746,6 +746,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <None Include="Resource\Shaders\Ocean\OceanRender.hlsli" />
     <None Include="Resource\Shaders\Ocean\GerstnerSurface.hlsli" />
     <None Include="Resource\Shaders\Ocean\OceanNoise.hlsli" />
+    <None Include="Resource\Shaders\Ocean\FFTSurface.hlsli" />
+    <None Include="Resource\Shaders\Ocean\OceanFoamRender.hlsli" />
     <None Include="Resource\Shaders\Particle\ParticleState.hlsli" />
     <None Include="Resource\Shaders\Particle\Particle.hlsli">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>

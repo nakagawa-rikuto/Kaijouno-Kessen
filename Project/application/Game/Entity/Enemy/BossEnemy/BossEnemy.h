@@ -213,7 +213,7 @@ private:
 	BossComponent::AttackCooldown cooldownTimer_;
 	enum class BattlePhase { Air, Transition, Ground };
 	BattlePhase battlePhase_ = BattlePhase::Air;
-	static constexpr uint32_t maxHP_ = 12;
+	static constexpr uint32_t maxHP_ = 120;
 
 #ifdef USE_IMGUI
 	bool debugAttackMode_ = false;

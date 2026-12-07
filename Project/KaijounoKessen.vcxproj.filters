@@ -1357,6 +1357,12 @@
     <None Include="Resource\Shaders\Ocean\OceanNoise.hlsli">
       <Filter>Resource\Shaders\Ocean</Filter>
     </None>
+    <None Include="Resource\Shaders\Ocean\FFTSurface.hlsli">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </None>
+    <None Include="Resource\Shaders\Ocean\OceanFoamRender.hlsli">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </None>
     <None Include="Resource\Shaders\Particle\ParticleState.hlsli">
       <Filter>Resource\Shaders\Particle</Filter>
     </None>

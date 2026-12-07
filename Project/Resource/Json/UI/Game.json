@@ -442,7 +442,7 @@
       "rotation": 0.0
     },
     "hud.weaponPad": {
-      "texture": "yButton",
+      "texture": "RBButton",
       "position": [
         1622.0,
         945.0

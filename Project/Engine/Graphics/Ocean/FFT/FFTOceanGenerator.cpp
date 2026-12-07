@@ -62,8 +62,6 @@ namespace MiiEngine {
 		base_->SetNormalFoamSRVIndex(compute_->GetSRVNormalFoamIndex());
 		base_->SetRippleSRVIndex(compute_->GetRippleSimulator()->GetCurrentSRVIndex());
 
-		// テクスチャの設定
-		base_->SetFoamTextureName("oceanFFT");
 		base_->SetEnvironmentMapName("skyBox");
 
 		// 海面メッシュの頂点と三角形のインデックスを生成する。
@@ -107,17 +105,16 @@ namespace MiiEngine {
 		assert(commandList);
 
 		// 物体の浮力と同じ波の状態に、このフレームの最終カメラ姿勢を反映する。
-		if (!useGerstner_ || !useFoamHistory_) base_->ResetFoam();
+		if (!useFoamHistory_) base_->ResetFoam();
 		base_->Update(compute_->GetOceanParams());
 
-		// Gerstner の泡履歴、または FFT の変位と波紋を更新する。
-		if (useGerstner_) {
-			if (useFoamHistory_) base_->UpdateFoam(commandList, foamDeltaTime_, foamHalfLife_);
-		} else {
+		// FFT の泡は、このフレームの変位・法線と波紋を使って発生させる。
+		if (!useGerstner_) {
 			FlushRipplenInjections(commandList);
 			compute_->Dispatch(commandList);
 			base_->SetRippleSRVIndex(compute_->GetRippleSimulator()->GetCurrentSRVIndex());
 		}
+		if (useFoamHistory_) base_->UpdateFoam(commandList, foamDeltaTime_, foamHalfLife_);
 		foamDeltaTime_ = 0.0f;
 
 		// 屈折や反射で参照するシーンを海面描画の前に保存する。
@@ -169,7 +166,7 @@ namespace MiiEngine {
 
 			// どちらの方式でも、常時流れている波の高さと位相を調整する。
 			ImGui::SliderFloat("常時の波のばらつき", &surfaceVariation_, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-			if (useGerstner_ && ImGui::CollapsingHeader("泡の残り方")) {
+			if (ImGui::CollapsingHeader("泡の残り方")) {
 				// 波頭を離れた泡の履歴を調整する。波頭に出る泡はシェーダーが別に計算する。
 				ImGui::Checkbox("水面に泡を残す", &useFoamHistory_);
 				ImGui::DragFloat("泡の半減期 (秒)", &foamHalfLife_, 0.05f, 0.2f, 10.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
@@ -188,7 +185,7 @@ namespace MiiEngine {
 					ImGui::SliderFloat("進行方向 (0° = +X / 90° = +Z)", &wave.directionDegrees, -180.0f, 180.0f, "%.0f°");
 					ImGui::DragFloat("横幅", &wave.width, 0.5f, minimumSize, (std::max)(240.0f, minimumSize + 1.0f), "%.1f", ImGuiSliderFlags_AlwaysClamp);
 					ImGui::DragFloat("前後の長さ", &wave.length, 0.25f, minimumSize, (std::max)(80.0f, minimumSize + 1.0f), "%.1f", ImGuiSliderFlags_AlwaysClamp);
-					ImGui::DragFloat("強さ (振幅)", &wave.amplitude, 0.025f, 0.01f, 4.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+					ImGui::DragFloat("強さ (振幅)", &wave.amplitude, 0.025f, 0.01f, 10.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
 					ImGui::DragFloat("速度 (単位/秒)", &wave.speed, 0.25f, 0.25f, 60.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
 					ImGui::DragFloat("寿命 (秒)", &wave.lifetime, 0.1f, 0.1f, 15.0f, "%.1f", ImGuiSliderFlags_AlwaysClamp);
 					if (ImGui::Button("直進波を発生")) {

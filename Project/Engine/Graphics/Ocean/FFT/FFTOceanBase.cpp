@@ -24,8 +24,9 @@ namespace MiiEngine {
 			float deltaTime;
 			float halfLife;
 			uint32_t hasHistory;
+			float previousRegionSize;
 		};
-		static_assert(sizeof(FoamStepConstants) == 8 * sizeof(uint32_t));
+		static_assert(sizeof(FoamStepConstants) == 9 * sizeof(uint32_t));
 
 		///-------------------------------------------///
 		/// シェーダーと同じハッシュで格子点のノイズ値を生成する
@@ -191,15 +192,20 @@ namespace MiiEngine {
 	///-------------------------------------------///
 	void FFTOceanBase::UpdateFoam(ID3D12GraphicsCommandList* commandList, float deltaTime, float halfLife) {
 		if (!camera_ || (foamHistoryValid_ && deltaTime <= 0.0f)) return;
+		const bool useFFT = oceanRenderCB_.gerstnerActive <= 0.5f;
 
 		// 見下ろすときは視線と水面の交点に寄せ、画面手前の水面も範囲に含める。
-		constexpr float cellSize = kFoamRegionSize_ / static_cast<float>(kFoamResolution_);
-		constexpr float halfRegion = kFoamRegionSize_ * 0.5f;
 		const auto& camera = transformFrame_.cameraPos;
 		const auto& view = oceanRenderCB_.waterView.m;
 		const float height = (std::max)(camera.y - oceanRenderCB_.waterSurfaceY, 0.0f);
+		// FFT を上空から見るときは範囲を広げ、グリッドの解像度は一定に保つ。
+		const float regionSize = useFFT ? std::clamp(std::ceil(height * (1.25f / 32.0f)) * 32.0f, kFoamRegionSize_, 1024.0f)
+			: kFoamRegionSize_;
+		const float cellSize = regionSize / static_cast<float>(kFoamResolution_);
+		const float halfRegion = regionSize * 0.5f;
 		const float downward = -view[1][2];
-		const float lookAhead = (std::min)(0.5f * height / (std::max)(downward, 0.05f), halfRegion * 0.5f)
+		const float lookAhead = (std::min)((useFFT ? 1.0f : 0.5f) * height / (std::max)(downward, 0.05f),
+			useFFT ? regionSize : halfRegion * 0.5f)
 			* std::clamp(downward / 0.15f, 0.0f, 1.0f);
 
 		// 原点をセル単位で動かすと、重なる範囲の泡を再サンプリングでぼかさずに追跡できる。
@@ -209,8 +215,9 @@ namespace MiiEngine {
 		};
 
 		// 新旧の記録範囲と経過時間を計算シェーダーに渡せる形にまとめる。
-		const FoamStepConstants step{origin, foamHistoryOrigin_, kFoamRegionSize_,
-			std::clamp(deltaTime, 0.0f, 0.1f), (std::max)(halfLife, 0.1f), foamHistoryValid_ ? 1u : 0u};
+		const FoamStepConstants step{origin, foamHistoryOrigin_, regionSize,
+			std::clamp(deltaTime, 0.0f, 0.1f), (std::max)(halfLife, 0.1f), foamHistoryValid_ ? 1u : 0u,
+			foamHistoryValid_ ? oceanRenderCB_.foamRegionSize : regionSize};
 
 		// 読み取り用と書き込み用を分け、更新後に役割を入れ替える。
 		const uint32_t writeIndex = foamReadIndex_ ^ 1u;
@@ -223,11 +230,15 @@ namespace MiiEngine {
 		// 泡更新の入力と出力をバインドして計算を実行する。
 		ID3D12DescriptorHeap* heaps[] = {srvManager_->GetDescriptorHeap()};
 		commandList->SetDescriptorHeaps(1, heaps);
-		Service::Render::SetCSPSO(commandList, CSPipelineType::OceanFoam);
+		Service::Render::SetCSPSO(commandList, CSPipelineType::OceanFoam, useFFT ? L"FFTMain" : L"main");
 		commandList->SetComputeRootConstantBufferView(0, transformBuffer_->GetBuffer()->GetGPUVirtualAddress());
-		commandList->SetComputeRoot32BitConstants(1, 8, &step, 0);
+		commandList->SetComputeRoot32BitConstants(1, sizeof(step) / sizeof(uint32_t), &step, 0);
 		commandList->SetComputeRootDescriptorTable(2, srvManager_->GetGPUDescriptorHandle(foamDescriptorBase_ + foamReadIndex_));
 		commandList->SetComputeRootDescriptorTable(3, srvManager_->GetGPUDescriptorHandle(foamDescriptorBase_ + 2 + writeIndex));
+		if (useFFT) {
+			commandList->SetComputeRootDescriptorTable(4, srvManager_->GetGPUDescriptorHandle(srvDisplaceIndex_));
+			commandList->SetComputeRootDescriptorTable(5, srvManager_->GetGPUDescriptorHandle(srvRippleIndex_));
+		}
 		constexpr uint32_t groups = (kFoamResolution_ + kFoamThreads_ - 1) / kFoamThreads_;
 		commandList->Dispatch(groups, groups, 1);
 
@@ -238,7 +249,7 @@ namespace MiiEngine {
 		foamHistoryValid_ = true;
 		foamHistoryOrigin_ = origin;
 		oceanRenderCB_.foamOrigin = origin;
-		oceanRenderCB_.foamRegionSize = kFoamRegionSize_;
+		oceanRenderCB_.foamRegionSize = regionSize;
 		oceanRenderCB_.foamHistoryEnabled = 1.0f;
 		WriteOceanRenderCB();
 	}
@@ -531,12 +542,8 @@ namespace MiiEngine {
 		commandList->SetGraphicsRootDescriptorTable(2, srvManager_->GetGPUDescriptorHandle(srvDisplaceIndex_));
 		commandList->SetGraphicsRootDescriptorTable(3, srvManager_->GetGPUDescriptorHandle(srvRippleIndex_));
 
-		// 描画方式に対応した泡のテクスチャを設定する。
-		if (oceanRenderCB_.gerstnerActive > 0.5f) {
-			commandList->SetGraphicsRootDescriptorTable(4, srvManager_->GetGPUDescriptorHandle(foamDescriptorBase_ + foamReadIndex_));
-		} else {
-			Service::Render::SetGraphicsRootDescriptorTable(commandList, 4, foamTextureName_);
-		}
+		// 両方の描画方式で、計算シェーダーが更新した泡の履歴を使う。
+		commandList->SetGraphicsRootDescriptorTable(4, srvManager_->GetGPUDescriptorHandle(foamDescriptorBase_ + foamReadIndex_));
 
 		// 反射と屈折に使う環境マップとシーンのコピーを設定する。
 		Service::Render::SetGraphicsRootDescriptorTable(commandList, 5, environmentMapName_);
@@ -599,11 +606,6 @@ namespace MiiEngine {
 	void FFTOceanBase::SetRippleSRVIndex(uint32_t index) { srvRippleIndex_ = index; }
 
 	///-------------------------------------------///
-	/// FFT 描画で使う泡テクスチャの名前を設定する
-	///-------------------------------------------///
-	void FFTOceanBase::SetFoamTextureName(const std::string& name) { foamTextureName_ = name; }
-
-	///-------------------------------------------///
 	/// 反射と屈折に使う環境マップの名前を設定する
 	///-------------------------------------------///
 	void FFTOceanBase::SetEnvironmentMapName(const std::string& name) { environmentMapName_ = name; }
@@ -643,6 +645,9 @@ namespace MiiEngine {
 		frame.spectrumGridWidth = params.gridWidth;
 		frame.rippleFoamStrength = params.rippleFoamStrength;
 		frame.rippleFoamThreshold = params.rippleFoamThreshold;
+		const float windLength = std::hypot(params.windDirection.x, params.windDirection.y);
+		const float drift = windLength > 1e-5f ? std::clamp(params.windowSpeed * 0.12f, 0.0f, 6.0f) / windLength : 0.0f;
+		frame.fftFoamDrift = {params.windDirection.x * drift, params.windDirection.y * drift};
 		*transformCBData_ = frame;
 	}
 }

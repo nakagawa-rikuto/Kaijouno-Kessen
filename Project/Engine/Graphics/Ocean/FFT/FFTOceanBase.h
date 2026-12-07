@@ -129,11 +129,6 @@ namespace MiiEngine {
 		void SetRippleSRVIndex(uint32_t index);
 
 		/// <summary>
-		/// FFT 描画で使う泡テクスチャの名前を設定する。
-		/// </summary>
-		void SetFoamTextureName(const std::string& name);
-
-		/// <summary>
 		/// 反射と屈折に使う環境マップの名前を設定する。
 		/// </summary>
 		void SetEnvironmentMapName(const std::string& name);
@@ -153,7 +148,6 @@ namespace MiiEngine {
 		uint32_t srvDisplaceIndex_ = 0;	  // t0
 		uint32_t srvNormalFoamIndex_ = 0; // t1
 		uint32_t srvRippleIndex_ = 0;      // t2
-		std::string foamTextureName_;	  // t3
 		std::string environmentMapName_; // t4
 		ComPtr<ID3D12Resource> sceneColorCopy_;
 		ComPtr<ID3D12Resource> sceneDepthCopy_;

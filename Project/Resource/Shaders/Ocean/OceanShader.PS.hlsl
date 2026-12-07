@@ -1,11 +1,11 @@
 #include "OceanRender.hlsli"
 #include "OceanNoise.hlsli"
 
-Texture2D<float4> FoamHistory : register(t3); // 更新済みの泡履歴。描画には R の密度を使う。
 TextureCube<float4> EnvironmentMap : register(t4);
 Texture2D<float4> SceneColor : register(t5);
 Texture2D<float> SceneDepth : register(t6);
 SamplerState LinearWrap : register(s0);
+#include "OceanFoamRender.hlsli"
 
 struct PSInput
 {
@@ -52,46 +52,6 @@ float3 SkyColor(float3 direction)
         return EnvironmentMap.SampleLevel(LinearWrap, direction, 0).rgb;
     float elevation = sqrt(saturate(direction.y));
     return lerp(SkyColorHorizon, SkyColorZenith, elevation);
-}
-
-/// ================================================================
-/// 泡の格子座標からハッシュ値を作る
-/// ================================================================
-float FoamHash(float2 cell)
-{
-    float3 p = frac(float3(cell.xyx) * 0.1031);
-    p += dot(p, p.yzx + 33.33);
-    return frac((p.x + p.y) * p.z);
-}
-
-/// ================================================================
-/// 近傍の格子のハッシュ値を補間して泡の模様を作る
-/// ================================================================
-float FoamNoise(float2 position)
-{
-    float2 cell = floor(position);
-    float2 f = frac(position);
-    f = f * f * (3.0 - 2.0 * f);
-    return lerp(lerp(FoamHash(cell), FoamHash(cell + float2(1.0, 0.0)), f.x),
-                lerp(FoamHash(cell + float2(0.0, 1.0)), FoamHash(cell + 1.0), f.x), f.y);
-}
-
-/// ================================================================
-/// 泡の密度と模様から海面を覆う割合を求める
-/// ================================================================
-float FoamCoverage(float2 xz, float coverage, float footprint)
-{
-    // 粗い模様と細かい模様から泡の隙間を作り、履歴の密度で覆われる割合を決める。
-    float2 p = float2(dot(xz, float2(0.82, 0.57)), dot(xz, float2(-0.57, 0.82)));
-    float coarse = FoamNoise(p * 2.8);
-    float fine = FoamNoise(p * 9.1 + 1.7);
-    fine = lerp(fine, 0.5, smoothstep(0.05, 0.17, footprint));
-    float threshold = coarse * 0.68 + fine * 0.32;
-    float softness = max(0.04, FoamSoftness * 0.18);
-    float porous = smoothstep(threshold - softness, threshold + softness, coverage);
-
-    // 模様が画素より小さくなったら、細部を平均の被覆率に戻す。
-    return lerp(porous, coverage, smoothstep(0.14, 0.60, footprint));
 }
 
 /// ================================================================
@@ -221,20 +181,7 @@ float4 main(PSInput input) : SV_TARGET
     float detailFade = 1.0 - smoothstep(60.0, 160.0, length(input.ViewDir));
     float foamOpacity = foam * breakup * detailFade;
 
-    // 履歴とその場の泡を合成し、記録範囲の端では履歴の寄与を滑らかに減らす。
-    if (FoamHistoryEnabled > 0.5)
-    {
-        float2 foamUV = (input.WorldPos.xz - FoamOrigin) / FoamRegionSize;
-        float2 edgeUV = min(foamUV, 1.0 - foamUV);
-        float historyWeight = smoothstep(2.0, 24.0, min(edgeUV.x, edgeUV.y) * FoamRegionSize);
-        if (historyWeight > 0.0)
-        {
-            float history = FoamHistory.SampleLevel(LinearWrap, foamUV, 0).r;
-            float coverage = saturate(max(foam, history));
-            if (coverage > 0.01)
-                foamOpacity = lerp(foamOpacity, FoamCoverage(input.WorldPos.xz, coverage, foamFootprint), historyWeight);
-        }
-    }
+    foamOpacity = BlendFoamHistory(input.WorldPos.xz, foam, foamOpacity, foamFootprint);
     color = lerp(color, FoamColor, foamOpacity);
     return float4(color, 1.0);
 }

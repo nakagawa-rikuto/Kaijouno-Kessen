@@ -1,28 +1,28 @@
 {
     "oceanParams": {
-        "amplitude": 3.0480000972747803,
+        "amplitude": 3.0820000171661377,
         "foamThreshold": 0.0,
         "gridWidth": 500.0,
-        "lambda": 100.0,
-        "rippleFoamStrength": 20.0,
+        "lambda": 7.650000095367432,
+        "rippleFoamStrength": 0.0,
         "rippleFoamThreshold": 0.7900000214576721,
         "windDirection": [
             1.0,
             1.0
         ],
-        "windowSpeed": 0.0
+        "windowSpeed": 100.0
     },
     "render": {
         "OceanOpacity": 1.0,
-        "causticsScale": 0.25999999046325684,
-        "causticsSpeed": 0.38999998569488525,
+        "causticsScale": 0.7699999809265137,
+        "causticsSpeed": 0.9300000071525574,
         "causticsStrength": 2.0,
         "deepColor": [
             0.014999999664723873,
             0.12999999523162842,
             0.23000000417232513
         ],
-        "detailNormalStrength": 0.009999999776482582,
+        "detailNormalStrength": 0.10999999940395355,
         "foamColor": [
             1.0,
             1.0,
@@ -31,9 +31,9 @@
         "foamScrollSpeed": 0.0,
         "foamSoftness": 0.11999999731779099,
         "fresnelBias": 0.019999999552965164,
-        "longWaveAmplitude": 0.25999999046325684,
-        "longWaveCycles": 20.0,
-        "longWaveSpeed": 2.0,
+        "longWaveAmplitude": 0.9100000262260437,
+        "longWaveCycles": 30.0,
+        "longWaveSpeed": 3.0,
         "refractionStrength": 0.0,
         "roughness": 0.3700000047683716,
         "screenRefraction": 0.10000000149011612,
@@ -63,19 +63,19 @@
             0.23999999463558197,
             0.6499999761581421
         ],
-        "sunPower": 5.0,
+        "sunPower": 0.20000000298023224,
         "useEnvironmentMap": 0.0,
         "useShallowWater": 1.0,
-        "waterAbsorption": 0.05999999865889549
+        "waterAbsorption": 0.15000000596046448
     },
     "ripple": {
-        "damping": 0.9929999709129333,
+        "damping": 0.9200000166893005,
         "injectionUV": [
             0.0,
             0.0
         ],
-        "testRadius": 5.0,
-        "testStrength": 1.0,
+        "testRadius": 0.20000000298023224,
+        "testStrength": 2.0,
         "waveSpeed": 50.0
     },
     "transform": {
