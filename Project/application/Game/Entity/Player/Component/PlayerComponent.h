@@ -28,7 +28,7 @@ namespace PlayerComponent {
 
 	/// ===遠距離攻撃コンポーネント=== ///
 	struct RangedAttackComponent {
-		float chargeTime = 1.0f;
+		float chargeTime = 5.0f;
 		float recoveryTime = 0.25f;
 		float range = 200.0f;
 		uint32_t damage = 3;

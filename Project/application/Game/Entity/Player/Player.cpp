@@ -304,7 +304,7 @@ float Player::GetAnimationNormalizeTime() const {
 void Player::SettingParamita() {
 	// パラメーターの調整
 	// MoveComponentのパラメーター設定
-	parameters_.move.speed = 0.4f;
+	parameters_.move.speed = 0.2f;
 	parameters_.move.rotationSpeed = 10.0f;
 	parameters_.move.deceleration = 0.85f;
 
@@ -316,6 +316,11 @@ void Player::SettingParamita() {
 
 	// HitReactionComponentのパラメーター設定
 	parameters_.hitReaction.knockbackSpeed = 1.5f;
+
+	parameters_.rangedAttack.chargeTime = 5.0f;
+	parameters_.rangedAttack.range = 200.0f;
+	parameters_.rangedAttack.recoveryTime = 2.0f;
+	parameters_.rangedAttack.damage = 10;
 
 	// 無敵情報の設定
 	invincibleInfo_.isFlag = true; // このフラグをtrueにすると落ちない、falseにするとゲーム開始時から落ちる。
