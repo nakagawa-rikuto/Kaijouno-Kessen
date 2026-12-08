@@ -16,6 +16,9 @@ namespace {
 	const char* SpriteLabel(const char* id) {
 		constexpr std::pair<std::string_view, const char*> labels[] = {
 			{ "player.move", "移動アイコン" },
+			{ "player.lockOn", "ロックオンアイコン" },
+			{ "hud.lockOnKey", "ロックオン（Qキー）" },
+			{ "hud.lockOnPad", "ロックオン（右スティック押し込み）" },
 			{ "player.leftStick", "左スティック" },
 			{ "player.attack", "剣アイコン" },
 			{ "player.beam", "ビームアイコン" },

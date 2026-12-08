@@ -30,6 +30,8 @@ void GameSceneUI::Initialize(Player* player, BossEnemy* boss) {
 	// プレイヤーとボスの状態を表示する UI を初期化する。
 	playerUI_ = std::make_unique<PlayerUI>();
 	playerUI_->Initialize(player, layout, scale);
+	UILayout::InitializeSprite(lockOnIcon_, UILayout::Get(layout, "player.lockOn"), scale);
+	lockOnBaseColor_ = lockOnIcon_.GetColor();
 	bossUI_ = std::make_unique<BossUI>();
 	bossUI_->Initialize(boss, layout, scale);
 
@@ -68,9 +70,13 @@ void GameSceneUI::UpdateInputGuides() {
 }
 
 ///-------------------------------------------///
-/// 遠距離攻撃の照準を更新し、ロックオン位置とチャージ状態を反映する
+/// ロックオンアイコンと遠距離攻撃の照準に現在の状態を反映する
 ///-------------------------------------------///
-void GameSceneUI::UpdateReticle(const std::optional<Vector3>& lockTarget, bool isVisible) {
+void GameSceneUI::UpdateAim(const std::optional<Vector3>& lockTarget, bool isVisible) {
+	const Vector4 lockedColor{ 1.0f, 0.0f, 0.0f, lockOnBaseColor_.w };
+	lockOnIcon_.SetColor(lockTarget ? lockedColor : lockOnBaseColor_);
+	lockOnIcon_.Update();
+
 	// 遠距離攻撃が選択されている場合に照準を表示する。
 	const bool showReticle = isVisible && player_->IsRangedAttackSelected();
 	for (auto& mark : reticleMarks_) {

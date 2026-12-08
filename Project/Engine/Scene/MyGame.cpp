@@ -83,7 +83,7 @@ namespace MiiEngine {
 		sceneManager_->Initialize(sceneFactory_.get(), spriteManager_.get());
 		// スタートシーンの設定
 #ifdef _DEBUG
-		sceneManager_->ChangeScene(SceneType::ParticleEditor);
+		sceneManager_->ChangeScene(SceneType::UIEditor);
 #else
 		sceneManager_->ChangeScene(SceneType::Title);
 #endif
@@ -194,6 +194,7 @@ namespace MiiEngine {
 		Loader::LoadTexture("OverLay", "TitleUI/OverLay.png");
 		// GameUI
 		Loader::LoadTexture("MoveUI", "GameUI/MoveUI.png");
+		Loader::LoadTexture("LockOnUI", "GameUI/LockOnUI.png");
 		Loader::LoadTexture("CameraUI", "GameUI/CameraUi.png");
 		Loader::LoadTexture("AttackUI", "GameUI/AttackUI.png");
 		Loader::LoadTexture("BeamUI", "GameUI/BeamUI.png");
@@ -202,27 +203,22 @@ namespace MiiEngine {
 		Loader::LoadTexture("aButton", "GameUI/xbox_button_color_a.png");
 		Loader::LoadTexture("leftStick", "GameUI/xbox_stick_l.png");
 		Loader::LoadTexture("rightStick", "GameUI/xbox_stick_r.png");
+		Loader::LoadTexture("rightStickPush", "GameUI/xbox_stick_side_r.png");
 		Loader::LoadTexture("menuButton", "GameUI/xbox_button_menu.png");
 		Loader::LoadTexture("dKey", "GameUI/keyboard_d.png");
 		Loader::LoadTexture("sKey", "GameUI/keyboard_s.png");
 		Loader::LoadTexture("wKey", "GameUI/keyboard_w.png");
 		Loader::LoadTexture("aKey", "GameUI/keyboard_a.png");
+		Loader::LoadTexture("qKey", "GameUI/keyboard_q.png");
 		Loader::LoadTexture("spaceKey", "GameUI/keyboard_space.png");
 		Loader::LoadTexture("escapeKey", "GameUI/keyboard_escape.png");
 		Loader::LoadTexture("leftMouseButton", "GameUI/mouse_left.png");
 		Loader::LoadTexture("scrollWheel", "GameUI/mouse_scroll_vertical.png");
 		Loader::LoadTexture("mouseHorizontal", "GameUI/mouse_horizontal.png");
-		Loader::LoadTexture("yButton", "GameUI/xbox_button_color_y.png");
 		Loader::LoadTexture("RBButton", "GameUI/xbox_rb.png");
 		Loader::LoadTexture("HudPlayer", "GameUI/HudPlayer.png");
 		Loader::LoadTexture("HudBoss", "GameUI/HudBoss.png");
 		Loader::LoadTexture("HudOptions", "GameUI/HudOptions.png");
-		Loader::LoadTexture("HudMove", "GameUI/HudMove.png");
-		Loader::LoadTexture("HudAttack", "GameUI/HudAttack.png");
-		Loader::LoadTexture("HudWeapon", "GameUI/HudWeapon.png");
-		Loader::LoadTexture("HudDodge", "GameUI/HudDodge.png");
-		Loader::LoadTexture("HudCamera", "GameUI/HudCamera.png");
-		Loader::LoadTexture("HudSwap", "GameUI/HudSwap.png");
 		// OptionUI
 		Loader::LoadTexture("OptionTitle", "OptionUI/OptionTitle.png");
 		Loader::LoadTexture("OptionVolume", "OptionUI/Volume.png");

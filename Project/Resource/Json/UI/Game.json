@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 6,
   "sprites": {
     "hud.playerLabel": {
       "texture": "HudPlayer",
@@ -305,6 +305,72 @@
         0.0,
         0.0,
         0.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "player.lockOn": {
+      "texture": "LockOnUI",
+      "position": [
+        1362.0,
+        945.0
+      ],
+      "size": [
+        58.0,
+        58.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "hud.lockOnKey": {
+      "texture": "qKey",
+      "position": [
+        1362.0,
+        1024.0
+      ],
+      "size": [
+        59.0,
+        59.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": 0.0
+    },
+    "hud.lockOnPad": {
+      "texture": "rightStickPush",
+      "position": [
+        1362.0,
+        1024.0
+      ],
+      "size": [
+        59.0,
+        59.0
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0,
         1.0
       ],
       "rotation": 0.0

@@ -44,12 +44,14 @@ public:
 	void UpdateInputGuides();
 
 	/// <summary>
-	/// 遠距離攻撃の照準を更新し、ロックオン位置とチャージ状態を反映する。
+	/// ロックオンアイコンと遠距離攻撃の照準に現在の状態を反映する。
 	/// </summary>
-	void UpdateReticle(const std::optional<Vector3>& lockTarget, bool isVisible);
+	void UpdateAim(const std::optional<Vector3>& lockTarget, bool isVisible);
 
 private:
 	Player* player_ = nullptr;
+	Object2d lockOnIcon_;
+	Vector4 lockOnBaseColor_{};
 	std::array<Object2d, 4> reticleMarks_;
 	std::array<Vector2, 4> reticleOffsets_{};
 	std::array<Vector2, 4> reticleSizes_{};

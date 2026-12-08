@@ -20,16 +20,18 @@ namespace {
 	// 現行の保存形式と旧ゲーム HUD の互換設定
 	struct LayoutFormat {
 		static constexpr int kLayoutVersion = 2;
-		static constexpr int kPreviousGameLayoutVersion = 3;
-		static constexpr int kGameLayoutVersion = 4;
+		static constexpr int kBeamLayoutVersion = 4;
+		static constexpr int kLockOnLayoutVersion = 5;
+		static constexpr int kLockOnInputLayoutVersion = 6;
 		static constexpr float kBeamStandbyOffset = 80.0f;
+		static constexpr float kLockOnOffset = 80.0f;
 	};
 
 	///-------------------------------------------///
 	/// 画面ごとに保存する JSON の現行バージョンを返す
 	///-------------------------------------------///
 	int LayoutVersion(Screen screen) {
-		return screen == Screen::Game ? LayoutFormat::kGameLayoutVersion : LayoutFormat::kLayoutVersion;
+		return screen == Screen::Game ? LayoutFormat::kLockOnInputLayoutVersion : LayoutFormat::kLayoutVersion;
 	}
 
 	///-------------------------------------------///
@@ -171,6 +173,9 @@ Layout Defaults(Screen screen) {
 			{ "hud.dodgeLabel", "HudDodge", { 1633.0f, 888.0f }, { 115.0f, 27.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
 			{ "hud.cameraLabel", "HudCamera", { 1813.0f, 888.0f }, { 128.0f, 27.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Hud },
 			{ "player.move", "MoveUI", { 1093.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
+			{ "player.lockOn", "LockOnUI", { 1093.0f - LayoutFormat::kLockOnOffset, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
+			{ "hud.lockOnKey", "qKey", { 1362.0f, 1024.0f }, { 59.0f, 59.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Keyboard },
+			{ "hud.lockOnPad", "rightStickPush", { 1362.0f, 1024.0f }, { 59.0f, 59.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, true, Display::Controller },
 			{ "player.attack", "AttackUI", { 1273.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
 			{ "player.beam", "BeamUI", { 1273.0f, 945.0f - LayoutFormat::kBeamStandbyOffset }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
 			{ "player.dodge", "DodgeUI", { 1633.0f, 945.0f }, { 58.0f, 58.0f }, { 0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f },
@@ -252,10 +257,7 @@ Layout Load(Screen screen, LoadStatus* status) {
 		const Json document = Json::parse(input);
 		const auto& version = document.at("version");
 		const auto& sprites = document.at("sprites");
-		const bool oldGameLayout = screen == Screen::Game && version == LayoutFormat::kPreviousGameLayoutVersion;
-		if (!version.is_number_integer() ||
-			(version != 1 && version != LayoutFormat::kLayoutVersion && version != LayoutVersion(screen) && !oldGameLayout) ||
-			!sprites.is_object()) {
+		if (!version.is_number_integer() || version < 1 || version > LayoutVersion(screen) || !sprites.is_object()) {
 			return defaults;
 		}
 
@@ -266,7 +268,9 @@ Layout Load(Screen screen, LoadStatus* status) {
 			const auto item = sprites.find(sprite.id);
 			if (item == sprites.end()) {
 				// 旧形式にまだ存在しなかったHUD項目を補う。
-				sprite.included = missingUsesDefaults || (screen == Screen::Game &&
+				const bool addLockOnInput = screen == Screen::Game && version < LayoutFormat::kLockOnInputLayoutVersion &&
+					(sprite.id == "hud.lockOnKey" || sprite.id == "hud.lockOnPad");
+				sprite.included = missingUsesDefaults || addLockOnInput || (screen == Screen::Game &&
 					version == LayoutFormat::kLayoutVersion && std::string_view(sprite.id).starts_with("hud."));
 				continue;
 			}
@@ -277,13 +281,23 @@ Layout Load(Screen screen, LoadStatus* status) {
 		}
 
 		// 旧ゲームレイアウトにビーム表示がなければ、近接表示を基準に配置する。
-		if (screen == Screen::Game && version != LayoutFormat::kGameLayoutVersion && !sprites.contains("player.beam")) {
+		if (screen == Screen::Game && version < LayoutFormat::kBeamLayoutVersion && !sprites.contains("player.beam")) {
 			const auto& sword = Get(layout, "player.attack");
 			auto beam = std::find_if(layout.begin(), layout.end(), [](const Sprite& sprite) {
 				return sprite.id == "player.beam";
 			});
 			beam->included = sword.included;
 			beam->position = { sword.position.x, sword.position.y - LayoutFormat::kBeamStandbyOffset };
+		}
+
+		if (screen == Screen::Game && version < LayoutFormat::kLockOnLayoutVersion && !sprites.contains("player.lockOn")) {
+			const auto& move = Get(layout, "player.move");
+			auto lockOn = std::find_if(layout.begin(), layout.end(), [](const Sprite& sprite) {
+				return sprite.id == "player.lockOn";
+			});
+			lockOn->included = true;
+			lockOn->position = { move.position.x - LayoutFormat::kLockOnOffset, move.position.y };
+			lockOn->color = move.color;
 		}
 
 		// エディターで追加されたスプライトを検証して既定一覧に加える。

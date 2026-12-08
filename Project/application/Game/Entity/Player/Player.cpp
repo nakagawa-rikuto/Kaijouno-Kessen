@@ -153,7 +153,7 @@ void Player::Update() {
 
 	// 操作入力で近接と遠距離の攻撃を切り替え、ビームのチャージを解除する。
 	if (!baseInfo_.isDead && (Service::Input::GetMouseDeltaScroll() != 0 ||
-		Service::Input::TriggerButton(0, ControllerButtonType::Y))) {
+		Service::Input::TriggerButton(0, ControllerButtonType::RB))) {
 		isRangedAttackSelected_ = !isRangedAttackSelected_;
 		ResetBeamCharge();
 	}

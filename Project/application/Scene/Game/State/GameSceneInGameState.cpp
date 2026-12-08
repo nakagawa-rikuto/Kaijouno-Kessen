@@ -203,7 +203,7 @@ void GameSceneInGameState::Draw() {
 	const auto* camera = gameScene_->GetCamera();
 	const auto lockTarget = Service::Camera::GetActiveCamera() == camera
 		? camera->GetLockOnTarget() : std::nullopt;
-	ui_->UpdateReticle(lockTarget, !isOptionActive_);
+	ui_->UpdateAim(lockTarget, !isOptionActive_);
 }
 
 ///-------------------------------------------/// 
