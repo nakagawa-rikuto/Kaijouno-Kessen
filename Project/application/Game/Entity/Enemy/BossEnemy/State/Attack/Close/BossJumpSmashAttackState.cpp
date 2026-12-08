@@ -220,7 +220,7 @@ void BossJumpSmashAttackState::UpdateLeap() {
 
 	// フェーズ遷移
 	if (t >= 1.0f) {
-		boss_->GetGroundOcean()->AddImpactSplash(targetPosition_, 4.0f, 0.8f);
+		boss_->GetGroundOcean()->AddImpactSplash(targetPosition_, 2.0f, 3.0f);
 
 		// 着地時は targetPosition にスナップして誤差を除去
 		state_.position = targetPosition_;

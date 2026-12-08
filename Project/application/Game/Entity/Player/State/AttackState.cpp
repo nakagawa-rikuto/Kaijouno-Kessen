@@ -177,7 +177,7 @@ void AttackState::moveForwardOnAttackStart() {
 	}
 
 	// 波紋を出す
-	player_->GetGroundOcean()->AddRipple(player_->GetTransform().translate, 1.0f, 0.05f);
+	player_->GetGroundOcean()->AddRipple(player_->GetTransform().translate, 0.1f, 1.5f);
 }
 
 ///-------------------------------------------///

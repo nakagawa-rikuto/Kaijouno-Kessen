@@ -8,6 +8,7 @@
 // C++
 #include <memory>
 #include <array>
+#include <cstdint>
 #include <random>
 #include <vector>
 
@@ -69,6 +70,21 @@ public: /// ===Missiles=== ///
 	/// </summary>
 	void ClearMissiles();
 
+	/// <summary>
+	/// 放物線攻撃の弾を生成し、寿命と更新を管理する。
+	/// </summary>
+	std::uint64_t SpawnParabolicBullet(const Vector3& position, float lifeTime, float radius);
+
+	/// <summary>
+	/// 管理中の放物線弾の位置を更新する。寿命切れなどで弾がない場合は何もしない。
+	/// </summary>
+	void UpdateParabolicBulletPosition(std::uint64_t bulletId, const Vector3& position);
+
+	/// <summary>
+	/// 指定した放物線弾を管理対象から削除する。
+	/// </summary>
+	void RemoveParabolicBullet(std::uint64_t bulletId);
+
 #ifdef USE_IMGUI
 	/// <summary>
 	/// 手動確認の切り替え時にミサイルと周回弾を解除する。
@@ -90,6 +106,12 @@ public:/// ===OrbitBullet=== ///
 private:
 	/// ===OrbitBullet=== ///
 	std::vector<std::unique_ptr<BossEnemyBullet>> orbitingBullets_{};
+	struct ParabolicBullet {
+		std::uint64_t id = 0;
+		std::unique_ptr<BossEnemyBullet> bullet;
+	};
+	std::vector<ParabolicBullet> parabolicBullets_{};
+	std::uint64_t nextParabolicBulletId_ = 1;
 	// OrbitBulletの位置と向きを計算するクラス
 	BossOrbitingOrbsCalculator orbitCalculator_;
 
@@ -118,4 +140,9 @@ private:
 	/// 着弾地点の追尾と飛行を更新し、着弾した弾の範囲ダメージを判定する。
 	/// </summary>
 	void UpdateMissiles(Player& player, GroundOcean& ground, float deltaTime);
+
+	/// <summary>
+	/// 放物線攻撃の弾を更新し、寿命が切れた弾を解放する。
+	/// </summary>
+	void UpdateParabolicBullets();
 };

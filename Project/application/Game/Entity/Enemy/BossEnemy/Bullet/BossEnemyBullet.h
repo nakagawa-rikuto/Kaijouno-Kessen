@@ -61,6 +61,9 @@ public:
 	/// <param name="lifeTime">生存時間</param>
 	void Create(const Vector3& translate, float lifeTime);
 
+	/// 弾の寿命が残っているかを返す。
+	bool IsAlive() const { return info_.isAlive; }
+
 public: /// ===衝突判定=== ///
 	/// <summary>
 	/// 衝突通知を受け取るインターフェース用の空実装。

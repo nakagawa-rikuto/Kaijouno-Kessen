@@ -321,7 +321,7 @@ void Player::SettingParamita() {
 	invincibleInfo_.isFlag = true; // このフラグをtrueにすると落ちない、falseにするとゲーム開始時から落ちる。
 
 	// HPの設定
-	baseInfo_.HP = 8;
+	baseInfo_.HP = 20;
 }
 
 ///-------------------------------------------///

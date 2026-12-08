@@ -98,7 +98,7 @@ void BossDangerAreaAttackState::ResolveDueAreas() {
 	while (!areas_.empty() && areas_.front().impactTime <= elapsed_) {
 		const auto& area = areas_.front().area;
 		Service::Particle::Emit("Explosion", area.GetPosition());
-		boss_->GetGroundOcean()->AddImpactSplash(area.GetPosition(), (std::max)(component_.radius, 2.0f), 0.7f);
+		boss_->GetGroundOcean()->AddImpactSplash(area.GetPosition(), (std::max)(component_.radius, 2.0f), 2.0f);
 		if (area.Contains(playerPosition)) {
 			++damageCount;
 			damageSource = area.GetPosition();

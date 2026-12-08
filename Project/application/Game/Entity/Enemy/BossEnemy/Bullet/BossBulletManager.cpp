@@ -25,6 +25,7 @@ BossBulletManager::~BossBulletManager() {
 void BossBulletManager::Update(const Vector3& bossPosition, Player& player, GroundOcean& ground, float deltaTime) {
 	// Orbiting弾の更新
 	UpdateOrbitingBullets(bossPosition, deltaTime);
+	UpdateParabolicBullets();
 
 	// 追尾中のミサイルを移動させ、着弾を処理する。
 	UpdateMissiles(player, ground, deltaTime);
@@ -83,6 +84,40 @@ void BossBulletManager::ClearMissiles() {
 	missiles_.clear();
 }
 
+std::uint64_t BossBulletManager::SpawnParabolicBullet(const Vector3& position, float lifeTime, float radius) {
+	auto bullet = std::make_unique<BossEnemyBullet>();
+	bullet->Initialize();
+	bullet->SetRadius(radius);
+	bullet->Create(position, lifeTime);
+	const std::uint64_t id = nextParabolicBulletId_++;
+	parabolicBullets_.push_back({ id, std::move(bullet) });
+	return id;
+}
+
+void BossBulletManager::UpdateParabolicBulletPosition(std::uint64_t bulletId, const Vector3& position) {
+	const auto bullet = std::find_if(parabolicBullets_.begin(), parabolicBullets_.end(),
+		[bulletId](const ParabolicBullet& managedBullet) { return managedBullet.id == bulletId; });
+	if (bullet != parabolicBullets_.end() && bullet->bullet->IsAlive()) {
+		bullet->bullet->UpdatePosition(position);
+	}
+}
+
+void BossBulletManager::RemoveParabolicBullet(std::uint64_t bulletId) {
+	if (bulletId == 0) return;
+	std::erase_if(parabolicBullets_, [bulletId](const ParabolicBullet& managedBullet) {
+		return managedBullet.id == bulletId;
+	});
+}
+
+void BossBulletManager::UpdateParabolicBullets() {
+	for (auto& managedBullet : parabolicBullets_) {
+		managedBullet.bullet->Update();
+	}
+	std::erase_if(parabolicBullets_, [](const ParabolicBullet& managedBullet) {
+		return !managedBullet.bullet->IsAlive();
+	});
+}
+
 #ifdef USE_IMGUI
 ///-------------------------------------------///
 /// 手動確認の切り替え時にミサイルと周回弾を解除する
@@ -90,6 +125,7 @@ void BossBulletManager::ClearMissiles() {
 void BossBulletManager::ClearProjectiles() {
 	ClearMissiles();
 	StopOrbitingBullets();
+	parabolicBullets_.clear();
 }
 #endif
 
@@ -183,7 +219,7 @@ void BossBulletManager::UpdateMissiles(Player& player, GroundOcean& ground, floa
 		missile.impactArea.Hide();
 		missile.bullet.reset();
 		const auto& impactPosition = missile.impactArea.GetPosition();
-		ground.AddImpactSplash(impactPosition, 3.0f, 0.5f);
+		ground.AddImpactSplash(impactPosition, 3.0f, 1.5f);
 		if (missile.impactArea.Contains(playerPosition)) {
 			player.ReceiveDamage(1, impactPosition);
 		}

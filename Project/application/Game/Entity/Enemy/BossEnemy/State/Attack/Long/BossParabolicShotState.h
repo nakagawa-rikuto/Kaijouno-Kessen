@@ -1,8 +1,10 @@
 #pragma once
-#include "application/Game/Entity/Enemy/BossEnemy/Bullet/BossEnemyBullet.h"
 #include "application/Game/Entity/Enemy/BossEnemy/Range/BossDangerArea.h"
 #include "application/Game/Entity/Enemy/BossEnemy/State/Base/BossState.h"
-#include <memory>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <random>
 
 /// 地上戦の放物線攻撃を処理するステート
 class BossParabolicShotState : public BossState {
@@ -30,15 +32,25 @@ private:
 	};
 	Phase phase_ = Phase::LockOn;
 
-	std::unique_ptr<BossEnemyBullet> bullet_;
+	static constexpr std::size_t kProjectileCount_ = 10;
+	static constexpr float kDangerAreaRadius_ = 12.0f;
+	static constexpr float kProjectileRadius_ = 10.0f;
+	static constexpr float kFlightTimeScale_ = 0.8f;
+	struct ProjectileFlight {
+		std::uint64_t bulletId = 0;
+		Vector3 target{};
+		float elapsed = 0.0f;
+		float landingTime = 0.0f;
+		float flightDuration = 0.0f;
+		bool completed = false;
+	};
+	std::array<ProjectileFlight, kProjectileCount_> projectiles_{};
 	BossDangerArea warningArea_;
-	Vector3 launchPosition_{};
 	float lockOnTime_ = 0.0f;
-	float flightTime_ = 0.0f;
-	float landingTime_ = 0.0f;
-	float flightDuration_ = 0.0f;
+	Vector3 launchPosition_{};
 	float gravity_ = 0.0f;
 	bool stopOnLanding_ = true;
+	std::mt19937 random_{ std::random_device{}() };
 
 	/// <summary>
 	/// プレイヤーの足元へ予告範囲とボスの向きを合わせ、ロックオン完了時に発射する。

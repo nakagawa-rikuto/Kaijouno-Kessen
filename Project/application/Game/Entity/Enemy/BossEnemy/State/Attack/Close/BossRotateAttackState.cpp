@@ -46,7 +46,7 @@ void BossRotateAttackState::Update() {
 
 	// 波紋の生成
 	if (isAttacking_) {
-		boss_->GetGroundOcean()->AddRipple(boss_->GetWeapon().GetWorldTranslate(), 0.5f, 0.1f);
+		boss_->GetGroundOcean()->AddRipple(boss_->GetWeapon().GetWorldTranslate(), 0.5f, 1.0f);
 	}
 
 	// 攻撃の終了を確認して移動ステートに戻る。

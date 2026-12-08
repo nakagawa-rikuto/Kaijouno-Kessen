@@ -188,7 +188,7 @@ void BossDiveAttackState::UpdateFall() {
 			boss_->GetPlayer()->ReceiveDamage(1, targetPosition_);
 		}
 		impactArea_.Hide();
-		boss_->GetGroundOcean()->AddImpactSplash(targetPosition_, 4.0f, 0.8f);
+		boss_->GetGroundOcean()->AddImpactSplash(targetPosition_, 4.0f, 1.5f);
 		if (landing_ == Landing::GroundBattle) {
 			phase_ = Phase::Finished;
 			isFinished_ = true;

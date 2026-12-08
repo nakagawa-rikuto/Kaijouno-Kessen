@@ -94,7 +94,7 @@ void MoveState::UpdateMovementSplash(const Vector3& previousPosition) {
 	// 発生間隔ごとに足元へ波紋を追加する。
 	constexpr float kRippleInterval = 0.1f;
 	constexpr float kRippleRadius = 0.5f;
-	constexpr float kRippleStrength = 0.5f;
+	constexpr float kRippleStrength = 1.0f;
 	rippleCooldown_ -= player_->GetDeltaTime();
 	if (rippleCooldown_ <= 0.0f) {
 		groundOcean->AddRipple(position, kRippleRadius, kRippleStrength);

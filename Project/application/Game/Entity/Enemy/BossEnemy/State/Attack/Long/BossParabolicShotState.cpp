@@ -6,6 +6,7 @@
 #include "Math/sMath.h"
 #include <algorithm>
 #include <cmath>
+#include <random>
 
 ///-------------------------------------------///
 /// ロックオンと着弾予告の設定を読み込み、発射する弾を用意する
@@ -17,12 +18,8 @@ void BossParabolicShotState::Enter(BossEnemy* enemy) {
 	// ロックオン時間と予告範囲の半径を設定する。
 	const auto& component = boss_->GetComponentParameters().parabolicShotAttack;
 	lockOnTime_ = component.trebleDuration;
-	warningArea_.SetRadius(4.0f);
-
-	// ロックオン開始時に発射用の弾をボスの位置へ生成する。
-	bullet_ = std::make_unique<BossEnemyBullet>();
-	bullet_->Initialize();
-	bullet_->Create(boss_->GetTransform().translate, component.trebleDuration + component.lifeTime);
+	warningArea_.SetRadius(kDangerAreaRadius_);
+	projectiles_ = {};
 }
 
 ///-------------------------------------------///
@@ -46,7 +43,10 @@ void BossParabolicShotState::Update() {
 /// 弾と着弾予告を片付け、放物線攻撃のクールダウンを設定する
 ///-------------------------------------------///
 void BossParabolicShotState::Finalize() {
-	bullet_.reset();
+	for (const auto& projectile : projectiles_) {
+		boss_->GetBulletManager().RemoveParabolicBullet(projectile.bulletId);
+	}
+	projectiles_ = {};
 	warningArea_.Hide();
 	boss_->SetParabolicShotCooldown();
 	BossState::Finalize();
@@ -64,9 +64,7 @@ void BossParabolicShotState::UpdateLockOn() {
 	warningArea_.SetPosition({ playerPosition.x, player.GetGroundYPos(), playerPosition.z });
 	warningArea_.Show();
 
-	// 待機中の弾を現在のボス位置へ移動させる。
 	const Vector3 bossPosition = boss_->GetTransform().translate;
-	bullet_->UpdatePosition(bossPosition);
 
 	// ロックオン中はボスを徐々にプレイヤーの方向へ向ける。
 	Vector3 direction = playerPosition - bossPosition;
@@ -92,24 +90,38 @@ void BossParabolicShotState::StartFlight(const Vector3& position) {
 	launchPosition_ = position;
 	gravity_ = (std::max)(component.gravity, 0.0f);
 	stopOnLanding_ = component.enableGroundHit;
-
-	// 発射角と着弾地点の高低差から、重力に応じた飛行時間を求める。
-	const Vector3 displacement = warningArea_.GetPosition() - launchPosition_;
-	const float distance = Length(Vector3{ displacement.x, 0.0f, displacement.z });
 	const float angle = std::clamp(component.launchAngle, 0.0f, 89.0f) * (Math::Pi() / 180.0f);
-	const float height = distance * std::tan(angle) - displacement.y;
 	constexpr float kMinFlightTime = 0.01f;
 	const float lifetime = (std::max)(component.lifeTime, kMinFlightTime);
-	const float angleTime = gravity_ > 0.0f ? std::sqrt(2.0f * (std::max)(height, 0.0f) / gravity_) : lifetime;
 
-	// 既存の水平速度上限は1フレームあたりの設定値。秒単位の弾道に換算する。
+	// 予告円の内側へ均等に散らし、各弾を個別の着地点へ飛ばす。
+	std::uniform_real_distribution<float> angleDistribution(0.0f, 2.0f * Math::Pi());
+	std::uniform_real_distribution<float> radiusDistribution(0.0f, 1.0f);
 	constexpr float kReferenceFrameRate = 60.0f;
 	const float maxHorizontalSpeed = (std::max)(component.maxHorizontalSpeed * kReferenceFrameRate, 0.01f);
-	const float speedLimitedTime = distance / maxHorizontalSpeed;
+	for (auto& projectile : projectiles_) {
+		const float angleAroundArea = angleDistribution(random_);
+		const float radius = kDangerAreaRadius_ * std::sqrt(radiusDistribution(random_));
+		projectile.target = warningArea_.GetPosition();
+		projectile.target.x += std::cos(angleAroundArea) * radius;
+		projectile.target.z += std::sin(angleAroundArea) * radius;
 
-	// 制約が両立しない場合も、寿命内に予告地点へ到達させる。
-	landingTime_ = std::clamp((std::max)(angleTime, speedLimitedTime), kMinFlightTime, lifetime);
-	flightDuration_ = stopOnLanding_ ? landingTime_ : lifetime;
+		const Vector3 displacement = projectile.target - launchPosition_;
+		const float distance = Length(Vector3{ displacement.x, 0.0f, displacement.z });
+		const float height = distance * std::tan(angle) - displacement.y;
+		const float angleTime = gravity_ > 0.0f
+			? std::sqrt(2.0f * (std::max)(height, 0.0f) / gravity_)
+			: lifetime;
+		const float speedLimitedTime = distance / maxHorizontalSpeed;
+		const float requiredTime = (std::max)(angleTime, speedLimitedTime);
+		projectile.landingTime = std::clamp(requiredTime * kFlightTimeScale_, kMinFlightTime, lifetime);
+		projectile.flightDuration = stopOnLanding_ ? projectile.landingTime : lifetime;
+		projectile.elapsed = 0.0f;
+		projectile.completed = false;
+		// ロックオン後に発射し、寿命切れが攻撃ステートに先行しない余裕を持たせる。
+		projectile.bulletId = boss_->GetBulletManager().SpawnParabolicBullet(
+			launchPosition_, projectile.flightDuration + 0.5f, kProjectileRadius_);
+	}
 	phase_ = Phase::Flying;
 }
 
@@ -117,22 +129,30 @@ void BossParabolicShotState::StartFlight(const Vector3& position) {
 /// 放物線上の弾の位置を更新し、着水の演出と飛行終了を処理する
 ///-------------------------------------------///
 void BossParabolicShotState::UpdateFlying() {
-	flightTime_ = (std::min)(flightTime_ + boss_->GetDeltaTime(), flightDuration_);
-	const Vector3& target = warningArea_.GetPosition();
+	bool allCompleted = true;
+	for (auto& projectile : projectiles_) {
+		if (projectile.completed) continue;
+		projectile.elapsed = (std::min)(projectile.elapsed + boss_->GetDeltaTime(), projectile.flightDuration);
 
-	// 地面で止まる設定の場合は、着弾点で水しぶきを出す。
-	if (stopOnLanding_ && flightTime_ >= landingTime_) {
-		bullet_->UpdatePosition(target);
-		boss_->GetGroundOcean()->AddImpactSplash(target, 3.0f, 1.0f);
-	} else {
-		// 予告地点までの直線に、発射点と着弾点で高さがゼロになる放物線を加える。
-		Vector3 position = launchPosition_ + (target - launchPosition_) * (flightTime_ / landingTime_);
-		position.y += 0.5f * gravity_ * flightTime_ * (landingTime_ - flightTime_);
-		bullet_->UpdatePosition(position);
+		if (stopOnLanding_ && projectile.elapsed >= projectile.landingTime) {
+			boss_->GetBulletManager().UpdateParabolicBulletPosition(projectile.bulletId, projectile.target);
+			boss_->GetGroundOcean()->AddImpactSplash(projectile.target, 3.0f, 1.0f);
+			projectile.completed = true;
+		} else {
+			// 着地点までの直線に、発射点と着地点で高さがゼロになる放物線を加える。
+			Vector3 position = launchPosition_ + (projectile.target - launchPosition_)
+				* (projectile.elapsed / projectile.landingTime);
+			position.y += 0.5f * gravity_ * projectile.elapsed
+				* (projectile.landingTime - projectile.elapsed);
+			boss_->GetBulletManager().UpdateParabolicBulletPosition(projectile.bulletId, position);
+			if (projectile.elapsed >= projectile.flightDuration) {
+				projectile.completed = true;
+			}
+		}
+		allCompleted = allCompleted && projectile.completed;
 	}
 
-	if (flightTime_ >= flightDuration_) {
-		// 最後の位置で描画・衝突判定を行い、次の更新で弾と予告を一緒に消す。
+	if (allCompleted) {
 		phase_ = Phase::Finished;
 	}
 }

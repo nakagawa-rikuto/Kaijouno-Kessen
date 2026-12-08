@@ -57,6 +57,7 @@ private:
 
 	// 攻撃終了フラグ
 	bool isFinished_ = false;
+	bool strikeHitboxActive_ = false;
 
 private:
 	/// <summary>

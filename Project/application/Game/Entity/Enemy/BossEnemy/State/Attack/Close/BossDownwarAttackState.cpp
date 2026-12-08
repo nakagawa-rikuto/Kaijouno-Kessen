@@ -24,8 +24,9 @@ void BossDownwarAttackState::Enter(BossEnemy* enemy) {
 	// 攻撃開始
 	StartAttack(boss_->GetTransform().rotate);
 
-	// 武器を有効化
-	boss_->GetWeapon().SetActive(true);
+	// 溜め中は当たり判定を無効にし、振り下ろし開始時に有効化する。
+	strikeHitboxActive_ = false;
+	boss_->GetWeapon().SetActive(false);
 }
 
 ///-------------------------------------------///
@@ -150,6 +151,10 @@ void BossDownwarAttackState::UpdateWindUp() {
 ///-------------------------------------------///
 void BossDownwarAttackState::UpdateStrike() {
 	const auto& component = boss_->GetComponentParameters().downwardSwingAttack;
+	if (!strikeHitboxActive_) {
+		boss_->GetWeapon().SetActive(true);
+		strikeHitboxActive_ = true;
+	}
 
 	// フェーズの経過時間を進行率に変換する。
 	const float rawT = (component.strikeDuration > 0.0f)
@@ -187,11 +192,12 @@ void BossDownwarAttackState::UpdateStrike() {
 
 	// フェーズ遷移
 	if (rawT >= 1.0f) {
+		boss_->GetWeapon().SetActive(false);
+		strikeHitboxActive_ = false;
 		const auto& bossTransform = boss_->GetTransform();
-		const auto strikeWorld = Math::MakeAffineQuaternionMatrix(bossTransform.scale, state_.rotation,
-			bossTransform.translate + state_.velocity);
+		const auto strikeWorld = Math::MakeAffineQuaternionMatrix(bossTransform.scale, state_.rotation,bossTransform.translate + state_.velocity);
 		const Vector3 impactPosition = Math::TransformCoordinates(state_.weaponPosition, strikeWorld);
-		boss_->GetGroundOcean()->AddImpactSplash(impactPosition, 3.0f, 1.0f);
+		boss_->GetGroundOcean()->AddImpactSplash(impactPosition, 3.0f, 1.5f	);
 
 		// タイマーをリセット
 		state_.phaseTimer = 0.0f;

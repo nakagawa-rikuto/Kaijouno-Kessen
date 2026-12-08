@@ -39,7 +39,7 @@ void BossMoveState::Update() {
 		if (boss_->GetTransform().translate.y > groundCenterY + 0.05f) {
 			// 空中からの降下を進め、水面に波紋を出す。
 			UpdateMove();
-			boss_->GetGroundOcean()->AddRipple(boss_->GetTransform().translate, 1.0f, 0.1f);
+			boss_->GetGroundOcean()->AddRipple(boss_->GetTransform().translate, 1.0f, 1.0f);
 			return;
 		}
 	}
@@ -53,7 +53,7 @@ void BossMoveState::Update() {
 	UpdateMove();
 
 	// 波紋の生成
-	boss_->GetGroundOcean()->AddRipple(boss_->GetTransform().translate, 1.0f, 0.1f);
+	boss_->GetGroundOcean()->AddRipple(boss_->GetTransform().translate, 1.0f, 0.8f);
 }
 
 ///-------------------------------------------///
