@@ -106,6 +106,7 @@ void BossComponent::EditAttackParameters(Attack selectedAttack, Parameters& para
 		DragPositive("着地叩きつけ時間", attack.strikeDuration, 0.0f, "%.2f 秒");
 		DragPositive("叩きつけ後維持時間", attack.holdDownDuration, 0.0f, "%.2f 秒");
 		DragPositive("戻り時間", attack.recoveryDuration, 0.0f, "%.2f 秒");
+		DragPositive("復帰後の地上停止時間", attack.groundedPauseDuration, 0.0f, "%.2f 秒");
 		ImGui::DragFloat3("武器オフセット", &attack.weaponOffset.x, 0.1f);
 		break;
 	}
@@ -336,6 +337,7 @@ bool BossComponent::LoadFromJson(const std::string& filePath, Parameters& parame
 		ReadValue(a, "strikeDuration", parameters.diveAttack.strikeDuration);
 		ReadValue(a, "holdDownDuration", parameters.diveAttack.holdDownDuration);
 		ReadValue(a, "recoveryDuration", parameters.diveAttack.recoveryDuration);
+		ReadValue(a, "groundedPauseDuration", parameters.diveAttack.groundedPauseDuration);
 		if (a.contains("weaponOffset")) {
 			parameters.diveAttack.weaponOffset = ReadVector3(a.at("weaponOffset"), parameters.diveAttack.weaponOffset);
 		}
@@ -483,6 +485,7 @@ bool BossComponent::SaveToJson(const std::string& filePath, const Parameters& pa
 		{ "strikeDuration", parameters.diveAttack.strikeDuration },
 		{ "holdDownDuration", parameters.diveAttack.holdDownDuration },
 		{ "recoveryDuration", parameters.diveAttack.recoveryDuration },
+		{ "groundedPauseDuration", parameters.diveAttack.groundedPauseDuration },
 		{ "weaponOffset", WriteVector3(parameters.diveAttack.weaponOffset) },
 	};
 

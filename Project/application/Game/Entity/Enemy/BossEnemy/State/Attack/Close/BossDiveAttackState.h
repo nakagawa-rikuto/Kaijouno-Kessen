@@ -51,6 +51,7 @@ private:
 		Strike,    // 着地叩きつけ
 		HoldDown,  // 叩きつけ余韻（深い前傾を一瞬維持）
 		Recovery,  // 正位置へ戻る
+		GroundedPause, // 復帰後、近接攻撃の猶予として地上で停止
 		Finished,  // 攻撃終了
 	};
 	Phase phase_ = Phase::Idle;
@@ -110,4 +111,9 @@ private:
 	/// 前傾した姿勢と武器位置を攻撃前の状態へ戻す。
 	/// </summary>
 	void UpdateRecovery();
+
+	/// <summary>
+	/// 空中戦のダイブ後、設定時間だけ地上で停止して近接攻撃の機会を作る。
+	/// </summary>
+	void UpdateGroundedPause();
 };

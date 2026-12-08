@@ -1,112 +1,131 @@
 {
-    "attackRange": {
-        "rotateAttack": 14.0,
-        "downwardSwingAttack": 20.0,
-        "jumpSmashMin": 30.0,
-        "jumpSmashMax": 50.0,
-        "diveAttack": 55.0,
-        "missileAttack": 110.0,
-        "orbitingOrbs": 40.0,
-        "parabolicShot": 35.0
-    },
     "attackCooldown": {
-        "rotateAttack": 2.5,
+        "diveAttack": 12.0,
         "downwardSwingAttack": 4.0,
         "jumpSmashAttack": 8.0,
-        "diveAttack": 12.0,
         "missileAttack": 16.0,
         "orbitingOrbs": 16.0,
-        "parabolicShot": 5.0
+        "parabolicShot": 5.0,
+        "rotateAttack": 2.5
     },
-    "move": {
-        "moveSpeed": 0.2,
-        "rotationSpeed": 8.0
+    "attackRange": {
+        "diveAttack": 55.0,
+        "downwardSwingAttack": 20.0,
+        "jumpSmashMax": 50.0,
+        "jumpSmashMin": 30.0,
+        "missileAttack": 110.0,
+        "orbitingOrbs": 40.0,
+        "parabolicShot": 35.0,
+        "rotateAttack": 14.0
     },
-    "teleport": {
-        "rotationSpeed": 5.0,
-        "spinOutDuration": 0.6,
-        "warpDuration": 0.4,
-        "spinInDuration": 0.6
+    "dangerAreaAttack": {
+        "placementInterval": 0.30000001192092896,
+        "placementRadius": 18.0,
+        "radius": 8.0,
+        "stageHalfExtent": 200.0,
+        "warningDuration": 2.0
     },
-    "hitReaction": {
-        "knockBackForce": 1.5,
-        "slowdownFactor": 0.5,
-        "slowdownDuration": 0.2,
-        "alphaDuration": 0.2,
-        "hitAlpha": 0.2,
-        "flashSpeed": 10.0
-    },
-    "rotateAttack": {
-        "windUpDuration": 1.6,
-        "strikeAngle": 30.0,
-        "strikeDuration": 0.3,
-        "recoveryDuration": 0.5,
-        "weaponOffset": [0.0, 0.0, 12.0]
+    "diveAttack": {
+        "fallDuration": 0.2800000011920929,
+        "groundedPauseDuration": 5.0,
+        "holdDownDuration": 0.10000000149011612,
+        "impactRadius": 5.0,
+        "recoveryDuration": 0.4000000059604645,
+        "riseHeight": 8.0,
+        "shakeAmplitude": 0.3499999940395355,
+        "shakeDuration": 0.800000011920929,
+        "strikeDuration": 0.10000000149011612,
+        "strikeForwardPitch": 20.0,
+        "weaponOffset": [
+            0.0,
+            0.0,
+            12.0
+        ]
     },
     "downwardSwingAttack": {
-        "windUpPitch": -2.0,
-        "windUpDuration": 1.0,
+        "holdDownDuration": 0.20000000298023224,
+        "recoveryDuration": 0.44999998807907104,
+        "strikeDuration": 0.10000000149011612,
         "strikeForwardPitch": -20.0,
-        "strikeDuration": 0.1,
-        "holdDownDuration": 0.2,
-        "recoveryDuration": 0.45,
-        "strikeStepForward": 0.1,
-        "weaponOffset": [0.0, 0.0, 12.0]
+        "strikeStepForward": 0.10000000149011612,
+        "weaponOffset": [
+            0.0,
+            0.0,
+            12.0
+        ],
+        "windUpDuration": 1.0,
+        "windUpPitch": -2.0
+    },
+    "hitReaction": {
+        "alphaDuration": 0.20000000298023224,
+        "flashSpeed": 10.0,
+        "hitAlpha": 0.20000000298023224,
+        "knockBackForce": 1.5,
+        "slowdownDuration": 0.20000000298023224,
+        "slowdownFactor": 0.5
     },
     "jumpSmashAttack": {
-        "leapWindUpCrouchPitch": 5.0,
-        "leapWindUpDuration": 0.1,
-        "leapDuration": 0.6,
+        "holdDownDuration": 0.800000011920929,
         "leapArcHeight": 30.0,
         "leapAscentPitch": 120.0,
         "leapDescentPitch": 120.0,
+        "leapDuration": 0.6000000238418579,
+        "leapWindUpCrouchPitch": 5.0,
+        "leapWindUpDuration": 0.10000000149011612,
+        "maxDistance": 50.0,
+        "minDistance": 30.0,
+        "recoveryDuration": 0.44999998807907104,
+        "strikeDuration": 0.20000000298023224,
         "strikeForwardPitch": 20.0,
-        "strikeDuration": 0.2,
-        "holdDownDuration": 0.8,
-        "recoveryDuration": 0.45,
-        "weaponOffset": [0.0, 0.0, 12.0]
-    },
-    "diveAttack": {
-        "shakeDuration": 0.8,
-        "shakeAmplitude": 0.35,
-        "riseHeight": 8.0,
-        "fallDuration": 0.28,
-        "impactRadius": 5.0,
-        "strikeForwardPitch": 20.0,
-        "strikeDuration": 0.1,
-        "holdDownDuration": 0.1,
-        "recoveryDuration": 0.4,
-        "weaponOffset": [0.0, 0.0, 12.0]
-    },
-    "dangerAreaAttack": {
-        "warningDuration": 2.0,
-        "placementInterval": 0.3,
-        "placementRadius": 18.0,
-        "radius": 8.0,
-        "stageHalfExtent": 200.0
+        "weaponOffset": [
+            0.0,
+            0.0,
+            12.0
+        ]
     },
     "missileAttack": {
         "bulletCount": 30,
         "fireDuration": 5.0,
-        "flightDuration": 3.2,
-        "landingSpreadRadius": 12.0,
-        "impactRadius": 3.0
+        "flightDuration": 3.200000047683716,
+        "impactRadius": 3.0,
+        "landingSpreadRadius": 12.0
+    },
+    "move": {
+        "moveSpeed": 0.20000000298023224,
+        "rotationSpeed": 8.0
     },
     "orbitingAttack": {
         "bulletCount": 3,
-        "orbitRadius": 15.0,
-        "orbitSpeed": 1.6,
-        "orbitHeight": -1.0,
+        "initialAngle": 120.0,
         "lifeTime": 10.0,
-        "initialAngle": 120.0
+        "orbitHeight": -1.0,
+        "orbitRadius": 15.0,
+        "orbitSpeed": 1.600000023841858
     },
     "parabolicShotAttack": {
-        "launchAngle": 80.0,
-        "gravity": 4.9,
-        "lifeTime": 5.0,
-        "trebleDuration": 3.0,
-        "rotationSpeed": 8.0,
         "enableGroundHit": true,
-        "maxHorizontalSpeed": 0.6
+        "gravity": 4.900000095367432,
+        "launchAngle": 80.0,
+        "lifeTime": 5.0,
+        "maxHorizontalSpeed": 0.6000000238418579,
+        "rotationSpeed": 8.0,
+        "trebleDuration": 3.0
+    },
+    "rotateAttack": {
+        "recoveryDuration": 0.5,
+        "strikeAngle": 30.0,
+        "strikeDuration": 0.30000001192092896,
+        "weaponOffset": [
+            0.0,
+            0.0,
+            12.0
+        ],
+        "windUpDuration": 1.600000023841858
+    },
+    "teleport": {
+        "rotationSpeed": 5.0,
+        "spinInDuration": 0.6000000238418579,
+        "spinOutDuration": 0.6000000238418579,
+        "warpDuration": 0.4000000059604645
     }
 }

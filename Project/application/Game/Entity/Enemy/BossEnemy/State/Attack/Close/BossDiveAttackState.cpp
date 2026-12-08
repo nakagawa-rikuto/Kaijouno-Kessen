@@ -131,6 +131,9 @@ void BossDiveAttackState::UpdateAttack() {
 	case Phase::Recovery:
 		UpdateRecovery();
 		break;
+	case Phase::GroundedPause:
+		UpdateGroundedPause();
+		break;
 	default: break;
 	}
 }
@@ -272,6 +275,25 @@ void BossDiveAttackState::UpdateRecovery() {
 
 	// フェーズ遷移
 	if (t >= 1.0f) {
+		if (landing_ == Landing::Strike && component.groundedPauseDuration > 0.0f) {
+			state_.phaseTimer = 0.0f;
+			phase_ = Phase::GroundedPause;
+		} else {
+			phase_ = Phase::Finished;
+			isFinished_ = true;
+		}
+	}
+}
+
+///-------------------------------------------///
+/// 空中戦のダイブ後、近接攻撃の猶予として一定時間地上で停止する
+///-------------------------------------------///
+void BossDiveAttackState::UpdateGroundedPause() {
+	const auto& component = boss_->GetComponentParameters().diveAttack;
+	state_.weaponPosition = component.weaponOffset;
+	boss_->SetVelocity({});
+
+	if (state_.phaseTimer >= component.groundedPauseDuration) {
 		phase_ = Phase::Finished;
 		isFinished_ = true;
 	}

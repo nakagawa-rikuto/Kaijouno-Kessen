@@ -91,6 +91,7 @@ namespace BossComponent {
 		float strikeDuration = 0.1f;	   // 着地叩きつけ時間
 		float holdDownDuration = 0.1f;	   // 着地叩きつけ後の前傾維持時間
 		float recoveryDuration = 0.4f;	   // 正位置へ戻る時間
+		float groundedPauseDuration = 1.0f; // 復帰後に地上で停止する時間
 		Vector3 weaponOffset = { 0.0f, 0.0f, 0.0f }; // 武器の定位置オフセット
 	};
 	// DangerAreaAttack（複数の危険エリア）

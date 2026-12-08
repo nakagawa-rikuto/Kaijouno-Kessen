@@ -45,7 +45,7 @@ void GroundOcean::Initialize() {
 	fftOcean_->SetCamera(Service::Camera::GetActiveCamera());
 	
 	// プリセットの読み込み
-	fftOcean_->LoadPresetIfExists("FFTOcean_Mihon");
+	fftOcean_->LoadPresetIfExists("FFTOcean_3");
 	fftOcean_->SetGerstnerEnabled(false);
 
 	// 初回更新
