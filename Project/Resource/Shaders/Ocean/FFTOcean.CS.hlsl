@@ -15,7 +15,6 @@ cbuffer OceanParams : register(b0)
     float Amplitude;     // Phillips 振幅係数 A
     float Lambda;        // Choppy Wave 強度（0.0 〜 1.5）
     float FoamThreshold; // 泡判定しきい値（0.0 〜 1.0）
-    float3 Padding;
 }
 
 cbuffer ButterflyParams : register(b1)
@@ -24,7 +23,6 @@ cbuffer ButterflyParams : register(b1)
     uint PingPong;      // 0=Ping→Pong, 1=Pong→Ping
     uint Direction;     // 0=水平方向, 1=垂直方向
     uint InputSource;   // 0=Hkt, 1=Dx, 2=Dz
-    uint BfPad;
 }
 
 /// ================================================================
@@ -43,27 +41,33 @@ RWTexture2D<float4> NormalFoamMap : register(u7);   // 法線 (rgb) + 泡強度 
 /// 複素数演算ユーティリティ
 /// ================================================================
 
-/// 複素数の乗算: (a + bi)(c + di) = (ac - bd) + (ad + bc)i
+/// ================================================================
+/// 実部と虚部の組で表した２つの複素数を乗算する
+/// ================================================================
 float2 ComplexMul(float2 a, float2 b)
 {
     return float2(a.x * b.x - a.y * b.y,
                   a.x * b.y + a.y * b.x);
 }
 
-/// 複素共役
+/// ================================================================
+/// 虚部の符号を反転して複素共役を返す
+/// ================================================================
 float2 ComplexConj(float2 a)
 {
     return float2(a.x, -a.y);
 }
 
-/// オイラーの公式: e^(iθ) = cos(θ) + i*sin(θ)
+/// ================================================================
+/// オイラーの公式で複素指数 e^(iθ) を求める
+/// ================================================================
 float2 EulerExp(float theta)
 {
     return float2(cos(theta), sin(theta));
 }
 
 /// ================================================================
-/// Box-Muller 法（正規分布乱数）
+/// 一様乱数の組を Box–Muller 法で正規乱数の組に変換する
 /// ================================================================
 float2 BoxMuller(float u1, float u2)
 {
@@ -72,7 +76,9 @@ float2 BoxMuller(float u1, float u2)
     return float2(r * cos(theta), r * sin(theta));
 }
 
-/// 簡易ハッシュ（シード付き擬似乱数 → [0,1]）
+/// ================================================================
+/// 整数のシードから 0〜1 の擬似乱数を生成する
+/// ================================================================
 float Hash(uint seed)
 {
     seed = (seed ^ 61u) ^ (seed >> 16u);
@@ -84,8 +90,7 @@ float Hash(uint seed)
 }
 
 /// ================================================================
-/// Phillips スペクトル
-///   P(k) = A * exp(-1/(kL)^2) / k^4 * (k・w)^2
+/// 波数と風から Phillips スペクトルの強度を求める
 /// ================================================================
 float PhillipsSpectrum(float2 k)
 {
@@ -116,9 +121,7 @@ float PhillipsSpectrum(float2 k)
 }
 
 /// ================================================================
-/// Kernel 0: InitSpectrum
-///   初期スペクトル h0(k) / h0*(-k) を H0Texture に書き込む
-///   ※ 一度だけ実行する
+/// 初期化または設定変更時に初期スペクトルを生成する
 /// ================================================================
 [numthreads(16, 16, 1)]
 void InitSpectrum(uint3 DTid : SV_DispatchThreadID)
@@ -126,23 +129,20 @@ void InitSpectrum(uint3 DTid : SV_DispatchThreadID)
     int2 id = (int2) DTid.xy;
     float pi2 = 6.28318530;
 
+    // グリッドの中心を原点とする波数ベクトルを求める。
     float2 k;
     k.x = (id.x - (int) N / 2) * (pi2 / L);
     k.y = (id.y - (int) N / 2) * (pi2 / L);
 
+    // スペクトルに従う強さを求め、正規乱数と組み合わせて初期値を格納する。
     float p = sqrt(max(PhillipsSpectrum(k), 0.0) * 0.5);
-    float pm = sqrt(max(PhillipsSpectrum(-k), 0.0) * 0.5);
-
-    uint seed = (uint) id.x + (uint) id.y * N;
-    float2 g1 = BoxMuller(Hash(seed + 0u), Hash(seed + 1u));
-    float2 g2 = BoxMuller(Hash(seed + 2u), Hash(seed + 3u));
-
-    H0Texture[id] = float4(g1 * p, g2 * pm);
+    uint seed = ((uint)id.x + (uint)id.y * N) * 2u;
+    float2 gaussian = BoxMuller(Hash(seed), Hash(seed + 1u));
+    H0Texture[id] = float4(gaussian * p, 0.0, 0.0);
 }
 
 /// ================================================================
-/// Kernel 1: UpdateSpectrum
-///   時刻 t の h(k,t)・Dx・Dz スペクトルを計算
+/// 現在時刻の高さと X・Z 方向の変位スペクトルを計算する
 /// ================================================================
 [numthreads(16, 16, 1)]
 void UpdateSpectrum(uint3 DTid : SV_DispatchThreadID)
@@ -154,13 +154,15 @@ void UpdateSpectrum(uint3 DTid : SV_DispatchThreadID)
     k.x = (id.x - (int) N / 2) * (pi2 / L);
     k.y = (id.y - (int) N / 2) * (pi2 / L);
 
+    // 波数から分散関係を使って角周波数を求める。
     float kLen = length(k);
     float g = 9.81;
     float omega = sqrt(g * max(kLen, 1e-5)); // 分散関係
 
-    float4 h0Data = H0Texture[id];
-    float2 h0 = h0Data.xy;
-    float2 h0c = h0Data.zw;
+    // 正負の波数に対応する初期スペクトルを取得する。
+    int2 opposite = (int2(N, N) - id) % int(N);
+    float2 h0 = H0Texture[id].xy;
+    float2 h0c = H0Texture[opposite].xy;
 
     // h(k,t) = h0(k)*e^(iωt) + conj(h0(-k))*e^(-iωt)
     float2 hkt = ComplexMul(h0, EulerExp(omega * Time))
@@ -170,6 +172,10 @@ void UpdateSpectrum(uint3 DTid : SV_DispatchThreadID)
 
     // Choppy Wave 変位スペクトル: D(k) = -i*(k/|k|)*h(k,t)
     float2 kNorm = (kLen > 1e-5) ? (k / kLen) : (float2) 0;
+
+    // Nyquist の変位成分を除き、逆変換後の水平変位を実数に保つ。
+    if (id.x == 0) kNorm.x = 0.0;
+    if (id.y == 0) kNorm.y = 0.0;
     float2 minusI = float2(0, -1);
 
     DxTexture[id] = float4(ComplexMul(minusI * kNorm.x, hkt), 0, 0);
@@ -177,47 +183,44 @@ void UpdateSpectrum(uint3 DTid : SV_DispatchThreadID)
 }
 
 /// ================================================================
-/// Kernel 2: BitReverseRows（IFFT 前処理 - 行方向）
+/// 指定したビット数の範囲でビット順を反転する
 /// ================================================================
 uint BitReverse(uint v, uint bits)
 {
-    uint r = 0;
-    [unroll(8)]
-    for (uint i = 0; i < bits; i++)
-    {
-        r = (r << 1u) | (v & 1u);
-        v >>= 1u;
-    }
-    return r;
+    return reversebits(v) >> (32u - bits);
 }
 
+/// ================================================================
+/// 逆 FFT に向けてスペクトルの行列をビット反転順に並べ替える
+/// ================================================================
 [numthreads(16, 16, 1)]
-void BitReverseRows(uint3 DTid : SV_DispatchThreadID)
+void BitReverseSpectrum(uint3 DTid : SV_DispatchThreadID)
 {
     int2 id = (int2) DTid.xy;
     uint bits = (uint) round(log2((float) N));
-    uint revX = BitReverse((uint) id.x, bits);
-    
+    int2 reversed = int2(BitReverse((uint)id.x, bits), BitReverse((uint)id.y, bits));
+
+    // 入力の種類に対応するスペクトルを Ping テクスチャへ並べ替える。
     float4 src;
     if (InputSource == 0)
-        src = HktTexture[int2(revX, id.y)]; // Height
+        src = HktTexture[reversed]; // Height
     else if (InputSource == 1)
-        src = DxTexture[int2(revX, id.y)]; // Dx
+        src = DxTexture[reversed]; // Dx
     else
-        src = DzTexture[int2(revX, id.y)]; // Dz
+        src = DzTexture[reversed]; // Dz
 
     PingTexture[id] = src;
 }
 
 /// ================================================================
-/// Kernel 3: ButterflyIFFT
-///   1スレッド = 1ピクセル。Stage・Direction・PingPong を外から指定
+/// 指定した方向と段に対して逆 FFT のバタフライ演算を１段進める
 /// ================================================================
 [numthreads(16, 16, 1)]
 void ButterflyIFFT(uint3 DTid : SV_DispatchThreadID)
 {
     int2 id = (int2) DTid.xy;
 
+    // 指定された方向に沿って、この段で組になる要素の添字を求める。
     uint span = 1u << Stage;
     uint stride = span << 1u;
 
@@ -235,6 +238,7 @@ void ButterflyIFFT(uint3 DTid : SV_DispatchThreadID)
     int2 topCoord = (Direction == 0) ? int2(topIdx, id.y) : int2(id.x, topIdx);
     int2 botCoord = (Direction == 0) ? int2(botIdx, id.y) : int2(id.x, botIdx);
 
+    // 現在の読み取り側のテクスチャから２つの複素数を取得する。
     float2 topVal, botVal;
     if (PingPong == 0)
     {
@@ -247,44 +251,25 @@ void ButterflyIFFT(uint3 DTid : SV_DispatchThreadID)
         botVal = PongTexture[botCoord].xy;
     }
 
+    // 回転因子を適用した値を加減算し、反対側のテクスチャへ書き込む。
     float2 twBot = ComplexMul(twiddle, botVal);
-    float2 resultT = topVal + twBot;
-    float2 resultB = topVal - twBot;
-
+    float2 result = topVal + (withinGroup < span ? twBot : -twBot);
     if (PingPong == 0)
-    {
-        PongTexture[topCoord] = float4(resultT, 0, 0);
-        PongTexture[botCoord] = float4(resultB, 0, 0);
-    }
+        PongTexture[id] = float4(result, 0, 0);
     else
-    {
-        PingTexture[topCoord] = float4(resultT, 0, 0);
-        PingTexture[botCoord] = float4(resultB, 0, 0);
-    }
+        PingTexture[id] = float4(result, 0, 0);
 }
 
 /// ================================================================
-/// Kernel 4: BitReverseCols（IFFT 前処理 - 列方向）
-/// ================================================================
-[numthreads(16, 16, 1)]
-void BitReverseCols(uint3 DTid : SV_DispatchThreadID)
-{
-    int2 id = (int2) DTid.xy;
-    uint bits = (uint) round(log2((float) N));
-    uint revY = BitReverse((uint) id.y, bits);
-    PingTexture[id] = PongTexture[int2(id.x, revY)];
-}
-
-/// ================================================================
-/// Kernel 5: AssembleDisplacement
-///   height / Dx / Dz の IFFT 結果を DisplaceMap に合成
-///   ※ 3 回分の IFFT をそれぞれ別に PingPong し、最後にこの Kernel を呼ぶ
+/// 逆 FFT の結果を読み取るテクスチャ
 /// ================================================================
 Texture2D<float4> HeightIFFT : register(t0);
 Texture2D<float4> DxIFFT : register(t1);
 Texture2D<float4> DzIFFT : register(t2);
-Texture2D<float2> RippleMap : register(t3);
 
+/// ================================================================
+/// 高さと X・Z 変位を正規化し、変位マップにまとめる
+/// ================================================================
 [numthreads(16, 16, 1)]
 void AssembleDisplacement(uint3 DTid : SV_DispatchThreadID)
 {
@@ -294,21 +279,16 @@ void AssembleDisplacement(uint3 DTid : SV_DispatchThreadID)
     // 符号反転（周波数シフトの逆操作）
     float sign = ((id.x + id.y) & 1) ? -1.0 : 1.0;
 
+    // 逆変換結果を正規化し、水平成分に変位の倍率を掛ける。
     float height = HeightIFFT[id].x * scale * sign;
     float dx = DxIFFT[id].x * scale * sign * Lambda;
     float dz = DzIFFT[id].x * scale * sign * Lambda;
-    
-    // 波紋の高さを加算
-    float ripple = RippleMap[id].x;
-    height += ripple;
 
     DisplaceMap[id] = float4(dx, height, dz, 1.0);
 }
 
 /// ================================================================
-/// Kernel 5: SaveIFFTResult
-///   垂直IFFT完了後、PingTexture の結果を
-///   InputSource に応じて Dx / Dz に書き戻す
+/// 逆 FFT の一時結果を対応する水平変位テクスチャに保存する
 /// ================================================================
 [numthreads(16, 16, 1)]
 void SaveIFFTResult(uint3 DTid : SV_DispatchThreadID)
@@ -323,8 +303,7 @@ void SaveIFFTResult(uint3 DTid : SV_DispatchThreadID)
 }
 
 /// ================================================================
-/// Kernel 6: ComputeNormalFoam
-///   中心差分で法線計算 + Jacobian 行列式で泡強度を算出
+/// 周囲の変位を使って法線と波頭の泡の強度を計算する
 /// ================================================================
 [numthreads(16, 16, 1)]
 void ComputeNormalFoam(uint3 DTid : SV_DispatchThreadID)
@@ -355,15 +334,14 @@ void ComputeNormalFoam(uint3 DTid : SV_DispatchThreadID)
     float3 normal = normalize(cross(tangentZ, tangentX));
 
     // --- Jacobian 行列式（泡判定） ---
-    // J = (1 + λ*∂Dx/∂x)(1 + λ*∂Dz/∂z) - (λ*∂Dx/∂z)(λ*∂Dz/∂x)
+    // 水平変位には Lambda が適用済みなので、勾配をそのまま使う。
     float invD2 = 1.0 / (2.0 * dx);
     float dDxdx = (dR.x - dL.x) * invD2;
     float dDzdz = (dU.z - dD.z) * invD2;
     float dDxdz = (dU.x - dD.x) * invD2;
     float dDzdx = (dR.z - dL.z) * invD2;
 
-    float J = (1.0 + Lambda * dDxdx) * (1.0 + Lambda * dDzdz)
-               - (Lambda * dDxdz) * (Lambda * dDzdx);
+    float J = (1.0 + dDxdx) * (1.0 + dDzdz) - dDxdz * dDzdx;
 
     // J が小さい（頂点が密集）ほど泡が強い
     float foam = saturate(FoamThreshold - J);

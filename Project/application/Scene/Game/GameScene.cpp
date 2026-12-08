@@ -33,20 +33,21 @@ GameScene::~GameScene() {
 	Service::Collision::Reset();
 	// Camera
 	Service::Camera::Remove("Game");
-	camera_.reset();
 	// State
 	if (currentState_) {
 		currentState_->Finalize();
 		currentState_.reset();
 	}
-	// Particle
-	Service::Particle::RemoveAllParticles();
 	// Enemy
 	enemy_.reset();
 	// Player
 	player_.reset();
+	// PlayerState の終了処理が参照するカメラは、Player の後に破棄する。
+	camera_.reset();
 	// Ground
 	stage_.reset();
+	// Entityやステージが参照するパーティクルを最後に削除する。
+	Service::Particle::RemoveAllParticles();
 }
 
 ///-------------------------------------------/// 
@@ -82,9 +83,10 @@ void GameScene::Initialize() {
 
 	/// ===Playerの生成=== ///
 	player_ = std::make_unique<Player>();
-	Vector3 translation = { 0.0f, 5.0f, -30.0f };
+	Vector3 translation = { 0.0f, 2.0f, -30.0f };
 	player_->InitGame(translation, camera_.get());
 	player_->SetGroundOcean(stage_->GetGroundOcean());
+	player_->SetMovementArea(stage_->GetMovementArea());
 
 	/// ===EnemyManagerの生成=== ///
 	enemy_ = std::make_unique<BossEnemy>();
@@ -139,7 +141,7 @@ void GameScene::Update() {
 	enemy_->PreUpdate();  // Enemyの更新前処理
 
 	/// ===Groundの更新=== ///
-	stage_->Update();
+	stage_->Update(player_->GetTransform().translate);
 
 	/// ===Stateの管理=== ///
 	if (currentState_) {
@@ -179,6 +181,7 @@ void GameScene::ChangState(std::unique_ptr<GameSceneFadeState> newState) {
 	}
 
 	// 新しい状態をセット  
+	camera_->SetLockOnTarget(std::nullopt);
 	currentState_ = std::move(newState);
 	// SceneManagerの設定
 	currentState_->SetSceneManager(sceneManager_);
@@ -191,16 +194,18 @@ void GameScene::ChangState(std::unique_ptr<GameSceneFadeState> newState) {
 ///-------------------------------------------///
 void GameScene::SetUpCamera() {
 	/// ===カメラの初期設定=== ///
-	// カメラの座標設定
-	camera_->SetTranslate({ 0.0f, 5.0f, -20.0f });
-	// カメラの回転設定
-	camera_->SetRotate({ 0.0f, 0.0f, 0.0f, 1.0f });
 	// カメラの追従設定
-	camera_->SetFollowCamera(MiiEngine::FollowCameraType::TopDown);
-	// 追従オフセット設定
-	camera_->SetOffset({ 0.0f, 100.0f, -90.0f });
-	// 追従速度設定
-	camera_->SetFollowSpeed(0.1f);
+	camera_->SetFollowCamera(MiiEngine::FollowCameraType::Orbiting);
+	camera_->SetOrbitingOffset({ 0.0f, 2.0f, -40.0f });
+	camera_->SetFollowSpeed(1.0f);
+	camera_->SetDebugWheelZoomEnabled(false);
+
+	// 開始演出の俯瞰ポーズ
+	camera_->SetTranslate({ 0.0f, 150.0f, -140.0f });
+	camera_->SetRotate(Normalize(Quaternion{ 0.5f, 0.0f, 0.0f, 1.1f }));
+
+	// 開始演出が終わるまで追従を止める
+	camera_->SetFollowEnabled(false);
 }
 
 ///-------------------------------------------/// 
@@ -208,15 +213,19 @@ void GameScene::SetUpCamera() {
 ///-------------------------------------------///
 void GameScene::LoadParticle() {
 	// Player
-	Service::Particle::LoadParticleDefinition("PlayerMove.json");
-	Service::Particle::LoadParticleDefinition("PlayerAttack.json");
-	Service::Particle::LoadParticleDefinition("PlayerHitEffect1.json");
+	Service::Particle::LoadParticleDefinition("PlayerMove.json");       // 移動時
+	Service::Particle::LoadParticleDefinition("PlayerAttack.json");     // 攻撃時
+	Service::Particle::LoadParticleDefinition("PlayerBeam.json");       // 遠距離攻撃時
+	Service::Particle::LoadParticleDefinition("MovementBoundary.json"); // ステージの移動境界
+	Service::Particle::LoadParticleDefinition("PlayerHitEffect1.json"); // 被弾時
 
 	// Boss
-	Service::Particle::LoadParticleDefinition("EnemyAttack.json");
-	Service::Particle::LoadParticleDefinition("followflame.json");
-	Service::Particle::LoadParticleDefinition("EnemyHitEffect.json");
-	Service::Particle::LoadParticleDefinition("EnemyTeleportParticle.json");
-	Service::Particle::LoadParticleDefinition("EnemyDeathParticle.json");
-	Service::Particle::LoadParticleDefinition("Charge.json");
+	Service::Particle::LoadParticleDefinition("EnemyAttack.json");           // 攻撃時
+	Service::Particle::LoadParticleDefinition("followflame.json");           // 攻撃時の追尾炎
+	Service::Particle::LoadParticleDefinition("DiveArea.json");              // 危険エリア
+	Service::Particle::LoadParticleDefinition("Explosion.json");             // 危険エリアの着弾時
+	Service::Particle::LoadParticleDefinition("EnemyGroundSplash.json");     // 地面への着弾・着地時
+	Service::Particle::LoadParticleDefinition("EnemyHitEffect.json");        // 被弾時
+	Service::Particle::LoadParticleDefinition("EnemyDeathParticle.json");    // 死亡時
+	Service::Particle::LoadParticleDefinition("Charge.json");                // チャージ時
 }

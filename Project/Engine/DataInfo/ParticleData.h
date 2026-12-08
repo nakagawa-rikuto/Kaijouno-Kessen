@@ -1,8 +1,9 @@
 #pragma once
 #include "Engine/DataInfo/CData.h"
+#include <array>
 
 namespace MiiEngine {
-    ///=====================================================/// 
+    ///=====================================================///
     /// パーティクル形状タイプ
     ///=====================================================///
     enum class shapeType {
@@ -11,7 +12,7 @@ namespace MiiEngine {
         kNone,      // なし（通常のプレーン）
     };
 
-    ///=====================================================/// 
+    ///=====================================================///
     /// パーティクルブレンドモード
     /// ※既存のBlendModeと重複する場合は削除
     ///=====================================================///
@@ -22,30 +23,42 @@ namespace MiiEngine {
         kMultiply,  // 乗算
     };
 
-    ///=====================================================/// 
-    /// パーティクルデータ（実行時）
-    ///=====================================================///
+    // ParticleState.hlsli と同じ StructuredBuffer レイアウト。
     struct ParticleData {
-        EulerTransform transform;  // トランスフォーム
-        Vector3 velocity;          // 速度
-        Vector4 color;             // 色
-        float lifeTime;            // 寿命
-        float currentTime;         // 経過時間
-        Vector3 rotationSpeed;     // 回転速度
-        Vector3 initialScale;      // 初期スケール
-        Vector4 initialColor;      // 初期色
+        Vector4 color;
+        Vector3 position;
+        float currentTime;
+        Vector3 velocity;
+        float lifeTime;
+        Vector3 scale;
+        Vector3 rotation;
+    };
+    static_assert(sizeof(ParticleData) == 72);
+
+    // Particle.CS.hlsl のモジュール番号および t3 のレイアウト。
+    enum class ParticleUpdateModule : uint32_t {
+        Gravity, Acceleration, Integrate, Rotation, ColorCurve, ScaleCurve,
+        Follow, Damping, Swirl, RotationInfluence, BillboardSpin, Count
     };
 
-    ///=====================================================/// 
-    /// パーティクルGPU送信用データ
+    struct ParticleCurveKey {
+        float time;
+        Vector4 value;
+    };
+
+    struct ParticleUpdateProgram {
+        static constexpr size_t kMaxModules = static_cast<size_t>(ParticleUpdateModule::Count);
+        static constexpr size_t kMaxKeys = 8;
+        uint32_t count;
+        uint32_t colorCount;
+        uint32_t scaleCount;
+        std::array<ParticleUpdateModule, kMaxModules> modules;
+        std::array<ParticleCurveKey, kMaxKeys> colorKeys;
+        std::array<ParticleCurveKey, kMaxKeys> scaleKeys;
+    };
+    static_assert(sizeof(ParticleUpdateProgram) == 376);
+
     ///=====================================================///
-    struct ParticleForGPU {
-        Matrix4x4 WVP;    // ワールドビュープロジェクション行列
-        Matrix4x4 World;  // ワールド行列
-        Vector4 color;    // 色
-    };
-
-    ///=====================================================/// 
     /// パーティクル物理設定
     ///=====================================================///
     struct ParticlePhysicsSettings {
@@ -58,7 +71,7 @@ namespace MiiEngine {
         bool useRandomVelocity = true;                     // ランダム速度を使用
     };
 
-    ///=====================================================/// 
+    ///=====================================================///
     /// パーティクル見た目設定
     ///=====================================================///
     struct ParticleAppearanceSettings {
@@ -72,7 +85,7 @@ namespace MiiEngine {
         bool useScaleAnimation = false;                   // スケールアニメーション使用
     };
 
-    ///=====================================================/// 
+    ///=====================================================///
     /// パーティクル回転設定
     ///=====================================================///
     struct ParticleRotationSettings {
@@ -85,7 +98,7 @@ namespace MiiEngine {
         bool randomInitialRotation = false;               // ランダム初期回転を使用
     };
 
-    ///=====================================================/// 
+    ///=====================================================///
     /// パーティクル発生設定
     ///=====================================================///
     struct ParticleEmissionSettings {
@@ -97,7 +110,7 @@ namespace MiiEngine {
         bool isBurst = false;               // バーストモード
     };
 
-    ///=====================================================/// 
+    ///=====================================================///
     /// パーティクル動作設定
     ///=====================================================///
     struct ParticleMotionSettings {
@@ -115,7 +128,7 @@ namespace MiiEngine {
         float rotationInfluence = 1.2f;        // 回転速度の影響係数
 
         // 速度減衰
-		bool enableVelocityDamping = true;     // 速度減衰を有効化
+        bool enableVelocityDamping = true;     // 速度減衰を有効化
         float velocityDamping = 0.95f;         // 速度減衰率(0.0~1.0)
 
         // ビルボード回転
@@ -123,7 +136,7 @@ namespace MiiEngine {
         float billboardRotationSpeed = 3.0f;   // ビルボード回転速度
     };
 
-    ///=====================================================/// 
+    ///=====================================================///
     /// パーティクル発生パターン設定
     ///=====================================================///
     struct ParticleEmissionPattern {
@@ -142,7 +155,7 @@ namespace MiiEngine {
         int particlesPerEmit = 5;             // 1回の発生での粒子数
     };
 
-    ///=====================================================/// 
+    ///=====================================================///
     /// パーティクルカラーグラデーション設定
     ///=====================================================///
     struct ParticleColorGradient {
@@ -153,7 +166,7 @@ namespace MiiEngine {
         bool oscillateColor = false;           // 色を振動させるか
     };
 
-    ///=====================================================/// 
+    ///=====================================================///
     /// パーティクルスケールアニメーション設定
     ///=====================================================///
     struct ParticleScaleAnimation {
@@ -172,7 +185,7 @@ namespace MiiEngine {
         float endScale = 0.1f;                 // 終了スケール
     };
 
-    ///-------------------------------------------/// 
+    ///-------------------------------------------///
     /// パーティクル高度設定
     ///-------------------------------------------///
     struct ParticleAdvancedSettings {

@@ -1,12 +1,10 @@
 #include "HpUI.h"
-// Service
-#include <Service/Sprite.h>
 // Math
 #include <algorithm>
 #include <cmath>
 
-///-------------------------------------------/// 
-/// デストラクタ
+///-------------------------------------------///
+/// HP ゲージの枠・背景・残量・ダメージのスプライトを解放する
 ///-------------------------------------------///
 HpUI::~HpUI() {
 	hpBackground_.reset();
@@ -15,53 +13,25 @@ HpUI::~HpUI() {
 	hpFrame_.reset();
 }
 
-///-------------------------------------------/// 
-/// 初期化処理
 ///-------------------------------------------///
-void HpUI::Initialize(const Vector2& position, const Vector2& size, float maxHP) {
-	position_ = position;
-	size_ = size;
+/// HP ゲージの各スプライトを作り、最大 HP で表示を初期化する
+///-------------------------------------------///
+void HpUI::Initialize(const UILayout::Layout& layout, const char* prefix, Vector2 scale, float maxHP) {
+	// レイアウトの ID 接尾辞に対応するゲージの各レイヤーを作る。
+	const auto createSprite = [&](const char* layer) {
+		auto sprite = std::make_unique<Object2d>();
+		UILayout::InitializeSprite(*sprite, UILayout::Get(layout, std::string(prefix) + layer), scale);
+		return sprite;
+	};
 
-	/// ===基準スケールの取得=== ///
-	scale_ = Service::Sprite::GetBaseScale();
+	hpFrame_ = createSprite(".frame");
+	hpBackground_ = createSprite(".background");
+	hpDamage_ = createSprite(".damage");
+	hpBar_ = createSprite(".bar");
+	damageSize_ = hpDamage_->GetSize();
+	barSize_ = hpBar_->GetSize();
 
-	/// ===枠=== ///
-	hpFrame_ = std::make_unique<Object2d>();
-	hpFrame_->Initialize("White");
-	hpFrame_->SetPosition(position_);
-	hpFrame_->SetSize(size_);
-	hpFrame_->SetAnchorPoint({ 0.0f, 0.0f });
-
-	/// ===背景（黒）=== ///
-	// HPがゼロになったときに見える黒背景
-	hpBackground_ = std::make_unique<Object2d>();
-	hpBackground_->Initialize("White");  // 単色スプライト
-	hpBackground_->SetPosition(position_);
-	hpBackground_->SetSize(size_);
-	hpBackground_->SetAnchorPoint({ 0.0f, 0.0f });
-	hpBackground_->SetColor({ 0.1f, 0.1f, 0.1f, 1.0f });
-
-	/// ===ダメージ遅延バー（赤）=== ///
-	// ダメージを受けた後、一定時間赤く表示される
-	hpDamage_ = std::make_unique<Object2d>();
-	hpDamage_->Initialize("White");
-	hpDamage_->SetPosition(position_);
-	hpDamage_->SetSize(size_);
-	hpDamage_->SetAnchorPoint({ 0.0f, 0.0f });
-	hpDamage_->SetColor({ 0.9f, 0.15f, 0.15f, 1.0f });
-
-	/// ===現在HPバー（緑）=== ///
-	// 実際の現在HPをリアルタイムで表示する
-	hpBar_ = std::make_unique<Object2d>();
-	hpBar_->Initialize("White");
-	hpBar_->SetPosition(position_);
-	hpBar_->SetSize(size_);
-	hpBar_->SetAnchorPoint({ 0.0f, 0.0f });
-	hpBar_->SetColor({ 0.1f, 0.85f, 0.2f, 1.0f });
-
-	
-
-	/// ===初期状態（HP満タン）=== ///
+	// 初期状態（HP満タン）
 	displayHP_ = 1.0f;
 	damageHP_ = 1.0f;
 	previousHP_ = 1.0f;
@@ -72,16 +42,14 @@ void HpUI::Initialize(const Vector2& position, const Vector2& size, float maxHP)
 	UpdateSprites();
 }
 
-///-------------------------------------------/// 
-/// 更新処理
+///-------------------------------------------///
+/// 現在 HP に残量バーを近づけ、遅れてダメージバーを追従させる
 ///-------------------------------------------///
 void HpUI::Update(float deltaTime, float currentHP) {
-
-	/// ===HP割合の計算=== ///
+	// HP割合の計算
 	const float ratio = (maxHP_ > 0.0f) ? std::clamp(currentHP / maxHP_, 0.0f, 1.0f) : 0.0f;
 
-	/// ===ダメージ検出=== ///
-	// 前フレームよりHPが下がっていればダメージとみなす
+	// HP が減ったときはダメージバーを表示し、追従までの待ち時間をリセットする。
 	if (ratio < previousHP_) {
 		// 赤バーは現在表示されている緑バー（displayHP_）の位置で保持し、タイマーをリセット
 		if (!isDamageVisible_) {
@@ -92,12 +60,12 @@ void HpUI::Update(float deltaTime, float currentHP) {
 	}
 	previousHP_ = ratio;
 
-	/// ===現在HPをイージングでスムーズに反映=== ///
+	// 残量バーの幅を現在 HP の割合に近づける。
 	float easeT = easingSpeed_ * deltaTime;
 	if (easeT > 1.0f) { easeT = 1.0f; }
 	displayHP_ += (ratio - displayHP_) * easeT;
 
-	/// ===ダメージ遅延処理=== ///
+	// 待機時間が終わったらダメージバーを残量バーに追従させる。
 	if (isDamageVisible_) {
 		damageTimer_ += deltaTime;
 
@@ -118,31 +86,17 @@ void HpUI::Update(float deltaTime, float currentHP) {
 		damageHP_ = displayHP_;
 	}
 
-	/// ===スプライトへ反映=== ///
+	// スプライトへ反映
 	UpdateSprites();
 }
 
-///-------------------------------------------/// 
-/// スプライトの位置・サイズを更新する
+///-------------------------------------------///
+/// HP 割合とダメージ割合を各バーの幅に反映する
 ///-------------------------------------------///
 void HpUI::UpdateSprites() {
-	/// ===背景は常にフルサイズ=== ///
-	hpBackground_->SetSize(size_);
-	hpBackground_->Update();
-
-	/// ===赤バー（ダメージ遅延）=== ///
-	// damageHP_ 割合分だけ横幅を設定する
-	Vector2 damageSize = { size_.x * damageHP_, size_.y };
-	hpDamage_->SetSize(damageSize);
+	// 赤いダメージバーと緑の残量バーの横幅をそれぞれ更新する。
+	hpDamage_->SetSize({ damageSize_.x * damageHP_, damageSize_.y });
 	hpDamage_->Update();
-
-	/// ===緑バー（現在HP）=== ///
-	// displayHP_ 割合分だけ横幅を設定する
-	Vector2 barSize = { size_.x * displayHP_, size_.y };
-	hpBar_->SetSize(barSize);
+	hpBar_->SetSize({ barSize_.x * displayHP_, barSize_.y });
 	hpBar_->Update();
-
-	/// ===枠は常にフルサイズ=== ///
-	hpFrame_->SetSize(size_);
-	hpFrame_->Update();
 }

@@ -10,19 +10,13 @@
 #endif // USE_IMGUI
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
-	/// デストラクタ
 	///-------------------------------------------///
-	ParticleEditorScene::~ParticleEditorScene() {
-#ifdef USE_IMGUI
-		particleEditor_.reset();
-		// ISceneのデストラクタ
-		IScene::~IScene();
-#endif // USE_IMGUI
-	}
+	/// エディターとシーン専用の表示リソースを解放する
+	///-------------------------------------------///
+	ParticleEditorScene::~ParticleEditorScene() = default;
 
-	///-------------------------------------------/// 
-	/// 初期化
+	///-------------------------------------------///
+	/// シーンとプレビュー用カメラ、パーティクルエディターを初期化する
 	///-------------------------------------------///
 	void ParticleEditorScene::Initialize() {
 		// ISceneの初期化(デフォルトカメラとカメラマネージャ)
@@ -33,60 +27,46 @@ namespace MiiEngine {
 		defaultCamera_->SetTranslate(cameraPosition_);
 		defaultCamera_->SetRotate(cameraRotation_);
 
-		/// ===エディターの初期化=== ///
+		// エディターの初期化
 		particleEditor_ = std::make_unique<ParticleEditor>();
 		particleEditor_->Initialize();
 		particleEditor_->SetVisible(true);
 
-		/// ===Line=== ///
+		// Line
 		line_ = std::make_unique<Line>();
 
-		/// ===カメラの初期設定=== ///
-		// デフォルトカメラの位置を設定
-		// camera_->SetTranslate(cameraPosition_);
-		// camera_->SetRotate(cameraRotation_);
 #endif // USE_IMGUI
 	}
 
-	///-------------------------------------------/// 
-	/// 更新
+	///-------------------------------------------///
+	/// 編集プレビューとカメラを更新し、エディターの各ウィンドウを表示する
 	///-------------------------------------------///
 	void ParticleEditorScene::Update() {
 #ifdef USE_IMGUI
-		/// ===エディターの更新=== ///
+		// エディターの更新
 		if (particleEditor_) {
 			particleEditor_->Update();
 		}
 
-		/// ===ImGui描画=== ///
-		//RenderMenuBar();
+		// カメラの設定を表示し、デバッグ入力による移動を反映する。
 		defaultCamera_->ImGuiUpdate();
 		defaultCamera_->DebugUpdate();
 
 		// エディターメインウィンドウ
 		particleEditor_->Render();
 
-		// サブウィンドウ
-		/*if (showHelp_) {
-			RenderHelpWindow();
-		}
-		if (showStats_) {
-			RenderStatsWindow();
-		}*/
-
-		//RenderCameraControl();
 #endif // USE_IMGUI
 	}
 
-	///-------------------------------------------/// 
-	/// 描画
+	///-------------------------------------------///
+	/// 編集用グリッドとパーティクルのプレビューを描画する
 	///-------------------------------------------///
 	void ParticleEditorScene::Draw() {
 #ifdef USE_IMGUI
-		/// ===グリッドの描画=== ///
+		// グリッドの描画
 		line_->DrawGrid({ 0.0f, -10.0f, 0.0f }, { 500.0f, 0.0f, 500.0f }, 100, { 1.0f, 1.0f, 1.0f, 1.0f });
 
-		/// ===エディタープレビューの描画=== ///
+		// エディタープレビューの描画
 		if (particleEditor_) {
 			particleEditor_->DrawPreview();
 		}
@@ -94,9 +74,9 @@ namespace MiiEngine {
 	}
 
 #ifdef USE_IMGUI
-	///-------------------------------------------/// 
-/// メニューバーの描画
-///-------------------------------------------///
+	///-------------------------------------------///
+	/// エディターの表示切り替えとヘルプを開くメニューを表示する
+	///-------------------------------------------///
 	void ParticleEditorScene::RenderMenuBar() {
 		if (ImGui::BeginMainMenuBar()) {
 			if (ImGui::BeginMenu("ファイル")) {
@@ -144,8 +124,8 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
-	/// ヘルプウィンドウの描画
+	///-------------------------------------------///
+	/// パーティクルエディターの使い方を表示する
 	///-------------------------------------------///
 	void ParticleEditorScene::RenderHelpWindow() {
 		ImGui::Begin("使い方", &showHelp_);
@@ -188,8 +168,8 @@ namespace MiiEngine {
 		ImGui::End();
 	}
 
-	///-------------------------------------------/// 
-	/// 統計情報ウィンドウの描画
+	///-------------------------------------------///
+	/// フレームレート・パーティクル登録状況・カメラ情報を表示する
 	///-------------------------------------------///
 	void ParticleEditorScene::RenderStatsWindow() {
 		ImGui::Begin("統計情報", &showStats_);
@@ -236,8 +216,8 @@ namespace MiiEngine {
 		ImGui::End();
 	}
 
-	///-------------------------------------------/// 
-	/// カメラコントロールウィンドウの描画
+	///-------------------------------------------///
+	/// カメラ調整欄と編集値をリセットする操作を表示する
 	///-------------------------------------------///
 	void ParticleEditorScene::RenderCameraControl() {
 		ImGui::Begin("カメラコントロール");
@@ -270,6 +250,7 @@ namespace MiiEngine {
 		if (ImGui::Button("カメラをリセット", ImVec2(150, 30))) {
 			cameraPosition_ = { 0.0f, 5.0f, -10.0f };
 			cameraRotation_ = { 0.3f, 0.0f, 0.0f };
+
 			// camera_->SetTranslate(cameraPosition_);
 			// camera_->SetRotate(cameraRotation_);
 		}

@@ -10,6 +10,7 @@ namespace MiiEngine {
 		HalfLambert,
 		PointLight,
 		SpotLight,
+		CharacterFill,
 		None
 	};
 

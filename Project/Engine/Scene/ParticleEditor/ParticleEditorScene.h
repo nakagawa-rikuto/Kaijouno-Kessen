@@ -13,27 +13,33 @@
 #include <memory>
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// パーティクルエディターシーン
 	///=====================================================///
 	class ParticleEditorScene : public IScene {
 	public:
-
+		/// <summary>
+		/// パーティクル編集シーンを初期化前の状態にする。
+		/// </summary>
 		ParticleEditorScene() = default;
+
+		/// <summary>
+		/// エディターとシーン専用の表示リソースを解放する。
+		/// </summary>
 		~ParticleEditorScene();
 
 		/// <summary>
-		/// 初期化処理
+		/// シーンとプレビュー用カメラ、パーティクルエディターを初期化する。
 		/// </summary>
 		void Initialize() override;
 
 		/// <summary>
-		/// 更新処理
+		/// 編集プレビューとカメラを更新し、エディターの各ウィンドウを表示する。
 		/// </summary>
 		void Update() override;
 
 		/// <summary>
-		/// 描画処理
+		/// 編集用グリッドとパーティクルのプレビューを描画する。
 		/// </summary>
 		void Draw() override;
 
@@ -55,24 +61,23 @@ namespace MiiEngine {
 		float cameraSpeed_ = 0.1f;
 		float cameraRotationSpeed_ = 0.02f;
 	private:
-
 		/// <summary>
-		/// メニューバーの描画
+		/// エディターの表示切り替えとヘルプを開くメニューを表示する。
 		/// </summary>
 		void RenderMenuBar();
 
 		/// <summary>
-		/// ヘルプウィンドウの描画
+		/// パーティクルエディターの使い方を表示する。
 		/// </summary>
 		void RenderHelpWindow();
 
 		/// <summary>
-		/// 統計情報ウィンドウの描画
+		/// フレームレート・パーティクル登録状況・カメラ情報を表示する。
 		/// </summary>
 		void RenderStatsWindow();
 
 		/// <summary>
-		/// カメラコントロールウィンドウの描画
+		/// カメラ調整欄と編集値をリセットする操作を表示する。
 		/// </summary>
 		void RenderCameraControl();
 #endif // USE_IMGUI

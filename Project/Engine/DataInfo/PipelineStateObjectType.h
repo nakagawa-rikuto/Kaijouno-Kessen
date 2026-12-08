@@ -47,6 +47,8 @@ namespace MiiEngine {
 		HighLuminance,
 		// BloomComposite
 		BloomComposite,
+		GerstnerOcean,
+		UnderwaterOcean,
 
 		// 総数(これは最後にしなければいけない)
 		CountOfPipelineType,
@@ -60,6 +62,9 @@ namespace MiiEngine {
 		FFTOcean,
 		// Ripples
 		Ripples,
+		Particle,
+		OceanFoam,
+		OceanSurfaceQuery,
 
 		// 総数(これは最後にしなければいけない)
 		CountOfCSPipelineType,
@@ -92,6 +97,8 @@ namespace MiiEngine {
 			PipelineType::ShatterGlass,
 			PipelineType::HighLuminance,
 			PipelineType::BloomComposite,
+			PipelineType::GerstnerOcean,
+			PipelineType::UnderwaterOcean,
 		};
 	}
 
@@ -102,6 +109,9 @@ namespace MiiEngine {
 		return {
 			CSPipelineType::FFTOcean,
 			CSPipelineType::Ripples,
+			CSPipelineType::Particle,
+			CSPipelineType::OceanFoam,
+			CSPipelineType::OceanSurfaceQuery,
 		};
 	}
 }

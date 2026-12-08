@@ -8,21 +8,26 @@
 #include "Math/sMath.h"
 #include "Math/EasingMath.h"
 
-///-------------------------------------------/// 
-/// デストラクタ
+///-------------------------------------------///
+/// コライダーの登録を解除し、描画オブジェクトを解放する
 ///-------------------------------------------///
 BaseEnemy::~BaseEnemy() {
+	// シーンの衝突判定から敵を外し、モデルを解放する。
 	Service::Collision::RemoveCollider(this);
 	object3d_.reset();
 }
 
-///-------------------------------------------/// 
-/// Setter
+///-------------------------------------------///
+/// 無敵タイマーを設定し、無敵状態を開始する
 ///-------------------------------------------///
 void BaseEnemy::SetInvincibleTime() {
 	invincibleInfo_.timer = invincibleInfo_.time;
 	invincibleInfo_.isInvincible = true;
 }
+
+///-------------------------------------------///
+/// コライダーを衝突判定に登録または登録解除する
+///-------------------------------------------///
 void BaseEnemy::SetColliderActive(bool isActive) {
 	if (isActive) {
 		Service::Collision::AddCollider(this);
@@ -31,14 +36,14 @@ void BaseEnemy::SetColliderActive(bool isActive) {
 	}
 }
 
-///-------------------------------------------/// 
-/// 初期化
+///-------------------------------------------///
+/// カメラを取得し、敵のコライダーを初期化して登録する
 ///-------------------------------------------///
 void BaseEnemy::Initialize() {
 	// カメラの取得
 	camera_ = Service::Camera::GetActiveCamera();
 
-	/// ===GameCharacter=== ///
+	// GameCharacter
 	GameCharacter::Initialize();
 	name_ = MiiEngine::ColliderName::Enemy;
 
@@ -46,30 +51,30 @@ void BaseEnemy::Initialize() {
 	Service::Collision::AddCollider(this);
 }
 
-///-------------------------------------------/// 
-/// アニメーション時の更新処理
+///-------------------------------------------///
+/// 共通のキャラクター更新を呼び出し、モデルやアニメーションに反映する
 ///-------------------------------------------///
 void BaseEnemy::UpdateAnimation() {
 	// GameCharacterの更新
 	GameCharacter::Update();
 }
 
-///-------------------------------------------/// 
-/// 描画
+///-------------------------------------------///
+/// キャラクター共通の描画処理で敵を描画する
 ///-------------------------------------------///
 void BaseEnemy::Draw(MiiEngine::BlendMode mode) {
-	/// ===GameCharacterの描画=== ///
+	// GameCharacterの描画
 	GameCharacter::Draw(mode);
 }
 
-///-------------------------------------------/// 
-/// 当たり判定
+///-------------------------------------------///
+/// 衝突フラグを立て、キャラクター共通の衝突処理を実行する
 ///-------------------------------------------///
 void BaseEnemy::OnCollision(MiiEngine::Collider* collider) {
 	// 攻撃用のフラグを立てる
 	isCollision_ = true;
 
-	/// ===GameCharacterの衝突=== ///
+	// GameCharacterの衝突
 	GameCharacter::OnCollision(collider);
 
 	// 早期リターン
@@ -78,8 +83,8 @@ void BaseEnemy::OnCollision(MiiEngine::Collider* collider) {
 	}
 }
 
-///-------------------------------------------/// 
-/// 回転更新関数
+///-------------------------------------------///
+/// 指定方向の水平成分を向くように回転を補間する
 ///-------------------------------------------///
 void BaseEnemy::UpdateRotationTowards(const Vector3& direction, float slerpT) {
 	// 方向ベクトルのY成分を0にして水平方向のみを考慮
@@ -95,11 +100,12 @@ void BaseEnemy::UpdateRotationTowards(const Vector3& direction, float slerpT) {
 	float dotProduct = Dot(transform_.rotate, targetRotation);
 	float absDot = std::abs(dotProduct);
 
-	// 0.9999以上なら十分近い
+	// 回転同士の内積が十分大きければ、向きが一致したと判定する。
 	if (absDot > 0.99f) {
 		isRotationComplete_ = true;
 		return; // 既に向いているので処理終了
 	}
+
 	// 回転が完了していない場合はフラグをリセット
 	isRotationComplete_ = false;
 

@@ -1,6 +1,7 @@
 #include "GameStage.h"
 // Service
 #include "Service/GraphicsResourceGetter.h"
+#include "Service/DeltaTime.h"
 // Math
 #include "Math/TransformationMath.h"
 // ImGui
@@ -24,18 +25,20 @@ void GameStage::Initialize(const std::string& levelData) {
 
 	// ステージデータを読み込む
 	LoadStageData(levelData);
+	movementArea_.InitializeBoundary(Oceans_->GetAABB().max.y);
 }
 
 ///-------------------------------------------/// 
 /// 更新
 ///-------------------------------------------///
-void GameStage::Update() {
+void GameStage::Update(const Vector3& playerPosition) {
 
 	// GroundOceanの更新
 #ifdef USE_IMGUI
 	Oceans_->ShowImGui();
 #endif // USE_IMGUI
 	Oceans_->Update();
+	movementArea_.UpdateBoundary(playerPosition);
 
 	// Groundの更新
 	for (const auto& ground : grounds_) {
@@ -45,8 +48,10 @@ void GameStage::Update() {
 	}
 
 	// オブジェクトの更新
+	const float deltaTime = Service::DeltaTime::GetDeltaTime();
 	for (const auto& obj : objects_) {
 		if (obj) {
+			obj->UpdateBuoyancy(*Oceans_, deltaTime);
 			obj->Update();
 		}
 	}
@@ -89,6 +94,7 @@ void GameStage::LoadStageData(const std::string& stageData) {
 			if (stage.fileName == "Ocean") {
 				Oceans_ = std::make_unique<GroundOcean>();
 				Oceans_->Initialize();
+				Oceans_->SetTranslate(stage.translation);
 				Oceans_->Update();
 			} else {
 				// Object3dの生成
@@ -114,6 +120,9 @@ void GameStage::LoadStageData(const std::string& stageData) {
 			object->SetTranslate(stage.translation);
 			object->SetRotate(Math::EulerToQuaternion(stage.rotation));
 			object->SetScale(stage.scaling);
+			if (stage.buoyancyDensity > 0.0f && stage.colliderType == LevelData::ColliderTypeLevel::OBB) {
+				object->EnableBuoyancy(stage.colliderInfo2 * 0.5f, stage.buoyancyDensity);
+			}
 			// 一回更新
 			object->Update();
 			// 配列に追加

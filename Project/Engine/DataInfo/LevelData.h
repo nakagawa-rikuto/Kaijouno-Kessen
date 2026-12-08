@@ -34,6 +34,7 @@ struct LevelData {
 		Vector3 scaling;				// スケーリング
 		Vector3 colliderInfo1;			// コライダー情報A
 		Vector3 colliderInfo2;			// コライダー情報B
+		float buoyancyDensity = 0.0f;	// 水を 1 とする相対密度。正の値で有効。
 	};
 
 	// vector配列

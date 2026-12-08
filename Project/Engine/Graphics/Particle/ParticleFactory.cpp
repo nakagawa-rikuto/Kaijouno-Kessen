@@ -2,27 +2,35 @@
 // Math
 #include "Math/sMath.h"
 // c++
-#include <numbers>
+#include <algorithm>
 
 namespace MiiEngine {
-    ///-------------------------------------------/// 
-    /// 単一パーティクル生成
+    namespace {
+        ///-------------------------------------------///
+        /// 2 つの値を下限と上限に並べて一様乱数分布を作る
+        ///-------------------------------------------///
+        std::uniform_real_distribution<float> Range(float a, float b) {
+            return std::uniform_real_distribution<float>((std::min)(a, b), (std::max)(a, b));
+        }
+    }
+
+    ///-------------------------------------------///
+    /// 定義と乱数を使って粒子の初期位置・速度・外見・寿命を決める
     ///-------------------------------------------///
     ParticleData ParticleFactory::CreateParticle(
         const ParticleDefinition& definition,
         std::mt19937& randomEngine,
         const Vector3& position) {
-
         ParticleData particle;
 
         // スケールの設定
-        particle.transform.scale = GenerateRandomScale(definition, randomEngine);
+        particle.scale = GenerateRandomScale(definition, randomEngine);
 
         // 回転の初期化
         if (definition.rotation.randomInitialRotation) {
-            particle.transform.rotate = GenerateRandomInitialRotation(definition, randomEngine);
+            particle.rotation = GenerateRandomInitialRotation(definition, randomEngine);
         } else {
-            particle.transform.rotate = definition.rotation.initialRotationMin;
+            particle.rotation = definition.rotation.initialRotationMin;
         }
 
         // 位置の設定（爆発範囲を考慮）
@@ -30,10 +38,9 @@ namespace MiiEngine {
         if (definition.physics.explosionRange.x > 0.0f ||
             definition.physics.explosionRange.y > 0.0f ||
             definition.physics.explosionRange.z > 0.0f) {
-
-            std::uniform_real_distribution<float> distX(-definition.physics.explosionRange.x, definition.physics.explosionRange.x);
-            std::uniform_real_distribution<float> distY(-definition.physics.explosionRange.y, definition.physics.explosionRange.y);
-            std::uniform_real_distribution<float> distZ(-definition.physics.explosionRange.z, definition.physics.explosionRange.z);
+            auto distX = Range(-definition.physics.explosionRange.x, definition.physics.explosionRange.x);
+            auto distY = Range(-definition.physics.explosionRange.y, definition.physics.explosionRange.y);
+            auto distZ = Range(-definition.physics.explosionRange.z, definition.physics.explosionRange.z);
 
             offset = {
                 distX(randomEngine),
@@ -41,7 +48,7 @@ namespace MiiEngine {
                 distZ(randomEngine)
             };
         }
-        particle.transform.translate = position + offset;
+        particle.position = position + offset;
 
         // 速度の設定
         particle.velocity = GenerateRandomVelocity(definition, randomEngine, offset);
@@ -53,104 +60,27 @@ namespace MiiEngine {
         particle.lifeTime = GenerateRandomLifetime(definition, randomEngine);
         particle.currentTime = 0.0f;
 
-        // 回転速度の保存（カスタムデータとして）
-        // 注: ParticleDataに rotationSpeed メンバーがない場合は追加が必要
-
         return particle;
     }
 
-    ///-------------------------------------------/// 
-    /// バースト生成
     ///-------------------------------------------///
-    std::list<ParticleData> ParticleFactory::CreateParticleBurst(
-        const ParticleDefinition& definition,
-        std::mt19937& randomEngine,
-        const Vector3& position,
-        uint32_t count) {
-
-        std::list<ParticleData> particles;
-
-        for (uint32_t i = 0; i < count; ++i) {
-            particles.push_back(CreateParticle(definition, randomEngine, position));
-        }
-
-        return particles;
-    }
-
-    ///-------------------------------------------/// 
-    /// パーティクル更新
-    ///-------------------------------------------///
-    void ParticleFactory::UpdateParticle(
-        ParticleData& particle,
-        const ParticleDefinition& definition,
-        float deltaTime,
-        std::mt19937& randomEngine) {
-
-        // 重力の適用
-        if (definition.physics.gravity != 0.0f) {
-            particle.velocity.y += definition.physics.gravity * deltaTime;
-        }
-
-        // 加速度の適用
-        particle.velocity += definition.physics.acceleration * deltaTime;
-
-        // 位置の更新
-        particle.transform.translate += particle.velocity * deltaTime;
-
-        // 回転の更新
-        if (definition.rotation.enableRotation) {
-            Vector3 rotationSpeed = GenerateRandomRotationSpeed(definition, randomEngine);
-            if (definition.rotation.randomRotation) {
-                particle.transform.rotate += rotationSpeed * deltaTime;
-            } else {
-                // 固定速度で回転
-                particle.transform.rotate += definition.rotation.rotationSpeedMin * deltaTime;
-            }
-        }
-
-        // 時間の更新
-        particle.currentTime += deltaTime;
-
-        // 寿命に基づく補間率
-        float t = particle.currentTime / particle.lifeTime;
-
-        // 色のグラデーション
-        if (definition.appearance.useColorGradient) {
-            particle.color = LerpColor(
-                definition.appearance.startColor,
-                definition.appearance.endColor,
-                t);
-        }
-
-        // スケールアニメーション
-        if (definition.appearance.useScaleAnimation) {
-            Vector3 startScale = (definition.appearance.startScaleMin + definition.appearance.startScaleMax) * 0.5f;
-            particle.transform.scale = LerpScale(
-                startScale,
-                definition.appearance.endScale,
-                t);
-        }
-    }
-
-    ///-------------------------------------------/// 
-    /// ランダム速度生成
+    /// 設定範囲または発生点からの放射方向で初速を決め、上向きの力を加える
     ///-------------------------------------------///
     Vector3 ParticleFactory::GenerateRandomVelocity(
         const ParticleDefinition& definition,
         std::mt19937& randomEngine,
         const Vector3& position) {
-
         Vector3 velocity;
 
         if (definition.physics.useRandomVelocity) {
             // ランダム範囲内で速度を生成
-            std::uniform_real_distribution<float> distX(
+            auto distX = Range(
                 definition.physics.velocityMin.x,
                 definition.physics.velocityMax.x);
-            std::uniform_real_distribution<float> distY(
+            auto distY = Range(
                 definition.physics.velocityMin.y,
                 definition.physics.velocityMax.y);
-            std::uniform_real_distribution<float> distZ(
+            auto distZ = Range(
                 definition.physics.velocityMin.z,
                 definition.physics.velocityMax.z);
 
@@ -186,20 +116,19 @@ namespace MiiEngine {
         return velocity;
     }
 
-    ///-------------------------------------------/// 
-    /// ランダム初期回転生成
+    ///-------------------------------------------///
+    /// 各軸の設定範囲から粒子の初期回転を抽選する
     ///-------------------------------------------///
     Vector3 ParticleFactory::GenerateRandomInitialRotation(
         const ParticleDefinition& definition,
         std::mt19937& randomEngine) {
-
-        std::uniform_real_distribution<float> distX(
+        auto distX = Range(
             definition.rotation.initialRotationMin.x,
             definition.rotation.initialRotationMax.x);
-        std::uniform_real_distribution<float> distY(
+        auto distY = Range(
             definition.rotation.initialRotationMin.y,
             definition.rotation.initialRotationMax.y);
-        std::uniform_real_distribution<float> distZ(
+        auto distZ = Range(
             definition.rotation.initialRotationMin.z,
             definition.rotation.initialRotationMax.z);
 
@@ -210,20 +139,19 @@ namespace MiiEngine {
         };
     }
 
-    ///-------------------------------------------/// 
-    /// ランダムスケール生成
+    ///-------------------------------------------///
+    /// 各軸の設定範囲から粒子の初期スケールを抽選する
     ///-------------------------------------------///
     Vector3 ParticleFactory::GenerateRandomScale(
         const ParticleDefinition& definition,
         std::mt19937& randomEngine) {
-
-        std::uniform_real_distribution<float> distX(
+        auto distX = Range(
             definition.appearance.startScaleMin.x,
             definition.appearance.startScaleMax.x);
-        std::uniform_real_distribution<float> distY(
+        auto distY = Range(
             definition.appearance.startScaleMin.y,
             definition.appearance.startScaleMax.y);
-        std::uniform_real_distribution<float> distZ(
+        auto distZ = Range(
             definition.appearance.startScaleMin.z,
             definition.appearance.startScaleMax.z);
 
@@ -234,66 +162,16 @@ namespace MiiEngine {
         };
     }
 
-    ///-------------------------------------------/// 
-    /// ランダム回転速度生成
     ///-------------------------------------------///
-    Vector3 ParticleFactory::GenerateRandomRotationSpeed(
-        const ParticleDefinition& definition,
-        std::mt19937& randomEngine) {
-
-        std::uniform_real_distribution<float> distX(
-            definition.rotation.rotationSpeedMin.x,
-            definition.rotation.rotationSpeedMax.x);
-        std::uniform_real_distribution<float> distY(
-            definition.rotation.rotationSpeedMin.y,
-            definition.rotation.rotationSpeedMax.y);
-        std::uniform_real_distribution<float> distZ(
-            definition.rotation.rotationSpeedMin.z,
-            definition.rotation.rotationSpeedMax.z);
-
-        return {
-            distX(randomEngine),
-            distY(randomEngine),
-            distZ(randomEngine)
-        };
-    }
-
-    ///-------------------------------------------/// 
-    /// ランダム寿命生成
+    /// 設定された範囲から粒子の寿命を抽選する
     ///-------------------------------------------///
     float ParticleFactory::GenerateRandomLifetime(
         const ParticleDefinition& definition,
         std::mt19937& randomEngine) {
-
-        std::uniform_real_distribution<float> dist(
+        auto dist = Range(
             definition.emission.lifetimeMin,
             definition.emission.lifetimeMax);
 
         return dist(randomEngine);
-    }
-
-    ///-------------------------------------------/// 
-    /// 色の補間
-    ///-------------------------------------------///
-    Vector4 ParticleFactory::LerpColor(const Vector4& start, const Vector4& end, float t) {
-        t = std::clamp(t, 0.0f, 1.0f);
-        return {
-            start.x + (end.x - start.x) * t,
-            start.y + (end.y - start.y) * t,
-            start.z + (end.z - start.z) * t,
-            start.w + (end.w - start.w) * t
-        };
-    }
-
-    ///-------------------------------------------/// 
-    /// スケールの補間
-    ///-------------------------------------------///
-    Vector3 ParticleFactory::LerpScale(const Vector3& start, const Vector3& end, float t) {
-        t = std::clamp(t, 0.0f, 1.0f);
-        return {
-            start.x + (end.x - start.x) * t,
-            start.y + (end.y - start.y) * t,
-            start.z + (end.z - start.z) * t
-        };
     }
 }

@@ -57,6 +57,30 @@ namespace MiiEngine {
 		POINT GetMouseCursorPosition() const;
 
 		/// <summary>
+		/// マウス移動のデッドゾーンを設定
+		/// </summary>
+		/// <param name="deadzone">この値以下の移動量を無効化</param>
+		void SetDeadzone(LONG deadzone);
+
+		/// <summary>
+		/// マウス移動のデッドゾーンを取得
+		/// </summary>
+		/// <returns></returns>
+		LONG GetDeadzone() const;
+
+		/// <summary>
+		/// マウス移動の感度を設定
+		/// </summary>
+		/// <param name="sensitivity">0以上の倍率</param>
+		void SetSensitivity(float sensitivity);
+
+		/// <summary>
+		/// マウス移動の感度を取得
+		/// </summary>
+		/// <returns></returns>
+		float GetSensitivity() const;
+
+		/// <summary>
 		/// マウスのx軸を移動量を取得
 		/// </summary>
 		/// <returns>移動量を返す</returns>
@@ -71,7 +95,7 @@ namespace MiiEngine {
 		/// <summary>
 		/// マウスのスクロール量を取得
 		/// </summary>
-		/// <returns>移動量を返す</returns>
+		/// <returns>スクロール量を返す</returns>
 		LONG GetMouseDeltaScroll() const;
 
 	private:
@@ -84,6 +108,10 @@ namespace MiiEngine {
 		DIMOUSESTATE mouseState_ = {};
 		// 前フレームのマウスの状態
 		DIMOUSESTATE preMouseState_ = {};
+		// デッドゾーン
+		LONG deadzone_ = 0;
+		// 感度
+		float sensitivity_ = 0.005f / 0.1f;
 	};
 }
 

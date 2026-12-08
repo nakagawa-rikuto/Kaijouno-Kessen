@@ -5,37 +5,47 @@
 // CameraData
 #include "Engine/DataInfo/CameraData.h"
 
+#include <optional>
+#include <random>
+
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// カメラ基底クラス
 	///=====================================================///
 	class CameraCommon {
 	public:
+		/// <summary>
+		/// カメラ共通のデータを初期化前の状態にする。
+		/// </summary>
 		CameraCommon() = default;
+
+		/// <summary>
+		/// カメラの派生オブジェクトを基底クラス経由で破棄する。
+		/// </summary>
 		virtual ~CameraCommon() = default;
 
 		/// <summary>
-		/// 初期化処理
+		/// カメラの姿勢と透視投影の初期値を設定し、行列を作る。
 		/// </summary>
 		virtual void Initialize();
 
 		/// <summary>
-		/// 更新処理
+		/// シェイクを進め、現在の姿勢と投影の設定から行列を更新する。
 		/// </summary>
 		virtual void Update();
 
 		/// <summary>
-		/// ImGui情報の更新
+		/// カメラの位置・回転と投影パラメータを編集する ImGui 欄を表示する。
 		/// </summary>
 		virtual void ImGuiUpdate();
 
 		/// <summary>
-		/// デバッグ用の更新
+		/// マウスとキーボードのデバッグ入力を、カメラの回転と移動に反映する。
 		/// </summary>
 		virtual void DebugUpdate();
 
 		/// <summary>
-		/// シェイク（振動）効果を開始する処理
+		/// シェイクの強さ・時間・周波数を設定し、初期位相を決める。
 		/// </summary>
 		/// <param name="intensity">シェイクの強さ。値が大きいほど振動が大きくなる。</param>
 		/// <param name="duration">シェイクの継続時間（秒）。</param>
@@ -43,37 +53,70 @@ namespace MiiEngine {
 		void StartShake(float intensity, float duration, float frequency = 10.0f);
 
 		/// <summary>
-		/// カメラシェイク処理を停止
+		/// シェイクを終了し、経過時間と位置の揺れをリセットする。
 		/// </summary>
 		void StopShake();
 
-
 	public:/// ===Getter=== ///
-		// WorldMatrix
-		const Matrix4x4& GetWorldMatrix()const;
-		// ViewMatrix
-		const Matrix4x4& GetViewMatrix()const;
-		// ProjectionMatrix
-		const Matrix4x4& GetProjectionMatrix()const;
-		// ViewProjectionMatrix
-		const Matrix4x4& GetViewProjectionMatrix()const;
-		// Translate
-		const Vector3& GetTranslate()const;
-		// Rotate
-		const Quaternion& GetRotate()const;
+		/// <summary>
+		/// シェイクを反映したカメラのワールド行列を返す。
+		/// </summary>
+		const Matrix4x4& GetWorldMatrix() const;
+
+		/// <summary>
+		/// ワールド座標をカメラ座標へ変換するビュー行列を返す。
+		/// </summary>
+		const Matrix4x4& GetViewMatrix() const;
+
+		/// <summary>
+		/// 現在の透視投影行列を返す。
+		/// </summary>
+		const Matrix4x4& GetProjectionMatrix() const;
+
+		/// <summary>
+		/// ビュー行列と投影行列の積を返す。
+		/// </summary>
+		const Matrix4x4& GetViewProjectionMatrix() const;
+
+		/// <summary>
+		/// シェイクを加える前のカメラの基準位置を返す。
+		/// </summary>
+		const Vector3& GetTranslate() const;
+
+		/// <summary>
+		/// カメラの回転をクォータニオンで返す。
+		/// </summary>
+		const Quaternion& GetRotate() const;
 
 	public:/// ===Setter=== ///
-		// Translate
+		/// <summary>
+		/// カメラの基準位置を設定する。
+		/// </summary>
 		void SetTranslate(const Vector3& translate);
-		// Rotate
+
+		/// <summary>
+		/// カメラの回転を設定する。
+		/// </summary>
 		void SetRotate(const Quaternion& rotate);
-		// ForY
+
+		/// <summary>
+		/// 透視投影に使う垂直視野角をラジアンで設定する。
+		/// </summary>
 		void SetForY(const float& forY);
-		// Aspect
+
+		/// <summary>
+		/// 透視投影に使う画面の横幅と高さの比を設定する。
+		/// </summary>
 		void SetAspectRatio(const float& aspect);
-		// NearClip
+
+		/// <summary>
+		/// 透視投影の手前側のクリップ距離を設定する。
+		/// </summary>
 		void SetNearClip(const float& nearClip);
-		// FarClip
+
+		/// <summary>
+		/// 透視投影の奥側のクリップ距離を設定する。
+		/// </summary>
 		void SetFarClip(const float& farClip);
 
 	protected:/// ===変数=== ///
@@ -90,7 +133,7 @@ namespace MiiEngine {
 
 		/// ===プロジェクション行列データ=== ///
 		Matrix4x4 projectionMatrix_;
-		float horizontalView_; // 水平方向視野角
+		float horizontalView_; // 透視投影に渡す垂直視野角（ラジアン）
 		float aspect_;         // アスペクト比
 		float nearClip_;       // ニアクリップ距離
 		float farClip_;        // ファークリップ距離
@@ -105,16 +148,17 @@ namespace MiiEngine {
 		float shakeTimer_ = 0.0f;       // シェイクのタイマー
 		float shakeFrequency_ = 10.0f;  // シェイクの周波数
 		Vector3 shakeOffset_;           // シェイクによるオフセット
-		float shakeTimeOffset_;         // ランダムな時間オフセット
+		float shakeTimeOffset_;         // ランダムな位相オフセット
+		std::optional<std::mt19937> shakeRandom_; // シェイクを初めて使うときに初期化する乱数生成器
 
 	private:
 		/// <summary>
-		/// 行列の更新処理
+		/// 基準位置に揺れを加え、ワールド・ビュー・投影・合成行列を作る。
 		/// </summary>
 		void UpdateMatrices();
 
 		/// <summary>
-		/// シェイクの更新処理
+		/// シェイクの経過時間に応じて減衰と揺らぎを加え、位置のずれを更新する。
 		/// </summary>
 		void UpdateShake();
 	};

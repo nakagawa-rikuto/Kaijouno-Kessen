@@ -48,6 +48,7 @@ namespace MiiEngine {
 		/// <param name="filename">読み込むモデルファイルのパスまたはファイル名（const std::string&）。</param>
 		/// <returns>読み込まれたモデル情報を含む ModelData オブジェクト。読み込み失敗時の挙動（例: 例外を投げる、空の ModelData を返すなど）は実装依存です。</returns>
 		ModelData GetModelData(const std::string& filename);
+		std::string GetDefaultTextureKey(const std::string& modelName) const;
 
 	private:/// ===Variables(変数)=== ///
 

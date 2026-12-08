@@ -40,6 +40,20 @@ void StageObject::Update() {
 	GameObject::Update();
 }
 
+void StageObject::EnableBuoyancy(const Vector3& halfSize, float relativeDensity) {
+	OceanBuoyancy buoyancy;
+	if (buoyancy.SetShape(halfSize, relativeDensity)) {
+		SetHalfSize(halfSize);
+		buoyancy_ = buoyancy;
+	}
+}
+
+void StageObject::UpdateBuoyancy(const GroundOcean& ocean, float deltaTime) {
+	if (buoyancy_) {
+		buoyancy_->Update(transform_, ocean, deltaTime);
+	}
+}
+
 ///-------------------------------------------/// 
 /// 描画
 ///-------------------------------------------///

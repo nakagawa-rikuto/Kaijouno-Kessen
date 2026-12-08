@@ -1,3 +1,4 @@
+#pragma once
 /// ===Include=== ///
 #include "Base/PlayerState.h"
 // C++
@@ -7,33 +8,49 @@
 /// ===前方宣言=== ///
 class PlayerWeapon;
 
-///=====================================================/// 
+///=====================================================///
 /// AttackState
 ///=====================================================///
 class AttackState : public PlayerState {
 public:
+	enum class Type { Melee, Beam };
 
-	AttackState();
+	/// <summary>
+	/// 攻撃種別とコンボ・踏み込みの初期値を設定する。
+	/// </summary>
+	explicit AttackState(Type type = Type::Melee);
+
+	/// <summary>
+	/// 攻撃ステートを破棄する。
+	/// </summary>
 	~AttackState() override = default;
 
 	/// <summary>
-	/// ステートに入った時に呼ばれる処理
+	/// ステートで実行する攻撃種別を返す。
+	/// </summary>
+	Type GetType() const { return type_; }
+
+	/// <summary>
+	/// ビームの発射または近接コンボの初段を開始する。
 	/// </summary>
 	/// <param name="player">状態に入る対象のプレイヤーを指すポインタ。</param>
 	/// <param name="camera">状態で使用するゲームカメラを指すポインタ。</param>
 	void Enter(Player* player, MiiEngine::CameraCommon* camera) override;
 
 	/// <summary>
-	/// ステート時の更新処理
+	/// ビーム発射後の硬直、または近接攻撃の進行とコンボ受付を更新する。
 	/// </summary>
 	void Update() override;
 
 	/// <summary>
-	/// ステートの終了処理
+	/// 攻撃フラグと武器の判定を解除し、ステートを終了する。
 	/// </summary>
 	void Finalize() override;
 
 private:
+	Type type_;
+	float beamRecoveryRemaining_ = 0.0f;
+
 	// 攻撃アニメーションの名前
 	std::array<const char*, 3> attackAnimationNames_;
 
@@ -51,35 +68,37 @@ private:
 
 	// コンボ可能フラグ
 	bool canCombo_ = false;
-	
+	// 次の攻撃の入力を受け付けたか
+	bool comboQueued_ = false;
+
 	//アニメーション終了後のコンボ受付タイマー
 	float comboAcceptTimer_ = 0.0f;
 
 	// 攻撃開始時の前方移動の強さ
-	float moveForwardStrength_ = 0.5f; 
+	float moveForwardStrength_ = 0.5f;
 
 	// マウスの方向を向くサイの補間速度
 	float rotationLerpSpeed_ = 55.0f;
 
 private:
 	/// <summary>
-	/// 攻撃を開始
+	/// 指定段の近接攻撃アニメーションと武器の追従を開始する。
 	/// </summary>
 	/// <param name="attackIndex">開始する攻撃のIndex</param>
 	void StartAttack(int attackIndex);
 
 	/// <summary>
-	/// 攻撃をキャンセル
+	/// コンボの予約と武器の攻撃状態をリセットする。
 	/// </summary>
 	void CancelAttack();
 
 	/// <summary>
-	/// 攻撃開始時に前方に移動します。
+	/// 攻撃開始時に正面方向へ踏み込み、水面に波紋を出す。
 	/// </summary>
 	void moveForwardOnAttackStart();
 
 	/// <summary>
-	/// Key入力の時にマウスの方向に向くようにする。
+	/// マウスレイと水平面の交点を求め、プレイヤーをその方向へ回転させる。
 	/// </summary>
 	void FaceMouseDirection();
 };

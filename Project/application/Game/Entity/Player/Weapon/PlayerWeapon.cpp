@@ -4,6 +4,8 @@
 // Math
 #include "Math/sMath.h"
 #include "Math/EasingMath.h"
+#include "Math/MatrixMath.h"
+#include "Math/TransformationMath.h"
 // Service
 #include "Service/Collision.h"
 #include "Service/DeltaTime.h"
@@ -13,32 +15,22 @@
 #include "imgui.h"
 #endif // USE_IMGUI
 
-///-------------------------------------------/// 
-/// デストラクタ
+///-------------------------------------------///
+/// 武器のモデルと保持しているリソースを解放する
 ///-------------------------------------------///
 PlayerWeapon::~PlayerWeapon() {
-	// Particleの削除
-	if (attackInfo_.isAttacking) {
-		attackParticle_->Stop();
-		attackParticle_ = nullptr;
-	}
-	// Colliderの削除
-	Service::Collision::RemoveCollider(this);
-	// object3dの解放
-	object3d_.reset();
+	EndAttack();
 }
 
-///-------------------------------------------/// 
-/// 初期化
+///-------------------------------------------///
+/// モデルと OBB を作り、攻撃が始まるまで非アクティブにする
 ///-------------------------------------------///
 void PlayerWeapon::Initialize() {
-
 	// Object3dの初期化
 	object3d_ = std::make_unique<Object3d>();
 	object3d_->Init(std::make_unique<MiiEngine::Model>(), "PlayerWeapon");
-	object3d_->SetRotate({ 0.0f, 40.0f, 0.0f, 1.0f });
 
-	/// ===OBBCollider=== ///
+	// OBBCollider
 	OBBCollider::Initialize();
 	name_ = MiiEngine::ColliderName::PlayerWeapon;
 	OBBCollider::SetHalfSize({ 2.0f, 0.5f, 5.0f });
@@ -54,8 +46,8 @@ void PlayerWeapon::Initialize() {
 	Update();
 }
 
-///-------------------------------------------/// 
-/// 更新
+///-------------------------------------------///
+/// 攻撃時間とベジェ曲線上の武器位置、軌跡と当たり判定を更新する
 ///-------------------------------------------///
 void PlayerWeapon::Update() {
 	// DeltaTime更新
@@ -74,14 +66,9 @@ void PlayerWeapon::Update() {
 
 	// 攻撃終了チェック
 	if (attackInfo_.progress >= 1.0f) {
-		attackInfo_.isAttacking = false;
 		attackInfo_.progress = 1.0f;
-		SetActive(false);
-		Service::Collision::RemoveCollider(this);
+		EndAttack();
 		OBBCollider::Update();
-		// パーティクルの削除
-		attackParticle_->Stop();
-		attackParticle_ = nullptr;
 		return;
 	}
 
@@ -92,14 +79,13 @@ void PlayerWeapon::Update() {
 	if (attackParticle_) {
 		attackParticle_->SetEmitterPosition(object3d_->GetWorldTranslate());
 	}
-	
 
-	/// ===OBBCollider=== ///
+	// OBBCollider
 	OBBCollider::Update();
 }
 
-///-------------------------------------------/// 
-/// 描画
+///-------------------------------------------///
+/// 攻撃中に武器モデルを描画する
 ///-------------------------------------------///
 void PlayerWeapon::Draw(MiiEngine::BlendMode mode) {
 	// 攻撃中のみ描画
@@ -108,8 +94,8 @@ void PlayerWeapon::Draw(MiiEngine::BlendMode mode) {
 	}
 }
 
-///-------------------------------------------/// 
-/// ImGui
+///-------------------------------------------///
+/// 武器の攻撃情報と軌道の制御点を ImGui に表示する
 ///-------------------------------------------///
 void PlayerWeapon::Information() {
 #ifdef USE_IMGUI
@@ -139,43 +125,119 @@ void PlayerWeapon::Information() {
 #endif // USE_IMGUI
 }
 
-///-------------------------------------------/// 
-/// 衝突判定
+///-------------------------------------------///
+/// 有効な武器が敵に接触したときに命中フラグを立てる
 ///-------------------------------------------///
 void PlayerWeapon::OnCollision(Collider* collider) {
-	// 攻撃中でない、または既にヒット済みの場合は処理しない
+	// 武器の当たり判定が有効な場合だけ衝突を処理する。
 	if (!baseInfo_.isActive) {
 		return;
 	}
 
 	// 敵に当たった場合
 	if (collider->GetColliderName() == MiiEngine::ColliderName::Enemy) {
-		// ヒットフラグを立てる（1回の攻撃で複数ヒットを防ぐ）
+		// 敵との接触を記録する。
 		attackInfo_.hasHit = true;
-		// ここでヒットエフェクトやサウンドの再生などを行う
 	}
 }
 
-///-------------------------------------------/// 
-/// 親子関係の設定
+///-------------------------------------------///
+/// 武器モデルをプレイヤーのモデルに親子付けする
 ///-------------------------------------------///
 void PlayerWeapon::SetUpParent(Player* parent) {
 	player_ = parent;
+
 	// 親子関係の設定
 	object3d_->SetParent(player_->GetModelCommon());
 }
 
-//-------------------------------------------/// 
-/// 攻撃開始処理（ベジェ曲線版）
+///-------------------------------------------///
+/// アニメーションに追従する攻撃を始め、武器モデルの向きを合わせる
+///-------------------------------------------///
+void PlayerWeapon::BeginAnimationAttack() {
+	EndAttack();
+	attackInfo_.isAttacking = true;
+	attackInfo_.hasHit = false;
+	attackInfo_.progress = 0.0f;
+
+	// 武器をプレイヤーの武器ボーンに追従させる。
+	GetModelCommon()->SetJointParent(player_->GetModelCommon(), "weapon");
+	transform_.translate = {};
+
+	// 武器モデルの +Z を、ボーンの長手方向である +Y に合わせる
+	transform_.rotate = Math::EulerToQuaternion({ -90.0f, 0.0f, 0.0f });
+}
+
+///-------------------------------------------///
+/// 武器ボーンに追従する OBB を更新し、アニメーション時刻で当たり判定を切り替える
+///-------------------------------------------///
+void PlayerWeapon::UpdateAnimationAttack(float animationTime, float animationProgress, bool animationFinished) {
+	if (!attackInfo_.isAttacking) {
+		return;
+	}
+
+	// 再生中のアニメーションに合わせて武器の姿勢を更新する。
+	attackInfo_.progress = animationProgress;
+	OBBCollider::Update();
+
+	// 武器モデルの原点はグリップにあり、刃は +Z 方向に約6.2伸びている
+	const Matrix4x4& worldMatrix = GetModelCommon()->GetWorldMatrix();
+	obb_.center = object3d_->GetWorldTranslate() + Math::TransformVector({ 0.0f, 0.0f, 3.1f }, worldMatrix);
+	obb_.axis[0] = Normalize(Math::TransformVector({ 1.0f, 0.0f, 0.0f }, worldMatrix));
+	obb_.axis[1] = Normalize(Math::TransformVector({ 0.0f, 1.0f, 0.0f }, worldMatrix));
+	obb_.axis[2] = Normalize(Math::TransformVector({ 0.0f, 0.0f, 1.0f }, worldMatrix));
+
+	// 発生時刻を過ぎ、アニメーションが続いている間だけ武器の判定を有効にする。
+	constexpr float collisionStartTime = 15.0f / 60.0f;
+	SetActive(!animationFinished && animationTime >= collisionStartTime);
+}
+
+///-------------------------------------------///
+/// 武器の攻撃と当たり判定、軌跡パーティクルを停止する
+///-------------------------------------------///
+void PlayerWeapon::EndAttack() {
+	attackInfo_.isAttacking = false;
+	SetActive(false);
+
+	// 攻撃が終了したら武器の軌跡の発生を止める。
+	if (attackParticle_) {
+		attackParticle_->Stop();
+		attackParticle_ = nullptr;
+	}
+}
+
+///-------------------------------------------///
+/// 武器の有効状態に合わせてコライダーの登録を切り替える
+///-------------------------------------------///
+void PlayerWeapon::SetActive(bool flag) {
+	if (baseInfo_.isActive == flag) {
+		return;
+	}
+
+	baseInfo_.isActive = flag;
+
+	// 武器の有効状態に合わせて衝突判定に登録または登録解除する。
+	if (flag) {
+		Service::Collision::AddCollider(this);
+	} else {
+		Service::Collision::RemoveCollider(this);
+		SetIsCollision(false);
+	}
+}
+
+///-------------------------------------------///
+/// 制御点と攻撃時間を設定し、ベジェ曲線に沿う攻撃を開始する
 ///-------------------------------------------///
 void PlayerWeapon::StartAttack(
 	const std::vector<MiiEngine::BezierControlPointData>& trajectoryPoints,
 	float duration) {
-
-	// 制御点が2点未満の場合はエラー
+	// 軌道を作る制御点が 2 点未満なら攻撃を開始しない。
 	if (trajectoryPoints.size() < 2) {
 		return;
 	}
+
+	EndAttack();
+	GetModelCommon()->ClearJointParent();
 
 	// 攻撃情報の設定
 	attackInfo_.isAttacking = true;
@@ -186,9 +248,6 @@ void PlayerWeapon::StartAttack(
 	// ベジェ曲線の制御点を保存
 	attackInfo_.trajectoryPoints = trajectoryPoints;
 
-	// コライダーに追加
-	Service::Collision::AddCollider(this);
-
 	// 当たり判定フラグをリセット
 	attackInfo_.hasHit = false;
 
@@ -196,20 +255,18 @@ void PlayerWeapon::StartAttack(
 	SetActive(true);
 
 	// Particleの開始
-	if (attackParticle_) {
-		attackParticle_->Stop();
-		attackParticle_ = nullptr;
-	}
 	attackParticle_ = Service::Particle::Emit("PlayerAttack", trajectoryPoints.front().position);
-	attackParticle_->SetEmitterPosition(object3d_->GetWorldTranslate());
+	if (attackParticle_) {
+		attackParticle_->SetEmitterPosition(object3d_->GetWorldTranslate());
+	}
 
 	// 初期位置と回転を設定
 	transform_.translate = trajectoryPoints.front().position;
 	transform_.rotate = trajectoryPoints.front().rotation;
 }
 
-///-------------------------------------------/// 
-/// ベジェ曲線上の位置を計算
+///-------------------------------------------///
+/// 制御点の数に応じてベジェ曲線上の位置を計算する
 ///-------------------------------------------///
 Vector3 PlayerWeapon::CalculateBezierPoint(const std::vector<MiiEngine::BezierControlPointData>& controlPoints, float t) {
 	size_t n = controlPoints.size();
@@ -281,8 +338,8 @@ Vector3 PlayerWeapon::CalculateBezierPoint(const std::vector<MiiEngine::BezierCo
 	return temp[0];
 }
 
-///-------------------------------------------/// 
-/// ベジェ曲線上の回転を計算
+///-------------------------------------------///
+/// 制御点のクォータニオンを球面補間して軌道上の回転を求める
 ///-------------------------------------------///
 Quaternion PlayerWeapon::CalculateBezierRotation(const std::vector<MiiEngine::BezierControlPointData>& controlPoints, float t) {
 	size_t n = controlPoints.size();
@@ -316,8 +373,8 @@ Quaternion PlayerWeapon::CalculateBezierRotation(const std::vector<MiiEngine::Be
 	return temp[0];
 }
 
-///-------------------------------------------/// 
-/// ベジェ曲線に沿った軌道更新
+///-------------------------------------------///
+/// イージングを適用した攻撃進行率から武器の位置と回転を更新する
 ///-------------------------------------------///
 void PlayerWeapon::UpdateBezierTrajectory() {
 	// イージング関数を適用（滑らかな加速・減速）
@@ -326,6 +383,7 @@ void PlayerWeapon::UpdateBezierTrajectory() {
 
 	// ベジェ曲線上の位置を計算
 	transform_.translate = CalculateBezierPoint(attackInfo_.trajectoryPoints, easedT);
+
 	// ベジェ曲線上の回転を計算
 	transform_.rotate = CalculateBezierRotation(attackInfo_.trajectoryPoints, easedT);
 }

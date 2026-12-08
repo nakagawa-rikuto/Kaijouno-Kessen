@@ -48,7 +48,7 @@ namespace MiiEngine {
         // OBBの取得
         OBB GetOBB() const;
 
-    private:
+    protected:
         OBB obb_;
 
     private:

@@ -1,201 +1,135 @@
 #include "OptionUI.h"
-// Service
-#include <Service/GraphicsResourceGetter.h>
-#include <Service/Sprite.h>
-#include "Service/Input.h"
-#include "Service/Audio.h"
-#ifdef USE_IMGUI
-// ImGui
-#include <imgui.h>
-#endif // USE_IMGUI
 
-///-------------------------------------------/// 
-/// デストラクタ
-///-------------------------------------------///
-OptionUI::~OptionUI() {
-	// スプライトのリセット
-	dimSprite_.reset();
-	titleButtonSprite_.reset();
-	audioButtonSprite_.reset();
-	audioTextSprite_.reset();
-	audioSliderSprite_.reset();
-	audioHandleSprite_.reset();
+#include "application/Game/UI/UILayout.h"
+#include "Service/Audio.h"
+#include "Service/Input.h"
+#include "Service/Sprite.h"
+#include <algorithm>
+#include <cmath>
+
+namespace {
+	///-------------------------------------------///
+	/// 選択中の項目を元の透明度を保った黄色で表示する
+	///-------------------------------------------///
+	Vector4 Highlight(const Vector4& color, bool selected) {
+		return selected ? Vector4{ 1.0f, 1.0f, 0.0f, color.w } : color;
+	}
 }
 
-///-------------------------------------------/// 
-/// 初期化処理
 ///-------------------------------------------///
-void OptionUI::Initialize() {
+/// タイトルまたはゲーム中のレイアウトでオプション画面を作る
+///-------------------------------------------///
+void OptionUI::Initialize(Context context) {
+	context_ = context;
 
-	/// ===ウィンドウサイズの取得=== ///
-	Vector2 windowSize = {
-		static_cast<float>(Service::GraphicsResourceGetter::GetWindowWidth()),
-		static_cast<float>(Service::GraphicsResourceGetter::GetWindowHeight())
+	// タイトルとゲーム中で使うレイアウトを切り替える。
+	const auto screen = context_ == Context::Game ? UILayout::Screen::GameOption : UILayout::Screen::TitleOption;
+	const auto layout = UILayout::Load(screen);
+	const auto scale = Service::Sprite::GetBaseScale();
+	const auto initialize = [&](Object2d& sprite, const char* id) {
+		UILayout::InitializeSprite(sprite, UILayout::Get(layout, id), scale);
 	};
 
-	/// ===基準スケール=== ///
-	scale_ = Service::Sprite::GetBaseScale();
-
-	// 薄暗いオーバーレイ
-	dimSprite_ = std::make_unique<Object2d>();
-	dimSprite_->Initialize("White");
-	dimSprite_->SetBlendMode(MiiEngine::BlendMode::kBlendModeAdd);
-	dimSprite_->SetPosition({ 0.0f, 0.0f });
-	dimSprite_->SetSize({ windowSize.x, windowSize.y });
-	dimSprite_->SetColor({ 0.0f, 0.0f, 0.0f, 0.7f }); // 半透明の黒
-	dimSprite_->SetIsDraw(false);
-
-	/// ===AudioSprite=== ///
-	audioButtonSprite_ = std::make_unique<Object2d>();
-	audioButtonSprite_->Initialize("OptionVolume");
-	audioButtonSprite_->SetPosition({ audioButtonPos_.x * scale_.x, audioButtonPos_.y * scale_.y });
-	audioButtonSprite_->SetSize({ 200.0f * scale_.x, 50.0f * scale_.y });
-	audioButtonSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-	audioButtonSprite_->SetColor({ 1.0f, 1.0f, 0.0f, 1.0f }); // 黄色
-	audioButtonSprite_->SetIsDraw(false);
-
-	// オーディオスプライト
-	audioHandleSprite_ = std::make_unique<Object2d>();
-	audioHandleSprite_->Initialize("White");
-	audioHandleSprite_->SetColor({ 1.0f, 1.0f, 0.0f, 1.0f }); // 黄色
-	audioHandleSprite_->SetIsDraw(false);
-
-	audioTextSprite_ = std::make_unique<Object2d>();
-	audioTextSprite_->Initialize("White");
-	audioTextSprite_->SetColor({ 0.0f, 0.0f, 0.0f, 1.0f }); // 黒色
-	audioTextSprite_->SetIsDraw(false);
-
-	audioSliderSprite_ = std::make_unique<Object2d>();
-	audioSliderSprite_->Initialize("White");
-	audioSliderSprite_->SetColor({ 0.8f, 0.8f, 0.8f, 1.0f }); // 灰色
-	audioSliderSprite_->SetIsDraw(false);
-	UpdateAudioSprite();
-
-	// タイトルボタンスプライト
-	titleButtonSprite_ = std::make_unique<Object2d>();
-	titleButtonSprite_->Initialize("OptionTitle");
-	titleButtonSprite_->SetPosition({ windowSize.x / 2.0f, windowSize.y / 2.0f + 150.0f * scale_.y });
-	titleButtonSprite_->SetSize({ 400.0f * scale_.x, 150.0f * scale_.y });
-	titleButtonSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-	titleButtonSprite_->SetIsDraw(false);
-
-	// 初期値設定
-	returnToTitle_ = false;
-	optionState_ = OptionState::Audio;
-}
-
-///-------------------------------------------/// 
-/// 更新処理（タイトル）
-///-------------------------------------------///
-void OptionUI::TitleUpdate(bool flag) {
-	if (flag) {
-#ifdef USE_IMGUI
-
-		ImGui::Begin("OptionUI");
-		ImGui::Text("OptionUI");
-		ImGui::DragFloat2("audioSpritePos", &audioButtonPos_.x, 1.0f);
-		ImGui::DragFloat2("spritePos_", &spritePos_.x, 1.0f);
-		ImGui::DragFloat2("spritePos_2_", &spritePos_2_.x, 1.0f);
-		ImGui::DragFloat2("spriteSize_", &spriteSize_.x, 1.0f);
-		ImGui::DragFloat2("spriteSize_2_", &spriteSize_2_.x, 1.0f);
-		ImGui::End();
-
-#endif // USE_IMGUI
-
-
-		// 音量調整（左右）
-		if (Service::Input::PushButton(stickNo_, ControllerButtonType::DPadRIGHT)) {
-			volumeBGM_ = (std::min)(volumeBGM_ + 1, 100);
-			Service::Audio::AllVolumeSound(volumeBGM_ / 100.0f);
-		}
-		if (Service::Input::PushButton(stickNo_, ControllerButtonType::DPadLEFT)) {
-			volumeBGM_ = (std::max)(volumeBGM_ - 1, 0);
-			Service::Audio::AllVolumeSound(volumeBGM_ / 100.0f);
-		}
-
-		// スプライトの更新
-		UpdateAudioSprite();
+	// オプションの各スプライトを作り、ゲーム中はタイトルへ戻る項目も追加する。
+	initialize(dimSprite_, "dim");
+	initialize(volumeLabel_, "volumeLabel");
+	initialize(volumeTrack_, "volumeTrack");
+	initialize(volumeFill_, "volumeFill");
+	initialize(closeLabel_, "closeLabel");
+	if (context_ == Context::Game) {
+		initialize(titleLabel_, "titleLabel");
+		titleLabelColor_ = titleLabel_.GetColor();
 	}
 
-	// 描画
-	dimSprite_->SetIsDraw(flag);
-	audioButtonSprite_->SetIsDraw(flag);
-	audioHandleSprite_->SetIsDraw(flag);
-	audioTextSprite_->SetIsDraw(flag);
-	audioSliderSprite_->SetIsDraw(flag);
-	titleButtonSprite_->SetIsDraw(false);
+	// 音量バーと強調表示に使う元のサイズ・色を保存する。
+	volumeFillSize_ = volumeFill_.GetSize();
+	volumeLabelColor_ = volumeLabel_.GetColor();
+	volumeFillColor_ = volumeFill_.GetColor();
+	closeLabelColor_ = closeLabel_.GetColor();
+	customSprites_ = UILayout::CreateCustomSprites(layout, scale);
+	SetVisible(false);
 }
 
-///-------------------------------------------/// 
-/// 更新処理（ゲーム）
 ///-------------------------------------------///
-void OptionUI::GameUpdate(bool flag) {
-	if (flag) {
-		// 項目選択（上下）
-		if (Service::Input::TriggerButton(stickNo_, ControllerButtonType::DPadUP) ||
-			Service::Input::TriggerButton(stickNo_, ControllerButtonType::DPadDOWN) || 
-			Service::Input::TriggerKey(DIK_UP) || Service::Input::TriggerKey(DIK_DOWN)) {
-			// Audio <-> Title をトグル
-			if (optionState_ == OptionState::Audio) {
-				optionState_ = OptionState::Title;
-				titleButtonSprite_->SetColor({ 1.0f, 1.0f, 0.0f, 1.0f }); // 選択中は黄色
-				audioHandleSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f }); // 白色
-				audioButtonSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f }); // 白色
-			} else {
-				optionState_ = OptionState::Audio;
-				titleButtonSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f }); // 非選択中は白色
-				audioHandleSprite_->SetColor({ 1.0f, 1.0f, 0.0f, 1.0f }); // 黄色
-				audioButtonSprite_->SetColor({ 1.0f, 1.0f, 0.0f, 1.0f }); // 黄色
-			}
-		}
+/// 現在のマスター音量を読み取り、音量の行を選択して画面を開く
+///-------------------------------------------///
+void OptionUI::Open() {
+	selectedRow_ = Row::Volume;
+	volume_ = std::clamp(static_cast<int>(std::lround(Service::Audio::GetAllVolumeSound() * kMaxVolume_)),
+		0, kMaxVolume_);
+	SetVisible(true);
+	UpdateSprites();
+}
 
-		// 音量調整（左右）
-		if (optionState_ == OptionState::Audio) { // BGM
-			if (Service::Input::PushButton(stickNo_, ControllerButtonType::DPadRIGHT)) {
-				volumeBGM_ = (std::min)(volumeBGM_ + 1, 100);
-				Service::Audio::AllVolumeSound(volumeBGM_ / 100.0f);
-			}
-			if (Service::Input::PushButton(stickNo_, ControllerButtonType::DPadLEFT)) {
-				volumeBGM_ = (std::max)(volumeBGM_ - 1, 0);
-				Service::Audio::AllVolumeSound(volumeBGM_ / 100.0f);
-			}
-		}
-
-		// スプライトの更新
-		UpdateAudioSprite();
-
-		// タイトルに戻る
-		if (optionState_ == OptionState::Title && Service::Input::TriggerButton(stickNo_, ControllerButtonType::A) || Service::Input::TriggerKey(DIK_SPACE)) {
-			returnToTitle_ = true;
-		}
+///-------------------------------------------///
+/// 選択や音量変更を処理し、閉じるまたはタイトルへ戻る操作を返す
+///-------------------------------------------///
+OptionUI::Action OptionUI::Update() {
+	// キャンセル入力で表示を閉じる。
+	if (Service::Input::TriggerButton(kController_, ControllerButtonType::B) ||
+		Service::Input::TriggerKey(DIK_ESCAPE) ||
+		(context_ == Context::Game && Service::Input::TriggerButton(kController_, ControllerButtonType::Start))) {
+		SetVisible(false);
+		return Action::Close;
 	}
-	
-	// 描画するかを判別
-	dimSprite_->SetIsDraw(flag);
-	audioButtonSprite_->SetIsDraw(flag);
-	audioHandleSprite_->SetIsDraw(flag);
-	audioTextSprite_->SetIsDraw(flag);
-	audioSliderSprite_->SetIsDraw(flag);
-	titleButtonSprite_->SetIsDraw(flag);
+
+	// 上下の入力を読み取り、画面にある項目の範囲で選択を循環させる。
+	const bool up = Service::Input::TriggerButton(kController_, ControllerButtonType::DPadUP) ||
+		Service::Input::TriggerKey(DIK_UP) || Service::Input::TriggerKey(DIK_W);
+	const bool down = Service::Input::TriggerButton(kController_, ControllerButtonType::DPadDOWN) ||
+		Service::Input::TriggerKey(DIK_DOWN) || Service::Input::TriggerKey(DIK_S);
+	const int rowCount = static_cast<int>(context_ == Context::Game ? Row::Count : Row::Title);
+	const int nextRow = static_cast<int>(selectedRow_) + static_cast<int>(down) - static_cast<int>(up);
+	selectedRow_ = static_cast<Row>((nextRow + rowCount) % rowCount);
+
+	// 音量の行では左右の入力を反映し、それ以外では決定操作を受け付ける。
+	if (selectedRow_ == Row::Volume) {
+		const bool left = Service::Input::PushButton(kController_, ControllerButtonType::DPadLEFT) ||
+			Service::Input::PushKey(DIK_LEFT) || Service::Input::PushKey(DIK_A);
+		const bool right = Service::Input::PushButton(kController_, ControllerButtonType::DPadRIGHT) ||
+			Service::Input::PushKey(DIK_RIGHT) || Service::Input::PushKey(DIK_D);
+		const int nextVolume = std::clamp(volume_ + static_cast<int>(right) - static_cast<int>(left), 0, kMaxVolume_);
+		if (nextVolume != volume_) {
+			volume_ = nextVolume;
+			Service::Audio::AllVolumeSound(static_cast<float>(volume_) / kMaxVolume_);
+		}
+	} else if (Service::Input::TriggerButton(kController_, ControllerButtonType::A) ||
+		Service::Input::TriggerKey(DIK_SPACE) || Service::Input::TriggerKey(DIK_RETURN)) {
+		SetVisible(false);
+		return selectedRow_ == Row::Close ? Action::Close : Action::ReturnToTitle;
+	}
+
+	UpdateSprites();
+	return Action::None;
 }
 
-///-------------------------------------------/// 
-/// オーディオスプライトの更新
 ///-------------------------------------------///
-void OptionUI::UpdateAudioSprite() {
+/// オプション画面のスプライトの表示状態を切り替える
+///-------------------------------------------///
+void OptionUI::SetVisible(bool visible) {
+	dimSprite_.SetIsDraw(visible);
+	volumeLabel_.SetIsDraw(visible);
+	volumeTrack_.SetIsDraw(visible);
+	volumeFill_.SetIsDraw(visible);
+	closeLabel_.SetIsDraw(visible);
+	titleLabel_.SetIsDraw(visible && context_ == Context::Game);
+	for (const auto& sprite : customSprites_) {
+		sprite->SetIsDraw(visible);
+	}
+}
 
-	audioButtonSprite_->SetPosition({ audioButtonPos_.x * scale_.x, audioButtonPos_.y * scale_.y });
+///-------------------------------------------///
+/// 音量バーの長さと、選択行の強調表示を更新する
+///-------------------------------------------///
+void OptionUI::UpdateSprites() {
+	volumeLabel_.SetColor(Highlight(volumeLabelColor_, selectedRow_ == Row::Volume));
+	volumeFill_.SetColor(Highlight(volumeFillColor_, selectedRow_ == Row::Volume));
+	closeLabel_.SetColor(Highlight(closeLabelColor_, selectedRow_ == Row::Close));
+	if (context_ == Context::Game) {
+		titleLabel_.SetColor(Highlight(titleLabelColor_, selectedRow_ == Row::Title));
+	}
 
-	// オーディオスプライト
-	audioHandleSprite_->SetPosition({ spritePos_.x * scale_.x, spritePos_.y * scale_.y });
-	audioHandleSprite_->SetAnchorPoint({ 0.0f, 0.0f });
-	audioHandleSprite_->SetSize({ spriteSize_.x * scale_.x, spriteSize_.y * scale_.y });
-
-	audioTextSprite_->SetPosition({ spritePos_2_.x * scale_.x, spritePos_2_.y * scale_.y });
-	audioTextSprite_->SetAnchorPoint({ 0.0f, 0.0f });
-	audioTextSprite_->SetSize({ (spriteSize_2_.x * 100.0f) * scale_.x, spriteSize_2_.y * scale_.y });
-
-	audioSliderSprite_->SetPosition({ spritePos_2_.x * scale_.x, spritePos_2_.y * scale_.y });
-	audioSliderSprite_->SetAnchorPoint({ 0.0f, 0.0f });
-	audioSliderSprite_->SetSize({ (spriteSize_2_.x * static_cast<float>(volumeBGM_)) * scale_.x, spriteSize_2_.y * scale_.y });
+	const float fillRatio = static_cast<float>(volume_) / kMaxVolume_;
+	volumeFill_.SetIsDraw(volume_ > 0);
+	volumeFill_.SetSize({ volumeFillSize_.x * fillRatio, volumeFillSize_.y });
 }

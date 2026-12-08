@@ -40,7 +40,7 @@ void TitleScene::Initialize() {
 
 	/// ===Particle=== ///
 	Service::Particle::LoadParticleDefinition("Title.json");
-	particle_ = Service::Particle::Emit("Title", { 0.0f, 0.0f, 0.0f });
+	particle_ = Service::Particle::Emit("Title", { 0.0f, 0.0f, 30.0f });
 
 	/// ===Line=== ///
 	for (uint32_t i = 0; i < 2; ++i) {

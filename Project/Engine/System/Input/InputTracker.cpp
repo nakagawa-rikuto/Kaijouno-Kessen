@@ -18,7 +18,8 @@ void MiiEngine::InputTracker::Update(const Keyboard& keyboard, const Mouse& mous
 	// コントローラーを優先して判定
 	if (HasControllerInput(controller)) {
 		activeDevice_ = DeviceType::Controller;
-	} else if (mouse.GetMouseDeltaX() != 0 || mouse.GetMouseDeltaY() != 0 || mouse.PushMouseButton(MouseButtonType::Left) || mouse.PushMouseButton(MouseButtonType::Right) || keyboard.HasAnyKeyInput()) {
+	} else if (mouse.GetMouseDeltaX() != 0 || mouse.GetMouseDeltaY() != 0 || mouse.GetMouseDeltaScroll() != 0 ||
+		mouse.PushMouseButton(MouseButtonType::Left) || mouse.PushMouseButton(MouseButtonType::Right) || keyboard.HasAnyKeyInput()) {
 		activeDevice_ = DeviceType::Keyboard;
 	}
 

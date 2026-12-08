@@ -25,6 +25,8 @@ namespace MiiEngine {
 			{ PipelineType::PrimitiveSkyBox, CreateDepthDesc(true,  D3D12_DEPTH_WRITE_MASK_ZERO, D3D12_COMPARISON_FUNC_LESS_EQUAL) },
 			// Ocean（深度有効, 書き込みあり, 比較LessEqual）
 			{ PipelineType::FFTOcean, CreateDepthDesc(true, D3D12_DEPTH_WRITE_MASK_ALL, D3D12_COMPARISON_FUNC_LESS_EQUAL) },
+			{ PipelineType::GerstnerOcean, CreateDepthDesc(true, D3D12_DEPTH_WRITE_MASK_ALL, D3D12_COMPARISON_FUNC_LESS_EQUAL) },
+			{ PipelineType::UnderwaterOcean, CreateDepthDesc(false) },
 			// Particle（深度有効, 書き込みなし, 比較LessEqual）
 			{ PipelineType::Particle, CreateDepthDesc(true, D3D12_DEPTH_WRITE_MASK_ZERO, D3D12_COMPARISON_FUNC_LESS_EQUAL) },
 			// Skinning 3D（深度有効, 書き込みあり, 比較LessEqual）

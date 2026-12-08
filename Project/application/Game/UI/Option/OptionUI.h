@@ -1,73 +1,59 @@
 #pragma once
-/// ===Include=== ///
-// Sprite
-#include "application/Drawing/2d/Object2d.h"
-// C++
-#include <memory>
 
-///=====================================================/// 
-/// オプションUIクラス
-///=====================================================///
+#include "application/Drawing/2d/Object2d.h"
+#include <memory>
+#include <vector>
+
 class OptionUI {
 public:
-	OptionUI() = default;
-	~OptionUI();
+	enum class Context { Title, Game };
+	enum class Action { None, Close, ReturnToTitle };
 
 	/// <summary>
-	/// 初期化処理
+	/// タイトルまたはゲーム中のレイアウトでオプション画面を作る。
 	/// </summary>
-	void Initialize();
+	void Initialize(Context context);
 
 	/// <summary>
-	/// 更新処理(タイトル)
+	/// 現在のマスター音量を読み取り、音量の行を選択して画面を開く。
 	/// </summary>
-	void TitleUpdate(bool flag);
+	void Open();
 
 	/// <summary>
-	/// 更新処理(ゲーム中)
+	/// 選択や音量変更を処理し、閉じるまたはタイトルへ戻る操作を返す。
 	/// </summary>
-	void GameUpdate(bool flag);
-
-public: /// ===Getter=== ///
-	// タイトルに戻るフラグの取得
-	bool GetReturnToTitle() const { return returnToTitle_; }
-
-private: /// ===メンバ変数=== ///
-
-	/// ===Object2d=== ///
-	std::unique_ptr<Object2d> dimSprite_;          // 薄暗いオーバーレイ
-	std::unique_ptr<Object2d> titleButtonSprite_;  // タイトルに戻るボタン
-	std::unique_ptr<Object2d> audioButtonSprite_;  // オーディオボタン
-	std::unique_ptr<Object2d> audioTextSprite_;    // 音量調整テキスト
-	std::unique_ptr<Object2d> audioSliderSprite_;  // 音量調整スライダー
-	std::unique_ptr<Object2d> audioHandleSprite_;  // 音量調整ハンドル
-
-	/// ===参照スケール倍率=== ///
-	Vector2 scale_ = { 1.0f, 1.0f };
-
-	/// ===Game用=== ///
-	enum class OptionState {
-		Audio,
-		Title,
-	};
-
-	int volumeBGM_ = 100; // BGM音量（0～100）
-	bool returnToTitle_ = false; // タイトルに戻るフラグ
-	OptionState optionState_ = OptionState::Audio; // オプションの状態
-	int stickNo_ = 0; // コントローラー番号
-
-	// デバッグ用ImGui
-	Vector2 spritePos_ = { 592.0f, 445.0f };
-	Vector2 spritePos_2_ = { 605.0f, 457.0f };
-	Vector2 audioButtonPos_ = { 690.0f, 400.0f };
-	Vector2 spriteSize_ = { 728.0f, 71.0f };
-	Vector2 spriteSize_2_ = { 7.0f, 50.0f };
+	Action Update();
 
 private:
+	static constexpr int kController_ = 0;
+	static constexpr int kMaxVolume_ = 100;
+
+	enum class Row { Volume, Close, Title, Count };
 
 	/// <summary>
-	/// Audioスプライトの更新処理
+	/// オプション画面のスプライトの表示状態を切り替える。
 	/// </summary>
-	void UpdateAudioSprite();
-};
+	void SetVisible(bool visible);
 
+	/// <summary>
+	/// 音量バーの長さと、選択行の強調表示を更新する。
+	/// </summary>
+	void UpdateSprites();
+
+	Context context_ = Context::Title;
+	Row selectedRow_ = Row::Volume;
+	Vector2 volumeFillSize_{};
+	Vector4 volumeLabelColor_{};
+	Vector4 volumeFillColor_{};
+	Vector4 closeLabelColor_{};
+	Vector4 titleLabelColor_{};
+	int volume_ = kMaxVolume_;
+
+	Object2d dimSprite_;
+	Object2d volumeLabel_;
+	Object2d volumeTrack_;
+	Object2d volumeFill_;
+	Object2d closeLabel_;
+	Object2d titleLabel_;
+	std::vector<std::unique_ptr<Object2d>> customSprites_;
+};

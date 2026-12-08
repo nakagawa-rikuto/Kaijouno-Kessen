@@ -2,8 +2,8 @@
 #include <unordered_map>
 
 namespace MiiEngine {
-    ///-------------------------------------------/// 
-    /// enum classを文字列に変換
+    ///-------------------------------------------///
+    /// パラメータ識別子を対応する文字列に変換する
     ///-------------------------------------------///
     std::string ParticleParameterUtils::ToString(ParticleParameter param) {
         switch (param) {
@@ -51,8 +51,8 @@ namespace MiiEngine {
         }
     }
 
-    ///-------------------------------------------/// 
-    /// 文字列からenum classに変換
+    ///-------------------------------------------///
+    /// パラメータ名を検索し、対応する識別子を出力する
     ///-------------------------------------------///
     bool ParticleParameterUtils::FromString(const std::string& str, ParticleParameter& outParam) {
         static const std::unordered_map<std::string, ParticleParameter> stringToEnum = {
@@ -105,8 +105,8 @@ namespace MiiEngine {
         return false;
     }
 
-    ///-------------------------------------------/// 
-    /// パラメータの説明を取得
+    ///-------------------------------------------///
+    /// パラメータの説明を表示用の文字列として返す
     ///-------------------------------------------///
     std::string ParticleParameterUtils::GetDescription(ParticleParameter param) {
         switch (param) {

@@ -1,246 +1,138 @@
 #pragma once
-/// ===Include=== ///
-#include "Engine/Graphics/Particle/ParticleDefinition.h"
-#include "Engine/DataInfo/BlendModeData.h"
+#ifdef USE_IMGUI
 #include "ParticleHistory.h"
-// c++
+#include <array>
+#include <filesystem>
 #include <memory>
-#include <string>
-#include <vector>
-// ImGui
-#ifdef USE_IMGUI
-#include <imgui.h>
-#endif // USE_IMGUI
+#include <optional>
 
-#ifdef USE_IMGUI
 namespace MiiEngine {
-	/// ===前方宣言=== ///
 	class ParticleGroup;
-	class TextureManager;
 
-	///=====================================================/// 
-	/// パーティクルエディター
-	/// ImGuiを使用したパーティクル編集UI
-	///=====================================================///
 	class ParticleEditor {
 	public:
-
+		/// <summary>
+		/// エディターを初期化前の状態にする。
+		/// </summary>
 		ParticleEditor();
+
+		/// <summary>
+		/// プレビューとエディターの編集データを解放する。
+		/// </summary>
 		~ParticleEditor();
 
 		/// <summary>
-		/// 初期化処理
+		/// 初期エフェクトと編集履歴を用意する。
 		/// </summary>
 		void Initialize();
 
 		/// <summary>
-		/// 更新処理
+		/// プレビューの時間と発生位置を更新し、条件を満たす場合はループ再生する。
 		/// </summary>
 		void Update();
 
 		/// <summary>
-		/// ImGUI描画処理
+		/// エディターのウィンドウを描画し、ファイル操作と編集履歴を処理する。
 		/// </summary>
 		void Render();
 
 		/// <summary>
-		/// プレビュー描画処理（ゲーム画面に表示）
+		/// 表示中のエディターでプレビュー用の粒子を描画する。
 		/// </summary>
 		void DrawPreview();
 
 		/// <summary>
-		/// エディターの表示/非表示切り替え
+		/// エディターの表示状態を反転する。
 		/// </summary>
 		void ToggleVisibility();
 
 		/// <summary>
-		/// エディターの表示状態を設定
+		/// エディターの表示状態を設定する。
 		/// </summary>
 		void SetVisible(bool visible);
 
 		/// <summary>
-		/// エディターが表示されているか
+		/// エディターが表示されているかを返す。
 		/// </summary>
 		bool IsVisible() const;
 
 	private:
+		static constexpr const char* kSaveDirectory = "Resource/Json/Particles";
+		ParticleEffectDefinition effect_;
+		std::optional<ParticleEffectDefinition> original_;
+		ParticleHistory history_;
+		size_t selectedEmitter_ = 0;
+		bool visible_ = false;
+		bool pendingEdit_ = false;
 
-		/// ===ファイル操作=== ///
+		std::unique_ptr<ParticleGroup> preview_;
+		Vector3 previewPosition_{};
+		float previewTime_ = 0.0f;
+		bool paused_ = false;
+		bool loop_ = true;
+		bool movingPreview_ = false;
+		bool compareOriginal_ = false;
+
+		std::array<char, 256> saveName_{};
+		std::filesystem::path openedPath_;
+		std::vector<std::filesystem::path> files_;
+		std::string status_;
+		bool error_ = false;
 
 		/// <summary>
-		/// JSONファイルに保存
+		/// 新規エフェクトの既定値を設定し、選択と履歴を初期化する。
 		/// </summary>
-		void SaveToJson();
+		void NewEffect();
 
 		/// <summary>
-		/// JSONファイルから読み込み
+		/// 保存フォルダーから JSON ファイルを列挙して名前順に並べる。
 		/// </summary>
-		void LoadFromJson();
+		void RefreshFiles();
 
 		/// <summary>
-		/// 新規作成
+		/// JSON からエフェクトを読み込み、旧形式の取り込みと編集状態の初期化を行う。
 		/// </summary>
-		void CreateNew();
-
-		/// ===プレビュー制御=== ///
+		void Load(const std::filesystem::path& path);
 
 		/// <summary>
-		/// プレビュー再生開始
+		/// 定義を検証し、一時ファイルを経由して JSON を保存する。
 		/// </summary>
-		void PlayPreview();
+		void Save(bool overwrite = false);
 
 		/// <summary>
-		/// プレビュー停止
+		/// 操作結果のメッセージとエラーの有無を記録する。
 		/// </summary>
-		void StopPreview();
+		void SetStatus(std::string text, bool error = false);
 
 		/// <summary>
-		/// プレビューリセット
+		/// 編集履歴を消し、現在の定義を履歴の起点として記録する。
 		/// </summary>
-		void ResetPreview();
+		void ResetHistory();
 
 		/// <summary>
-		/// プレビュー用パーティクルの生成
+		/// 現在選択している定義から、プレビュー用のグループを作り直す。
 		/// </summary>
-		void CreatePreviewParticle();
-
-		/// ===ImGui描画関数群=== ///
+		void RestartPreview();
 
 		/// <summary>
-		/// メニューバーの描画
+		/// エミッター一覧の選択・有効化・追加・複製・削除を処理する。
 		/// </summary>
-		void RenderMenuBar();
+		bool RenderEmitters();
 
 		/// <summary>
-		/// 基本設定UIの描画
+		/// 発生・初期化・更新モジュール・描画の設定欄を表示する。
 		/// </summary>
-		void RenderBasicSettings();
+		bool RenderStack(ParticleEmitterDefinition& emitter);
 
 		/// <summary>
-		/// 物理設定UIの描画
-		/// </summary>
-		void RenderPhysicsSettings();
-
-		/// <summary>
-		/// 見た目設定UIの描画
-		/// </summary>
-		void RenderAppearanceSettings();
-
-		/// <summary>
-		/// 回転設定UIの描画
-		/// </summary>
-		void RenderRotationSettings();
-
-		/// <summary>
-		/// 発生設定UIの描画
-		/// </summary>
-		void RenderEmissionSettings();
-
-		/// <summary>
-		/// 項で設定UIの描画
-		/// </summary>
-		void RenderAdvancedSettings();
-
-		/// <summary>
-		/// プレビューコントロールUIの描画
+		/// プレビューの再生・停止・繰り返しと発生位置の操作欄を表示する。
 		/// </summary>
 		void RenderPreviewControls();
 
 		/// <summary>
-		/// ファイル操作UIの描画
+		/// ファイル操作と Undo・Redo のメニューを表示する。
 		/// </summary>
-		void RenderFileOperations();
-
-		/// ===ヘルパー関数=== ///
-
-		/// <summary>
-		/// 利用可能なモデルファイルのリストを取得
-		/// </summary>
-		void UpdateAvailableModels();
-
-		/// <summary>
-		/// 利用可能なテクスチャファイルのリストを取得
-		/// </summary>
-		void UpdateAvailableTextures();
-
-		/// <summary>
-		/// プリセット一覧の取得
-		/// </summary>
-		void UpdateAvailablePresets();
-
-		/// <summary>
-		/// 軌跡プレビューの更新
-		/// </summary>
-		void UpdateTrajectoryPreview();
-
-		/// <summary>
-		///  プリセット
-		/// </summary>
-		void ApplyTrajectoryPreset();
-		void ApplyExplosionPreset();
-		void ApplyMagicCirclePreset();
-		void ApplySmokePreset();
-
-	private:
-
-		/// ===テクスチャサムネイル=== ///
-		TextureManager* textureManager_ = nullptr;             // テクスチャマネージャー
-		std::unordered_map<std::string, ImTextureID> textureThumbCache_; // テクスチャのサムネイルIDマップ
-
-		/// ===エディター状態=== ///
-		bool isVisible_ = false;                              // エディターの表示状態
-		ParticleDefinition currentDefinition_;                // 編集中のパーティクル定義
-		std::unique_ptr<ParticleHistory> historyManager_;     // 編集履歴管理
-
-		/// ===プレビュー関連=== ///
-		std::unique_ptr<ParticleGroup> previewParticle_;      // プレビュー用パーティクル
-		bool isPlaying_ = false;                              // 再生中フラグ
-		bool autoReplay_ = true;                              // 自動リプレイ
-		Vector3 previewPosition_ = { 0.0f, 0.0f, 0.0f };      // プレビュー位置
-		BlendMode previewBlendMode_ = BlendMode::kBlendModeAdd; // プレビューブレンドモード
-
-		/// ===ファイル管理=== ///
-		char filePathBuffer_[256] = "Assets/Particles/";     // ファイルパス入力バッファ
-		std::string currentFilePath_;                        // 現在のファイルパス
-		std::vector<std::string> availableModels_;           // 利用可能なモデルリスト
-		std::vector<std::string> availableTextures_;         // 利用可能なテクスチャリスト
-		std::vector<std::string> availablePresets_;          // 利用可能なプリセットリスト
-
-		/// ===UI状態=== ///
-		int selectedModelIndex_ = 0;                         // 選択中のモデルインデックス
-		int selectedTextureIndex_ = 0;                       // 選択中のテクスチャインデックス
-		int selectedPresetIndex_ = 0;                        // 選択中のプリセットインデックス
-		bool showSaveDialog_ = false;                        // 保存ダイアログ表示フラグ
-		bool showLoadDialog_ = false;                        // 読み込みダイアログ表示フラグ
-
-		/// ===軌跡プレビュー=== ///
-		bool trajectoryPreviewMode_ = false;         // 軌跡プレビューモード
-		Vector3 trajectoryStartPos_ = { -3, 0, 0 };  // 軌跡開始位置
-		Vector3 trajectoryEndPos_ = { 3, 0, 0 };     // 軌跡終了位置
-		float trajectoryProgress_ = 0.0f;            // 軌跡の進行度(0~1)
-		float trajectorySpeed_ = 1.0f;               // 軌跡の速度
-		Vector3 trajectoryRotation_ = { 0, 0, 0 };   // 軌跡の回転
-
-		/// ===定数=== ///
-		static constexpr const char* kDefaultSavePath = "Resource/Json/Particles/";
-		static constexpr const char* kFileExtension = ".json";
-
-	private:
-
-		/// <summary>
-		/// 履歴管理
-		/// </summary>
-		void RecordHistory();
-
-		/// <summary>
-		/// 履歴用のドラッグフロートUI(float)
-		/// </summary>
-		bool DragFloatWithHistory(const char* label, float* v, float v_speed = 1.0f, float v_min = 0.0f, float v_max = 0.0f);
-
-		/// <summary>
-		/// 履歴用のドラッグフロートUI(Vector3)
-		/// </summary>
-		bool DragFloat3WithHistory(const char* label, Vector3* v, float v_speed = 1.0f, float v_min = 0.0f, float v_max = 0.0f);
+		void RenderFileMenu();
 	};
 }
-#endif // USE_IMGUI
+#endif

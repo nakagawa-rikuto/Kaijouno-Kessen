@@ -1,31 +1,84 @@
 {
-    "advanced": {
-        "clearOnStop": true,
-        "colorGradient": {
+  "emitters": [
+    {
+      "billboard": true,
+      "blend": 2,
+      "colorKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            1.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "enabled": true,
+      "modules": [
+        2,
+        4,
+        5,
+        0
+      ],
+      "name": "EnemyHitEffect",
+      "scaleKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            0.5,
+            0.5,
+            0.5,
+            0.0
+          ]
+        }
+      ],
+      "settings": {
+        "advanced": {
+          "clearOnStop": true,
+          "colorGradient": {
             "colorBlendCurve": 1.0,
             "oscillateColor": false,
             "primaryColor": [
-                0.20000000298023224,
-                0.800000011920929,
-                1.0,
-                1.0
+              0.20000000298023224,
+              0.800000011920929,
+              1.0,
+              1.0
             ],
             "secondaryColor": [
-                1.0,
-                0.8999999761581421,
-                0.30000001192092896,
-                1.0
+              1.0,
+              0.8999999761581421,
+              0.30000001192092896,
+              1.0
             ],
             "useGradient": false
-        },
-        "emissionPattern": {
+          },
+          "emissionPattern": {
             "particlesPerEmit": 5,
             "pattern": "Sphere",
             "patternAngle": 0.0,
             "patternRadius": 0.25
-        },
-        "isTrajectoryParticle": false,
-        "motion": {
+          },
+          "isTrajectoryParticle": false,
+          "motion": {
             "billboardRotationSpeed": 3.0,
             "enableBillboardRotation": false,
             "enableSwirling": false,
@@ -36,107 +89,112 @@
             "swirlingSpeed": 3.0,
             "useRotationInfluence": false,
             "velocityDamping": 0.949999988079071
-        },
-        "scaleAnimation": {
+          },
+          "scaleAnimation": {
             "endScale": 0.10000000149011612,
             "maxScale": 1.5,
             "startScale": 0.30000001192092896,
             "type": "Bounce"
+          },
+          "trailSpacing": 0.00800000037997961
         },
-        "trailSpacing": 0.00800000037997961
-    },
-    "appearance": {
-        "endColor": [
+        "appearance": {
+          "endColor": [
             1.0,
             0.0,
             0.0,
             0.0
-        ],
-        "endScale": [
+          ],
+          "endScale": [
             0.5,
             0.5,
             0.5
-        ],
-        "startColor": [
+          ],
+          "startColor": [
             1.0,
-            0.8860759735107422,
+            0.0,
             0.0,
             1.0
-        ],
-        "startScaleMax": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "startScaleMin": [
+          ],
+          "startScaleMax": [
             1.0,
             1.0,
             1.0
-        ],
-        "texturePath": "Fire",
-        "useColorGradient": true,
-        "useScaleAnimation": false
-    },
-    "emission": {
-        "burstCount": 1,
-        "emissionRate": 10.0,
-        "frequency": 0.5,
-        "isBurst": true,
-        "lifetimeMax": 0.4000000059604645,
-        "lifetimeMin": 0.4000000059604645
-    },
-    "maxInstance": 100,
-    "modelName": "plane",
-    "name": "EnemyHitEffect",
-    "physics": {
-        "acceleration": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "explosionRange": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "gravity": 0.0,
-        "upwardForce": 0.0,
-        "useRandomVelocity": false,
-        "velocityMax": [
+          ],
+          "startScaleMin": [
             1.0,
-            5.0,
+            1.0,
             1.0
-        ],
-        "velocityMin": [
+          ],
+          "texturePath": "circle",
+          "useColorGradient": true,
+          "useScaleAnimation": false
+        },
+        "emission": {
+          "burstCount": 40,
+          "emissionRate": 10.0,
+          "frequency": 0.5,
+          "isBurst": true,
+          "lifetimeMax": 0.800000011920929,
+          "lifetimeMin": 0.4000000059604645
+        },
+        "maxInstance": 40,
+        "modelName": "plane",
+        "name": "EnemyHitEffect",
+        "physics": {
+          "acceleration": [
+            20.700000762939453,
+            19.100000381469727,
+            14.399999618530273
+          ],
+          "explosionRange": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "gravity": -21.399999618530273,
+          "upwardForce": 6.050000190734863,
+          "useRandomVelocity": true,
+          "velocityMax": [
+            10.0,
+            10.0,
+            10.0
+          ],
+          "velocityMin": [
+            -10.0,
+            -5.0,
+            -10.0
+          ]
+        },
+        "rotation": {
+          "enableRotation": true,
+          "initialRotationMax": [
             0.0,
             0.0,
             0.0
-        ]
-    },
-    "rotation": {
-        "enableRotation": true,
-        "initialRotationMax": [
+          ],
+          "initialRotationMin": [
             0.0,
             0.0,
             0.0
-        ],
-        "initialRotationMin": [
+          ],
+          "randomInitialRotation": false,
+          "randomRotation": false,
+          "rotationSpeedMax": [
             0.0,
             0.0,
             0.0
-        ],
-        "randomInitialRotation": false,
-        "randomRotation": false,
-        "rotationSpeedMax": [
+          ],
+          "rotationSpeedMin": [
             0.0,
             0.0,
             0.0
-        ],
-        "rotationSpeedMin": [
-            0.0,
-            0.0,
-            0.0
-        ]
-    },
-    "shape": "Circle"
+          ]
+        },
+        "shape": "None"
+      }
+    }
+  ],
+  "name": "EnemyHitEffect",
+  "version": 2
 }

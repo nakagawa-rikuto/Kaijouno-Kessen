@@ -100,6 +100,9 @@ namespace MiiEngine {
 	/// 更新
 	///-------------------------------------------///
 	void SpriteCommon::Update() {
+		if (!common_) {
+			return;
+		}
 
 		// Data書き込み(更新)
 		MaterialDataWrite();

@@ -67,6 +67,7 @@ public: /// ===Getter=== ///
     GroundOcean* GetGroundOcean() const { return groundOcean_; }
     // GroundInfo
 	float GetGroundYPos() const { return groundInfo_.currentGroundYPos; }
+	bool GetIsGrounded() const { return groundInfo_.isGrounded; }
    
 public: /// ===Setter=== ///
     // Velocity
@@ -77,6 +78,8 @@ public: /// ===Setter=== ///
 	void SetHalfSizeY(const float halfSizeY) { characterHalfSizeY_ = halfSizeY; }
     // GroundOcean
     void SetGroundOcean(GroundOcean* ocean) { groundOcean_ = ocean; }
+    // キャラクター共通の方向光と追従ポイントライトを設定する
+    void ConfigureCharacterLighting(const Vector3& pointOffset);
 
 protected:
     // GroundOcean
@@ -96,6 +99,7 @@ protected:
 		MiiEngine::LightInfo lightInfo_; // ライト情報
     };
     BaseInfo baseInfo_;
+    Vector3 characterLightOffset_{};
 
 private: /// ===地面との衝突処理=== ///
 

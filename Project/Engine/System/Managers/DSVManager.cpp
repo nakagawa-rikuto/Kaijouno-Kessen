@@ -77,7 +77,7 @@ namespace MiiEngine {
         desc.Height = winApp_->GetWindowHeight();
         desc.MipLevels = 1;
         desc.DepthOrArraySize = 1;
-        desc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+        desc.Format = DXGI_FORMAT_R24G8_TYPELESS;
         desc.SampleDesc.Count = 1;
         desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
         desc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
@@ -93,7 +93,7 @@ namespace MiiEngine {
             D3D12_RESOURCE_STATE_DEPTH_WRITE, &clearValue, IID_PPV_ARGS(&resource_[index]));
 
         D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
-        dsvDesc.Format = desc.Format;
+        dsvDesc.Format = clearValue.Format;
         dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
 
         dxcommon_->GetDevice()->CreateDepthStencilView(

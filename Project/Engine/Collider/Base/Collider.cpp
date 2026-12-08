@@ -65,9 +65,9 @@ namespace MiiEngine {
 	#ifdef _DEBUG
 		// 線の色を更新
 		if (isCollision_) {
-			lineColor_ = Vector4(1.0f, 0.0f, 0.0f, 1.0f);
+			lineColor_ = Vector4(0.0f, 0.0f, 1.0f, 1.0f);
 		} else {
-			lineColor_ = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+			lineColor_ = Vector4(1.0f, 0.0f, 0.0f, 1.0f);
 		}
 	#endif // _DEBUG	
 

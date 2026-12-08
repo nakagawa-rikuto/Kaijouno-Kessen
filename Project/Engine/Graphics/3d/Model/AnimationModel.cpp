@@ -66,6 +66,9 @@ namespace MiiEngine {
 	///-------------------------------------------///
 	/// ===AnimationName=== ///
 	void AnimationModel::SetAnimation(const std::string& animationName, bool isLoop) {
+		if (animationName_ != animationName) {
+			animationTime_ = 0.0f;
+		}
 		animationName_ = animationName;
 		isLoop_ = isLoop;
 	}

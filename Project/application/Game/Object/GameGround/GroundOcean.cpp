@@ -1,7 +1,17 @@
 #include "GroundOcean.h"
 // Service
-#include "Service/Input.h"
 #include "Service/Camera.h"
+#include "Service/Particle.h"
+
+namespace {
+	constexpr char kSeabedModelName[] = "RockSebed";
+	constexpr float kSeabedDepth = 6.0f;
+	constexpr float kOceanSize = 1000.0f;
+	constexpr float kOceanHalfSize = kOceanSize * 0.5f;
+	const MiiEngine::AABB kOceanBounds{
+		{-kOceanHalfSize, -2.0f, -kOceanHalfSize}, {kOceanHalfSize, 0.0f, kOceanHalfSize}
+	};
+}
 
 ///-------------------------------------------/// 
 /// デストラクタ
@@ -17,36 +27,26 @@ void GroundOcean::Initialize() {
 
 	// AABBコライダーの初期化と設定
 	GameObject::Initialize();
-	GameObject::SetAABB({ { -500.0f, -2.0f, -500.0f }, { 500.0f, 0.0f, 500.0f } });
+	SetAABB(kOceanBounds);
+
+	// 水底の仮モデル。岩場モデルに差し替えたら位置と大きさを調整する。
+	seabed_.Init(std::make_unique<MiiEngine::Model>(), kSeabedModelName);
+	seabed_.SetTranslate({ 0.0f, -kSeabedDepth, 0.0f });
+	seabed_.SetScale({ 1.0f, 1.0f, 1.0f });
+	seabed_.Update();
 
 	// FFTオーシャンの初期化
 	fftOcean_ = std::make_unique<MiiEngine::FFTOceanGenerator>();
-	fftOcean_->Initialize(1024);
+	fftOcean_->Initialize(512);
 	fftOcean_->SetTranslate({ 0.0f, 0.0f, 0.0f });
-	fftOcean_->SetSize(1000.0f);
+	fftOcean_->SetSize(kOceanSize);
 
 	// アクティブカメラを設定
 	fftOcean_->SetCamera(Service::Camera::GetActiveCamera());
-
-	// OceanParamsの初期設定
-	MiiEngine::OceanParams oceanParams = fftOcean_->GetOceanParams();
-	oceanParams.gridWidth = 4000.0f;
-	oceanParams.windDirection = { 1.0f, 1.0f };
-	oceanParams.windowSpeed = 9.5f;
-	oceanParams.amplitude = 10.0f;
-	oceanParams.lambda = 0.15f;
-	fftOcean_->SetOceanParams(oceanParams);
 	
-	// Oceanの描画コールバックを設定
-	MiiEngine::OceanRenderCB oceanRenderCB = fftOcean_->GetOceanRenderCB();
-	oceanRenderCB.sunDirection = { 0.0f, 0.7f, 0.9f };
-	oceanRenderCB.sunPower = 24.0f;
-	oceanRenderCB.fresnelBias = 0.02f;
-	oceanRenderCB.roughness = 0.08f;
-	oceanRenderCB.sssStrength = 0.01f;
-	oceanRenderCB.foamSoftness = 1.0f;
-	oceanRenderCB.OceanOpacity = 1.0f;
-	fftOcean_->SetOceanRenderCB(oceanRenderCB);
+	// プリセットの読み込み
+	fftOcean_->LoadPresetIfExists("FFTOcean_3");
+	fftOcean_->SetGerstnerEnabled(false);
 
 	// 初回更新
 	fftOcean_->Update();
@@ -56,9 +56,8 @@ void GroundOcean::Initialize() {
 /// 更新
 ///-------------------------------------------///
 void GroundOcean::Update() {
+	seabed_.Update();
 
-	// アクティブカメラを毎フレーム同期
-	fftOcean_->SetCamera(Service::Camera::GetActiveCamera());
 	// オーシャンの更新
 	fftOcean_->Update();
 }
@@ -67,7 +66,9 @@ void GroundOcean::Update() {
 /// 描画
 ///-------------------------------------------///
 void GroundOcean::Draw(MiiEngine::BlendMode mode) {
-	// 描画
+	// 色と深度をキャプチャする前に水底を描く。
+	seabed_.Draw(MiiEngine::BlendMode::kBlendModeNone);
+	fftOcean_->SetCamera(Service::Camera::GetActiveCamera());
 	fftOcean_->Draw(mode);
 }
 
@@ -87,6 +88,47 @@ void GroundOcean::ShowImGui() {
 void GroundOcean::AddRipple(const Vector3& pos, float radius, float strength) {
 	// 波紋の追加
 	fftOcean_->AddRipple(pos, radius, strength);
+}
+
+///-------------------------------------------/// 
+/// 波の発生
+///-------------------------------------------///
+void GroundOcean::EmitWave(const Vector3& pos, float wavelength, float amplitude, float speed, float lifetime) {
+	fftOcean_->EmitWave(pos, wavelength, amplitude, speed, lifetime);
+}
+
+///-------------------------------------------/// 
+/// 方向性のある波の発生
+///-------------------------------------------///
+void GroundOcean::EmitDirectionalWave(const Vector3& pos, const MiiEngine::DirectionalOceanWaveSettings& settings) {
+	fftOcean_->EmitDirectionalWave(pos, settings);
+}
+
+///-------------------------------------------/// 
+/// 水面のサンプルを取得する。
+///-------------------------------------------///
+std::optional<MiiEngine::OceanSurfaceSample> GroundOcean::SampleSurface(const Vector2& worldXZ) const {
+	return fftOcean_->SampleSurface(worldXZ);
+}
+
+///-------------------------------------------/// 
+///	位置の設定
+///-------------------------------------------///
+void GroundOcean::SetTranslate(const Vector3& translate) {
+	MiiEngine::Collider::SetTranslate(translate);
+	SetAABB(kOceanBounds);
+	fftOcean_->SetTranslate(translate);
+	seabed_.SetTranslate({translate.x, translate.y - kSeabedDepth, translate.z});
+}
+
+///-------------------------------------------/// 
+/// 衝突時のスプラッシュを追加
+///-------------------------------------------///
+void GroundOcean::AddImpactSplash(const Vector3& pos, float radius, float strength) {
+	Vector3 surfacePosition{ pos.x, GetAABB().max.y, pos.z };
+	AddRipple(surfacePosition, radius, strength);
+	surfacePosition.y += 0.1f;
+	Service::Particle::Emit("EnemyGroundSplash", surfacePosition);
 }
 
 ///-------------------------------------------/// 

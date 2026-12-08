@@ -670,7 +670,7 @@ void AttackEditor::RenderTrajectoryChannelList(AttackData& data) {
 
             ImGui::TextDisabled("使用側でのインデックス: %d", i);
             if (ImGui::IsItemHovered()) {
-                ImGui::SetTooltip("PlayerWeaponやPlayerHandでこの番号を指定して参照してください");
+                ImGui::SetTooltip("PlayerWeaponでこの番号を指定して参照してください");
             }
 
             ImGui::Separator();

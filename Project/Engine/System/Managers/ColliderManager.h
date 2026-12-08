@@ -2,6 +2,7 @@
 /// ===Include=== ///
 // c++
 #include <list>
+#include <unordered_set>
 // Collider
 #include "Engine/Collider/Base/Collider.h"
 
@@ -37,6 +38,19 @@ namespace MiiEngine {
 		void RemoveCollider(Collider* collider);
 
 		/// <summary>
+		/// 削除リクエストを追加する
+		/// </summary>
+		/// <param name="collider">削除対象の Collider へのポインタ。</param>
+		void RequestRemoveCollider(Collider* collider);
+
+		/// <summary>
+		/// 削除リクエストが行われているかを確認する
+		/// </summary>
+		/// <param name="collider"></param>
+		/// <returns></returns>
+		bool IsPendingRemoval(Collider* collider) const;
+
+		/// <summary>
 		/// コライダーの追加処理
 		/// </summary>
 		/// <param name="collider">追加する Collider オブジェクトへのポインタ。nullptr の扱いは実装依存です。</param>
@@ -63,6 +77,7 @@ namespace MiiEngine {
 
 		// コライダーのリスト
 		std::list<Collider*> colliders_;
+		std::unordered_set<Collider*> pendingRemovals_;
 
 		// 衝突判定関数の型定義
 		using CollisionFunc = bool (ColliderManager::*)(Collider*, Collider*);
@@ -147,6 +162,11 @@ namespace MiiEngine {
 		/// <param name="outMin">出力パラメーター。軸上の最小射影値を格納する参照。</param>
 		/// <param name="outMax">出力パラメーター。軸上の最大射影値を格納する参照。</param>
 		void ProjectOBBOntoAxis(const OBB& obb, const Vector3& axis, float& outMin, float& outMax);
+
+		/// <summary>
+		/// 削除待ちのコライダーを処理する
+		/// </summary>
+		void ProcessPendingRemovals();
 	};
 }
 

@@ -4,18 +4,16 @@
 #include "Engine/DataInfo/ParticleData.h"
 // c++
 #include <random>
-#include <list>
 
 namespace MiiEngine {
-    ///=====================================================/// 
+    ///=====================================================///
     /// パーティクルファクトリー
     /// ParticleDefinitionから動的にパーティクルを生成
     ///=====================================================///
     class ParticleFactory {
     public:
-
         /// <summary>
-        /// 単一のパーティクルデータを生成
+        /// 定義と乱数を使って粒子の初期位置・速度・外見・寿命を決める。
         /// </summary>
         /// <param name="definition">パーティクルの定義データ</param>
         /// <param name="randomEngine">乱数生成器</param>
@@ -26,37 +24,9 @@ namespace MiiEngine {
             std::mt19937& randomEngine,
             const Vector3& position);
 
-        /// <summary>
-        /// パーティクルのバッチ生成（バーストモード用）
-        /// </summary>
-        /// <param name="definition">パーティクルの定義データ</param>
-        /// <param name="randomEngine">乱数生成器</param>
-        /// <param name="position">発生位置</param>
-        /// <param name="count">生成数</param>
-        /// <returns>生成されたパーティクルのリスト</returns>
-        static std::list<ParticleData> CreateParticleBurst(
-            const ParticleDefinition& definition,
-            std::mt19937& randomEngine,
-            const Vector3& position,
-            uint32_t count);
-
-        /// <summary>
-        /// パーティクルの更新処理（汎用ロジック）
-        /// </summary>
-        /// <param name="particle">更新するパーティクルデータ</param>
-        /// <param name="definition">パーティクルの定義データ</param>
-        /// <param name="deltaTime">デルタタイム</param>
-        /// <param name="randomEngine">乱数生成器（回転用）</param>
-        static void UpdateParticle(
-            ParticleData& particle,
-            const ParticleDefinition& definition,
-            float deltaTime,
-            std::mt19937& randomEngine);
-
     private:
-
         /// <summary>
-        /// ランダムな速度を生成
+        /// 設定範囲または発生点からの放射方向で初速を決め、上向きの力を加える。
         /// </summary>
         static Vector3 GenerateRandomVelocity(
             const ParticleDefinition& definition,
@@ -64,47 +34,24 @@ namespace MiiEngine {
             const Vector3& position);
 
         /// <summary>
-        /// ランダムな初期回転を生成
+        /// 各軸の設定範囲から粒子の初期回転を抽選する。
         /// </summary>
         static Vector3 GenerateRandomInitialRotation(
             const ParticleDefinition& definition,
             std::mt19937& randomEngine);
 
         /// <summary>
-        /// ランダムなスケールを生成
+        /// 各軸の設定範囲から粒子の初期スケールを抽選する。
         /// </summary>
         static Vector3 GenerateRandomScale(
             const ParticleDefinition& definition,
             std::mt19937& randomEngine);
 
         /// <summary>
-        /// ランダムな回転速度を生成
-        /// </summary>
-        static Vector3 GenerateRandomRotationSpeed(
-            const ParticleDefinition& definition,
-            std::mt19937& randomEngine);
-
-        /// <summary>
-        /// ランダムな寿命を生成
+        /// 設定された範囲から粒子の寿命を抽選する。
         /// </summary>
         static float GenerateRandomLifetime(
             const ParticleDefinition& definition,
             std::mt19937& randomEngine);
-
-        /// <summary>
-        /// 時間経過による色の補間
-        /// </summary>
-        static Vector4 LerpColor(
-            const Vector4& start,
-            const Vector4& end,
-            float t);
-
-        /// <summary>
-        /// 時間経過によるスケールの補間
-        /// </summary>
-        static Vector3 LerpScale(
-            const Vector3& start,
-            const Vector3& end,
-            float t);
     };
 }

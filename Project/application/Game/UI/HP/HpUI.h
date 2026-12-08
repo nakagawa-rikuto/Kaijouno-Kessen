@@ -1,36 +1,34 @@
 #pragma once
 /// ===Include=== ///
 #include "application/Drawing/2d/Object2d.h"
+#include "application/Game/UI/UILayout.h"
 
-///=====================================================/// 
+///=====================================================///
 /// HPUI
 ///=====================================================///
 class HpUI {
 public:
-
+	/// <summary>
+	/// HP ゲージを初期化前の状態にする。
+	/// </summary>
 	HpUI() = default;
+
+	/// <summary>
+	/// HP ゲージの枠・背景・残量・ダメージのスプライトを解放する。
+	/// </summary>
 	~HpUI();
 
 	/// <summary>
-	/// 位置とサイズで初期化します。
+	/// HP ゲージの各スプライトを作り、最大 HP で表示を初期化する。
 	/// </summary>
-	/// <param name="position">初期位置。</param>
-	/// <param name="size">サイズ。</param>
-	/// <param name="maxHP">最大ヒットポイント。</param>
-	void Initialize(const Vector2& position, const Vector2& size, float maxHp);
+	void Initialize(const UILayout::Layout& layout, const char* prefix, Vector2 scale, float maxHp);
 
 	/// <summary>
-	/// 現在のHPと最大HPに基づいて更新します。
+	/// 現在 HP に残量バーを近づけ、遅れてダメージバーを追従させる。
 	/// </summary>
-	/// <param name="deltaTIme">デルタタイム（秒）。</param>
+	/// <param name="deltaTime">デルタタイム（秒）。</param>
 	/// <param name="currentHP">現在のヒットポイント。</param>
 	void Update(float deltaTime, float currentHP);
-
-	/// <summary>
-	/// 位置を設定します。
-	/// </summary>
-	/// <param name="position">設定する位置</param>
-	void SetPosition(const Vector2& position) { position_ = position; }
 
 private:
 	/// ===Sprite=== ///
@@ -39,9 +37,8 @@ private:
 	std::unique_ptr<Object2d> hpBar_;			// 現在HP表示（緑）
 	std::unique_ptr<Object2d> hpFrame_;			// HPバーの枠
 
-	/// ===位置・サイズ=== ///
-	Vector2 position_ = {};						// HPバーの基準位置
-	Vector2 size_ = {};							// HPバーの全体サイズ
+	Vector2 barSize_{};
+	Vector2 damageSize_{};
 
 	/// ===HP管理=== ///
 	float displayHP_ = 1.0f;					// 現在表示するHP割合（緑バー）
@@ -56,13 +53,9 @@ private:
 	float redEasingSpeed_ = 15.0f;				// 赤バーの減少速度（イージング、速め）
 	bool isDamageVisible_ = false;				// 赤バー表示中かどうか
 
-	/// ===スケール=== ///
-	Vector2 scale_ = { 1.0f, 1.0f };			// 参照スケール倍率
-
 private:
 	/// <summary>
-	/// スプライトの位置・サイズを更新します。
+	/// HP 割合とダメージ割合を各バーの幅に反映する。
 	/// </summary>
 	void UpdateSprites();
 };
-

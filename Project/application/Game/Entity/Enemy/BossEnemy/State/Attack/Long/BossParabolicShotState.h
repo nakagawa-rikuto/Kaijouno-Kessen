@@ -1,101 +1,69 @@
 #pragma once
-/// ===Include=== ///
-#include <application/Game/Entity/Enemy/BossEnemy/State/Base/BossState.h>
-// Math
-#include <Math/Vector3.h>
-#include <Math/Quaternion.h>
+#include "application/Game/Entity/Enemy/BossEnemy/Range/BossDangerArea.h"
+#include "application/Game/Entity/Enemy/BossEnemy/State/Base/BossState.h"
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <random>
 
-/// ===前方宣言=== ///
-class BossBulletManager;
-
-///=====================================================/// 
-/// BossParabolicShotState
-///=====================================================///
+/// 地上戦の放物線攻撃を処理するステート
 class BossParabolicShotState : public BossState {
 public:
-	~BossParabolicShotState() override = default;
-
 	/// <summary>
-	/// 初期化処理
+	/// ロックオンと着弾予告の設定を読み込み、発射する弾を用意する。
 	/// </summary>
-	/// <param name="enemy">状態に入るボスエネミーへのポインタ。</param>
 	void Enter(BossEnemy* enemy) override;
 
 	/// <summary>
-	/// 更新処理
+	/// ロックオン・飛行・終了のフェーズに応じた処理を実行する。
 	/// </summary>
 	void Update() override;
 
 	/// <summary>
-	/// 終了処理
+	/// 弾と着弾予告を片付け、放物線攻撃のクールダウンを設定する。
 	/// </summary>
 	void Finalize() override;
 
 private:
-
-	// BulletManagerへの参照
-	BossBulletManager* bulletManager_ = nullptr;
-
-	/// ===フェーズ=== ///
 	enum class Phase {
-		Idle,       // 待機フェーズ
-		LockOn,		// 狙いを定めるフェーズ
-		Flying,     // 飛行フェーズ
-		Finished    // 終了フェーズ
+		LockOn,
+		Flying,
+		Finished
 	};
-	Phase phase_ = Phase::Idle;
+	Phase phase_ = Phase::LockOn;
 
-	/// ===状態=== ///
-	struct State {
-		float lifeTimer = 0.0f;       // 攻撃の生存時間
-		float lockOnTimer = 0.0f;     // LockOnの経過時間
-		Vector3 bulletVelocity{};     // 弾のvelocity
-		Vector3 bulletPosition{};     // 弾のワールド座標
-		Quaternion rotate{};		  // LockOn中の顔の向き
+	static constexpr std::size_t kProjectileCount_ = 10;
+	static constexpr float kDangerAreaRadius_ = 12.0f;
+	static constexpr float kProjectileRadius_ = 10.0f;
+	static constexpr float kFlightTimeScale_ = 0.8f;
+	struct ProjectileFlight {
+		std::uint64_t bulletId = 0;
+		Vector3 target{};
+		float elapsed = 0.0f;
+		float landingTime = 0.0f;
+		float flightDuration = 0.0f;
+		bool completed = false;
 	};
-	State state_{};
-
-	// 地面の情報
-	float groundYPos_ = 0.0f;
-
-	// 弾の初速
-	float initialSpeed_ = 0.0f;
-
-	// 着弾点
-	Vector3 hitPosition_{};
-
-	// 着弾したかのフラグ
-	bool isHitGround_ = false;
-
-private:
+	std::array<ProjectileFlight, kProjectileCount_> projectiles_{};
+	BossDangerArea warningArea_;
+	float lockOnTime_ = 0.0f;
+	Vector3 launchPosition_{};
+	float gravity_ = 0.0f;
+	bool stopOnLanding_ = true;
+	std::mt19937 random_{ std::random_device{}() };
 
 	/// <summary>
-	/// 攻撃の開始処理
-	/// </summary>
-	/// <param name="groundPosY">地面のY座標</param>
-	void StartAttack(float groundPosY);
-
-	/// <summary>
-	/// 攻撃の更新処理
-	/// </summary>
-	void UpdateAttack();
-
-	/// <summary>
-	/// ロックオンフェーズの更新処理
+	/// プレイヤーの足元へ予告範囲とボスの向きを合わせ、ロックオン完了時に発射する。
 	/// </summary>
 	void UpdateLockOn();
 
 	/// <summary>
-	/// 飛行フェーズの更新処理
+	/// 発射点と着弾点から、放物線の飛行時間と着地条件を決める。
 	/// </summary>
-	void UpdateFlying();
+	void StartFlight(const Vector3& position);
 
 	/// <summary>
-	/// 発射初速ベクトルを計算する。
+	/// 放物線上の弾の位置を更新し、着水の演出と飛行終了を処理する。
 	/// </summary>
-	/// <param name="from">発射元の位置</param>
-	/// <param name="to">ターゲットの位置</param>
-	/// <returns>初速ベクトル</returns>
-	Vector3 CalcInitialVelocity(const Vector3& from, const Vector3& to) const;
+	void UpdateFlying();
 };
-

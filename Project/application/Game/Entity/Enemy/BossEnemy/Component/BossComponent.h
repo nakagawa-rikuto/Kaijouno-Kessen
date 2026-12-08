@@ -1,12 +1,13 @@
 #pragma once
 #include <Math/Vector3.h>
+#include <string>
 
-///=====================================================/// 
+///=====================================================///
 /// BossComponent
 /// ボスのコンポーネントを宣言するヘッダーファイル
 ///=====================================================///
 namespace BossComponent {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// Move
 	/// 設定パラメータをここで宣言する
 	///-------------------------------------------///
@@ -15,7 +16,7 @@ namespace BossComponent {
 		float rotationSpeed = 0.8f;		// 回転速度
 	};
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// Teleport
 	/// 設定パラメータをここで宣言する
 	///-------------------------------------------///
@@ -26,7 +27,7 @@ namespace BossComponent {
 		float spinInDuration = 0.6f;	// SpinIn  の時間
 	};
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// HitReaction
 	/// 設定パラメータをここで宣言する
 	///-------------------------------------------///
@@ -39,7 +40,7 @@ namespace BossComponent {
 		float flashSpeed = 10.0f;		// 点滅速度
 	};
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// Attack
 	/// 設定パラメータをここで宣言する
 	///-------------------------------------------///
@@ -79,6 +80,36 @@ namespace BossComponent {
 		float recoveryDuration = 0.45f;		   // 正位置へ戻る時間
 		Vector3 weaponOffset = { 0.0f, 0.0f, 0.0f }; // 武器の定位置オフセット
 	};
+	// DiveAttack（ダイブ攻撃）
+	struct DiveAttackComponent {
+		float shakeDuration = 0.8f;		   // 震えながら上昇する時間
+		float shakeAmplitude = 0.35f;	   // 震えの大きさ
+		float riseHeight = 8.0f;		   // 攻撃開始位置からの上昇量
+		float fallDuration = 0.28f;		   // 落下にかける時間
+		float impactRadius = 5.0f;		   // 着地ダメージ範囲
+		float strikeForwardPitch = 20.0f;  // 着地時の前傾角度
+		float strikeDuration = 0.1f;	   // 着地叩きつけ時間
+		float holdDownDuration = 0.1f;	   // 着地叩きつけ後の前傾維持時間
+		float recoveryDuration = 0.4f;	   // 正位置へ戻る時間
+		float groundedPauseDuration = 1.0f; // 復帰後に地上で停止する時間
+		Vector3 weaponOffset = { 0.0f, 0.0f, 0.0f }; // 武器の定位置オフセット
+	};
+	// DangerAreaAttack（複数の危険エリア）
+	struct DangerAreaAttackComponent {
+		float warningDuration = 2.0f;      // 表示から判定までの時間
+		float placementInterval = 0.3f;   // エリアを配置する間隔
+		float placementRadius = 18.0f;     // プレイヤー中心の配置半径
+		float radius = 8.0f;               // 各エリアの半径
+		float stageHalfExtent = 200.0f;    // ステージ中心から端までのXZ距離
+	};
+
+	struct MissileAttackComponent {
+		int bulletCount = 30;
+		float fireDuration = 5.0f;
+		float flightDuration = 1.6f;
+		float landingSpreadRadius = 12.0f;
+		float impactRadius = 6.0f;
+	};
 
 	/// ===遠距離攻撃=== ///
 	// OrbitingAttack（周回攻撃）
@@ -101,7 +132,7 @@ namespace BossComponent {
 		float maxHorizontalSpeed = 2.0f;	// 水平速度の上限
 	};
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 攻撃の射程
 	///-------------------------------------------///
 	struct AttackRange {
@@ -109,22 +140,26 @@ namespace BossComponent {
 		float downwardSwingAttack = 20.0f; // 振り下ろし攻撃の射程
 		float jumpSmashMin = 30.0f;		   // ジャンプ叩きつけ攻撃の最小射程
 		float jumpSmashMax = 50.0f;		   // ジャンプ叩きつけ攻撃の最大射程
+		float diveAttack = 55.0f;		   // 上昇急降下攻撃の射程
+		float missileAttack = 110.0f;	  // ミサイル攻撃の射程
 		float orbitingOrbs = 40.0f;		   // 周回攻撃の射程
 		float parabolicShot = 35.0f;	   // 放物線攻撃の射程
 	};
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 攻撃のクールダウン
 	///-------------------------------------------///
 	struct AttackCooldown {
 		float rotateAttack = 2.5f;		  // 回転攻撃のクールダウン
 		float downwardSwingAttack = 4.0f; // 振り下ろし攻撃のクールダウン
 		float jumpSmashAttack = 8.0f;	  // ジャンプ叩きつけ攻撃のクールダウン
+		float diveAttack = 12.0f;		  // ダイブ攻撃のクールダウン
+		float missileAttack = 16.0f;	  // ミサイル攻撃のクールダウン
 		float orbitingOrbs = 6.0f;		  // 周回攻撃のクールダウン
 		float parabolicShot = 5.0f;		  // 放物線攻撃のクールダウン
 	};
-	
-	///-------------------------------------------/// 
+
+	///-------------------------------------------///
 	/// Parameters
 	/// 全てのパラメータをまとめる構造体
 	///-------------------------------------------///
@@ -146,16 +181,56 @@ namespace BossComponent {
 		RotateAttackComponent rotateAttack;
 		DownwardSwingAttackComponent downwardSwingAttack;
 		JumpSmashAttackComponent jumpSmashAttack;
+		DiveAttackComponent diveAttack;
+		DangerAreaAttackComponent dangerAreaAttack;
+		MissileAttackComponent missileAttack;
 
 		/// ===遠距離攻撃=== ///
 		OrbitingAttackComponent orbitingAttack;
 		ParabolicShotAttackComponent parabolicShotAttack;
 	};
 
-	///-------------------------------------------/// 
-	/// Information
-	/// パラメータの情報を表示する
 	///-------------------------------------------///
+	/// Information
+	/// 基本パラメータの情報を表示する
+	///-------------------------------------------///
+
+	/// <summary>
+	/// 移動、テレポート、被弾リアクションの設定値を表示する。
+	/// </summary>
 	void Information(const Parameters& parameters);
+
+#ifdef USE_IMGUI
+	enum class Attack {
+		Dive,
+		DangerArea,
+		Missile,
+		Rotate,
+		DownwardSwing,
+		ParabolicShot,
+		OrbitingOrbs,
+		JumpSmash,
+	};
+
+	/// <summary>
+	/// 選択した攻撃の設定を編集する ImGui コントロールを表示する。
+	/// </summary>
+	void EditAttackParameters(Attack attack, Parameters& parameters);
+#endif
+
+	/// <summary>
+	/// JSON を読み込み、存在する項目をボスの設定に反映する。
+	/// </summary>
+	/// <param name="filePath">JSONファイルのパス</param>
+	/// <param name="parameters">読み込むパラメータ</param>
+	/// <returns>読み込み成功かどうか</returns>
+	bool LoadFromJson(const std::string& filePath, Parameters& parameters);
+
+	/// <summary>
+	/// ボスの行動パラメータを JSON に変換し、指定ファイルに書き込む。
+	/// </summary>
+	/// <param name="filePath">JSONファイルのパス</param>
+	/// <param name="parameters">保存するパラメータ</param>
+	/// <returns>保存成功かどうか</returns>
+	bool SaveToJson(const std::string& filePath, const Parameters& parameters);
 }
-//NOTE:後々この情報をJsonで読み込むことができるようにする。

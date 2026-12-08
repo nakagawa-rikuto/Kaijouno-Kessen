@@ -172,11 +172,13 @@ namespace MiiEngine {
 	/// 全ての音量の設定
 	///-------------------------------------------///
 	void AudioManager::SetVolumeAll(float volume) {
-		for (auto& pair : sourceVoices_) {
-			if (pair.second) {
-				pair.second->SetVolume(volume);
-			}
-		}
+		masterVoice_->SetVolume(volume);
+	}
+
+	float AudioManager::GetVolumeAll() const {
+		float volume = 1.0f;
+		masterVoice_->GetVolume(&volume);
+		return volume;
 	}
 
 	///-------------------------------------------/// 

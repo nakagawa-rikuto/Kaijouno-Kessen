@@ -10,8 +10,8 @@
 // Math
 #include <Math/sMath.h>
 
-///-------------------------------------------/// 
-/// コンストラクタ
+///-------------------------------------------///
+/// テレポートの距離範囲を保存し、行き先抽選用の乱数を初期化する
 ///-------------------------------------------///
 BossTeleportState::BossTeleportState(const float minRange, const float maxRange) {
 	minRange_ = minRange;
@@ -25,8 +25,8 @@ BossTeleportState::BossTeleportState(const float minRange, const float maxRange)
 	randomEngine_.seed(seed);
 }
 
-///-------------------------------------------/// 
-/// 開始時に呼び出す
+///-------------------------------------------///
+/// テレポートの設定を取得し、演出中の当たり判定を無効にする
 ///-------------------------------------------///
 void BossTeleportState::Enter(BossEnemy* enemy) {
 	boss_ = enemy;
@@ -39,28 +39,27 @@ void BossTeleportState::Enter(BossEnemy* enemy) {
 	// Bossの当たり判定を一時的に無効化
 	boss_->SetColliderActive(false);
 }
- 
-///-------------------------------------------/// 
-/// 更新時に呼び出す
+
+///-------------------------------------------///
+/// 移動・回転・透明度をボスに反映し、演出終了後の行動を決める
 ///-------------------------------------------///
 void BossTeleportState::Update() {
 	if (!boss_) return;
 
-	/// ===テレポートの更新=== ///
+	// テレポートの更新
 	UpdateTeleport();
 
-	/// ===結果の適用=== ///
 	// 移動ベクトルの適用
 	boss_->SetVelocity(state_.velocity);
 
-	// 回転の反映
+	// 攻撃中の姿勢をボスに反映する。
 	boss_->SetRotate(state_.rotate);
 
 	// 透明度の反映
 	Vector4 currentColor = boss_->GetColor();
 	boss_->SetColor({ currentColor.x, currentColor.y, currentColor.z, state_.colorAlpha });
 
-	/// ===Stateの変更=== ///
+	// Stateの変更
 	if (isFinished_) {
 		state_.teleportCount++;
 
@@ -75,8 +74,8 @@ void BossTeleportState::Update() {
 	}
 }
 
-///-------------------------------------------/// 
-/// 終了時に呼び出す
+///-------------------------------------------///
+/// ボスのコライダーを再登録してテレポートを終了する
 ///-------------------------------------------///
 void BossTeleportState::Finalize() {
 	// Colliderを再度有効化
@@ -84,8 +83,8 @@ void BossTeleportState::Finalize() {
 	BossState::Finalize();
 }
 
-///-------------------------------------------/// 
-/// テレポート開始処理
+///-------------------------------------------///
+/// フェーズと演出の値を初期化し、移動先を決める
 ///-------------------------------------------///
 void BossTeleportState::StartTeleport() {
 	// 状態のリセット
@@ -103,11 +102,11 @@ void BossTeleportState::StartTeleport() {
 	nextPosition_.y = state_.rotate.y; // Y座標は変えない
 }
 
-///-------------------------------------------/// 
-/// 次の位置を設定します
+///-------------------------------------------///
+/// 現在位置を基準に、指定距離の範囲内から移動先を抽選する
 ///-------------------------------------------///
 Vector3 BossTeleportState::SetNextPosition(float minRange, float maxRange, const Vector3& currentPosition) {
-	/// ===計算=== ///
+	// 計算
 	if (minRange > maxRange) {
 		std::swap(minRange, maxRange);
 	}
@@ -128,13 +127,13 @@ Vector3 BossTeleportState::SetNextPosition(float minRange, float maxRange, const
 	};
 }
 
-///-------------------------------------------/// 
-/// テレポートを更新します
+///-------------------------------------------///
+/// 消失・移動・出現の各フェーズを進める
 ///-------------------------------------------///
 void BossTeleportState::UpdateTeleport() {
 	if (phase_ == Phase::None) return;
 
-	/// ===フェーズごとの演出=== ///
+	// フェーズごとの演出
 	switch (phase_) {
 	case BossTeleportState::Phase::SpinOut:
 		UpdateSpinOut();
@@ -148,8 +147,8 @@ void BossTeleportState::UpdateTeleport() {
 	}
 }
 
-///-------------------------------------------/// 
-/// SpinOutフェーズの更新処理
+///-------------------------------------------///
+/// 現在地でボスを回転させながら透明にする
 ///-------------------------------------------///
 void BossTeleportState::UpdateSpinOut() {
 	const float duration = boss_->GetComponentParameters().teleport.spinOutDuration;
@@ -178,8 +177,8 @@ void BossTeleportState::UpdateSpinOut() {
 	}
 }
 
-///-------------------------------------------/// 
-/// Warpフェーズの更新処理
+///-------------------------------------------///
+/// 透明な状態のまま、決めた移動先へボスを移動させる
 ///-------------------------------------------///
 void BossTeleportState::UpdateWarp() {
 	const float duration = boss_->GetComponentParameters().teleport.warpDuration;
@@ -195,6 +194,7 @@ void BossTeleportState::UpdateWarp() {
 		state_.velocity = fullDistance / duration;
 	} else {
 		state_.velocity = { 0.0f, 0.0f, 0.0f };
+
 		// NextPosition に到達したら SpinIn へ
 		startRotation_ = state_.rotate;
 		phase_ = Phase::SpinIn;
@@ -202,8 +202,8 @@ void BossTeleportState::UpdateWarp() {
 	}
 }
 
-///-------------------------------------------/// 
-/// SpinInフェーズの更新処理
+///-------------------------------------------///
+/// 移動先でボスを回転させながら再表示する
 ///-------------------------------------------///
 void BossTeleportState::UpdateSpinIn() {
 	const float duration = boss_->GetComponentParameters().teleport.spinInDuration;

@@ -1,6 +1,7 @@
 #pragma once
+#include <cstdint>
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// PlayerComponent
 /// Playerクラスのコンポーネントをまとめるための名前空間
 ///-------------------------------------------///
@@ -26,7 +27,12 @@ namespace PlayerComponent {
 	};
 
 	/// ===遠距離攻撃コンポーネント=== ///
-	struct RangedAttackComponent {};
+	struct RangedAttackComponent {
+		float chargeTime = 5.0f;
+		float recoveryTime = 0.25f;
+		float range = 200.0f;
+		uint32_t damage = 3;
+	};
 
 	/// ===パラメーター=== ///
 	struct Parameters {
@@ -37,7 +43,7 @@ namespace PlayerComponent {
 	};
 
 	/// <summary>
-	/// ImGui情報の表示
+	/// プレイヤーの行動パラメータを表示するためのインターフェース。
 	/// </summary>
 	/// <param name="params"></param>
 	void Information(const Parameters& params);
