@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "sprites": {
+    "background": {"texture": "White", "position": [0,0], "size": [2000,2000], "anchor": [0,0], "color": [0,0,0,1], "rotation": 0},
+    "logo": {"texture": "Title", "position": [960,270], "size": [1000,1000], "anchor": [0.5,0.5], "color": [1,1,1,1], "rotation": 0},
+    "start": {"texture": "Start", "position": [960,675], "size": [200,50], "anchor": [0.5,0.5], "color": [1,1,1,1], "rotation": 0},
+    "option": {"texture": "Option", "position": [960,765], "size": [120,30], "anchor": [0.5,0.5], "color": [0.6,0.6,0.6,0.6], "rotation": 0},
+    "exit": {"texture": "Exit", "position": [960,585], "size": [120,30], "anchor": [0.5,0.5], "color": [0.6,0.6,0.6,0.6], "rotation": 0},
+    "overlay": {"texture": "OverLay", "position": [960,675], "size": [400,80], "anchor": [0.5,0.5], "color": [0.8,0.8,0.8,0.8], "rotation": 0}
+  }
+}

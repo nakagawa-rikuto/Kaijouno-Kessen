@@ -2,216 +2,82 @@
 // Player
 #include "application/Game/Entity/Player/Player.h"
 // Service
-#include <Service/GraphicsResourceGetter.h>
-#include <Service/Sprite.h>
 #include <Service/Input.h>
 // Math
 #include <Math/MatrixMath.h>
-#include <Math/Matrix4x4.h>
-#include <Math/TransformationMath.h>
+#include "Math/EasingMath.h"
+#include <algorithm>
+#include <cmath>
+#include <numbers>
 
-///-------------------------------------------/// 
-/// デストラクタ
+///-------------------------------------------///
+/// プレイヤーの HP ゲージと操作アイコンを解放する
 ///-------------------------------------------///
 PlayerUI::~PlayerUI() {
 	moveUI_.reset();
-	attackUI_.reset();
 	dodgeUI_.reset();
-	xButton_.reset();
-	aButton_.reset();
-	leftStick_.reset();
-	attackDirectionUI_.reset();
 	hpUI_.reset();
 }
 
-///-------------------------------------------/// 
-/// 初期化処理
 ///-------------------------------------------///
-void PlayerUI::Initialize(Player* player, const Vector2& windowSize) {
-	// Playerの保存
+/// レイアウトから HP ゲージと移動・回避・攻撃の表示を初期化する
+///-------------------------------------------///
+void PlayerUI::Initialize(Player* player, const UILayout::Layout& layout, Vector2 scale) {
 	player_ = player;
-	
-	/// ===基準スケール=== ///
-	scale_ = Service::Sprite::GetBaseScale();
 
-	// コントローラーUIのセットアップ
-	SetUpControllerUI(windowSize);
-
-	/// ===攻撃方向UIのセットアップ=== ///
-	SetUpAttackDirectionUI(windowSize);
-
-	/// ===HPUI=== ///
-	SetUpHPUI(windowSize);
-
-	// UIの位置の保存
-	moveUIPos_ = moveUI_->GetPosition();
-
-	// デバイス毎の処理
-	ChangeDevice();
-}
-
-///-------------------------------------------/// 
-/// 更新処理
-///-------------------------------------------///
-void PlayerUI::Update() {
-	/// ===デバイスに応じての処理=== ///
-	if (Service::Input::IsDeviceChanged()) {
-		ChangeDevice();
-	}
-
-	/// ===フラグと色のリセット=== ///
-	if (colorChange_.attackUI) {
-		colorChange_.attackUI = false;
-		attackUI_->SetSize(uiInfo_.size);
-		attackUI_->SetColor(baseColor_);
-	} 
-	if (colorChange_.dodgeActiveUI) {
-		colorChange_.dodgeActiveUI = false;
-		dodgeUI_->SetSize(uiInfo_.size);
-		dodgeUI_->SetColor(baseColor_);
-	} 
-	if (colorChange_.dodgeCooldownUI) {
-		colorChange_.dodgeCooldownUI = false;
-		dodgeUI_->SetSize(uiInfo_.size);
-		dodgeUI_->SetColor(baseColor_);
-	}
-
-	// スプライトの更新処理
-	SpriteUpdate();
-
-	// 色の更新処理
-	ColorUpdate();
-
-	// 攻撃方向UIの更新処理
-	AttackDirectionUpdate();
-
-	// HPUIの更新処理
-	float currentHp = static_cast<float>(player_->GetHP());
-	hpUI_->Update(player_->GetDeltaTime(), currentHp);
-}
-
-///-------------------------------------------/// 
-/// コントローラーUIのセットアップ
-///-------------------------------------------///
-void PlayerUI::SetUpControllerUI(const Vector2& windowSize) {
-	/// ===object2dの生成=== ///
-	moveUI_ = std::make_unique<Object2d>();
-	attackUI_ = std::make_unique<Object2d>();
-	dodgeUI_ = std::make_unique<Object2d>();
-
-	leftStick_ = std::make_unique<Object2d>();
-	xButton_ = std::make_unique<Object2d>();
-	aButton_ = std::make_unique<Object2d>();
-
-	/// ===基準の設定=== ///
-	// 基準点
-	Vector2 point = {
-		windowSize.x / 12.0f - (100.0f * scale_.x),
-		windowSize.y* (7.0f / 8.0f) - 30.0f * scale_.y
+	const auto createSprite = [&](const char* id) {
+		auto sprite = std::make_unique<Object2d>();
+		UILayout::InitializeSprite(*sprite, UILayout::Get(layout, id), scale);
+		return sprite;
 	};
-	// 基準の間隔
-	float spaceX = point.x - 30.0f * scale_.x;
-	// デバイスUIのY座標
-	float devicePosY = point.y + (60.0f * scale_.y);
 
-	// UI情報
-	uiInfo_.size = { 60.0f * scale_.x, 60.0f * scale_.y };
-	uiInfo_.activeSize = uiInfo_.size * 1.2f;
-	uiInfo_.anchorPoint = { 0.5f, 0.5f };
-	uiInfo_.color = { 0.0f, 0.0f, 0.0f, 1.0f };
+	moveUI_ = createSprite("player.move");
+	for (auto* icon : { &swordIcon_, &beamIcon_ }) {
+		icon->sprite = createSprite(icon == &swordIcon_ ? "player.attack" : "player.beam");
+		icon->position = icon->sprite->GetPosition();
+		icon->size = icon->sprite->GetSize();
+		icon->color = icon->sprite->GetColor();
+	}
+	slotProgress_ = player_->IsRangedAttackSelected() ? 1.0f : 0.0f;
+	beamFlashRemaining_ = 0.0f;
+	UpdateAttackUI(false, 0.0f);
+	dodgeUI_ = createSprite("player.dodge");
 
-	// デバイスUIのサイズ
-	Vector2 deviceUISize = { 30.0f * scale_.x, 30.0f * scale_.y };
-
-	// 移動UIの初期化
-	moveUI_->Initialize("MoveUI");
-	moveUI_->SetPosition({ point.x, point.y });
-	moveUI_->SetSize(uiInfo_.size);
-	moveUI_->SetAnchorPoint(uiInfo_.anchorPoint);
-	moveUI_->SetColor(uiInfo_.color);
 	moveUIPos_ = moveUI_->GetPosition();
+	moveSize_ = moveUI_->GetSize();
+	dodgeSize_ = dodgeUI_->GetSize();
+	dodgeColor_ = dodgeUI_->GetColor();
 
-	// 左スティックUIの初期化
-	leftStick_->Initialize("leftStick");
-	leftStick_->SetPosition({ moveUI_->GetPosition().x, devicePosY });
-	leftStick_->SetSize(deviceUISize);
-	leftStick_->SetAnchorPoint(uiInfo_.anchorPoint);
-
-	// 攻撃UIの初期化
-	attackUI_->Initialize("AttackUI");
-	attackUI_->SetPosition({ point.x + (spaceX * 3.0f), point.y });
-	attackUI_->SetSize(uiInfo_.size);
-	attackUI_->SetAnchorPoint(uiInfo_.anchorPoint);
-	attackUI_->SetColor(uiInfo_.color);
-
-	// XボタンUIの初期化
-	xButton_->Initialize("xButton");
-	xButton_->SetPosition({ attackUI_->GetPosition().x,  devicePosY });
-	xButton_->SetSize(deviceUISize);
-	xButton_->SetAnchorPoint(uiInfo_.anchorPoint);
-
-	// 回避UIの初期化
-	dodgeUI_->Initialize("DodgeUI");
-	dodgeUI_->SetPosition({ point.x + (spaceX * 6.0f), point.y });
-	dodgeUI_->SetSize(uiInfo_.size);
-	dodgeUI_->SetAnchorPoint(uiInfo_.anchorPoint);
-	dodgeUI_->SetColor(uiInfo_.color);
-
-	// AボタンUIの初期化
-	aButton_->Initialize("aButton");
-	aButton_->SetPosition({ dodgeUI_->GetPosition().x, devicePosY });
-	aButton_->SetSize(deviceUISize);
-	aButton_->SetAnchorPoint(uiInfo_.anchorPoint);
-	aButton_->Update();
-}
-
-///-------------------------------------------/// 
-/// 攻撃方向UIのセットアップ
-///-------------------------------------------///
-void PlayerUI::SetUpAttackDirectionUI(const Vector2& windowSize) {
-	// 攻撃方向UIのサイズ設定
-	Vector2 attackDirectionUISize = { 90.0f * scale_.x, 90.0f * scale_.y };
-	// 最小距離を設定
-	attackDirectionMinDistance_ = Length(attackDirectionUISize);
-
-	// 攻撃方向UIの初期化
-	attackDirectionUI_ = std::make_unique<Object2d>();
-	attackDirectionUI_->Initialize("AttackDirection");
-	attackDirectionUI_->SetPosition({ windowSize.x * 0.5f, windowSize.y * 0.5f });
-	attackDirectionUI_->SetSize(attackDirectionUISize);
-	attackDirectionUI_->SetAnchorPoint({ 0.5f, 0.5f });
-	attackDirectionUI_->SetColor(baseColor_);
-}
-
-///-------------------------------------------/// 
-/// HPUIのセットアップ
-///-------------------------------------------///
-void PlayerUI::SetUpHPUI(const Vector2& windowSize) {
-	// HPUIのサイズの設定
-	Vector2 hpUISize = { 300.0f, 30.0f };
-	hpUISize *= scale_;
-	Vector2 hpUIPosition = { windowSize.x / 12.0f - hpUISize.x / 2.0f, windowSize.y * 7.0f / 8.0f + hpUISize.y * 2.0f * scale_.y };
-	// HPUIの初期化
 	hpUI_ = std::make_unique<HpUI>();
-	float maxHp = static_cast<float>(player_->GetHP());
-	hpUI_->Initialize(hpUIPosition, hpUISize, maxHp);
+	hpUI_->Initialize(layout, "player.hp", scale, static_cast<float>(player_->GetHP()));
 }
 
-///-------------------------------------------/// 
-/// スプライトの更新処理
+///-------------------------------------------///
+/// 現在の入力と攻撃状態を読み取り、プレイヤーの HUD を更新する
+///-------------------------------------------///
+void PlayerUI::Update(bool beamFired) {
+	const float deltaTime = player_->GetDeltaTime();
+	SpriteUpdate();
+	UpdateDodgeUI();
+	UpdateAttackUI(beamFired, deltaTime);
+	hpUI_->Update(deltaTime, static_cast<float>(player_->GetHP()));
+}
+
+///-------------------------------------------///
+/// 入力デバイスと移動入力に合わせて移動ガイドの位置と大きさを更新する
 ///-------------------------------------------///
 void PlayerUI::SpriteUpdate() {
-
-	/// ===入力値の取得=== ///
+	// 入力値の取得
 	Vector2 leftStickValue = player_->GetLeftStickValue();
 	leftStickValue.y *= -1.0f;
 	Vector2 keybordValue = player_->GetKeybordValue();
 	keybordValue.y *= -1.0f;
 
-	/// ===位置の更新=== ///
+	// 位置の更新
 	DeviceType activeDevice = Service::Input::GetActiveDevice();
 	bool isValue = false;
 	Vector2 moveValue = { 0.0f, 0.0f };
+
 	// デバイスの判定
 	if (activeDevice == DeviceType::Controller) {
 		isValue = std::abs(leftStickValue.x) > 0.1f || std::abs(leftStickValue.y) > 0.1f;
@@ -223,106 +89,73 @@ void PlayerUI::SpriteUpdate() {
 
 	// 移動UIの位置更新
 	moveUI_->SetPosition(moveUIPos_ + moveValue * 5.0f);
+
 	// 移動UIのサイズ更新
 	if (isValue) {
-		moveUI_->SetSize(uiInfo_.activeSize);
+		moveUI_->SetSize(moveSize_ * 1.2f);
 	} else {
-		moveUI_->SetSize(uiInfo_.size);
+		moveUI_->SetSize(moveSize_);
 	}
 }
 
-///-------------------------------------------/// 
-/// 色の更新処理
 ///-------------------------------------------///
-void PlayerUI::ColorUpdate() {
-	/// ===色変更のフラグ管理=== ///
-	// 攻撃UI
-	if (player_->GetActiveAttackFlag() && !colorChange_.attackUI) {
-		colorChange_.attackUI = true;
-		attackUI_->SetSize(uiInfo_.activeSize);
-	}
-	// 回避UI
-	if (player_->GetActiveDodgeFlag() && !colorChange_.dodgeActiveUI) {
-		colorChange_.dodgeActiveUI = true;
-		dodgeUI_->SetSize(uiInfo_.activeSize);
-	} else if (!player_->CanDodge() && !colorChange_.dodgeCooldownUI) {
-		colorChange_.dodgeCooldownUI = true;
-		dodgeUI_->SetSize(uiInfo_.size * 0.8f);
-	}
-
-	/// ===UIの色更新=== ///
-	if (colorChange_.attackUI) {
-		// 攻撃UI
-		attackUI_->SetColor(activeColor_);
-	}
-	if (colorChange_.dodgeActiveUI) {
-		// 回避UI
+/// 回避中かどうかに応じて回避ガイドの色を更新する
+///-------------------------------------------///
+void PlayerUI::UpdateDodgeUI() {
+	if (player_->GetActiveDodgeFlag()) {
+		dodgeUI_->SetSize(dodgeSize_ * 1.2f);
 		dodgeUI_->SetColor(activeColor_);
-	} 
-	if (colorChange_.dodgeCooldownUI) {
-		// 回避UI
+	} else if (!player_->CanDodge()) {
+		dodgeUI_->SetSize(dodgeSize_ * 0.8f);
 		dodgeUI_->SetColor(cooldownColor_);
+	} else {
+		dodgeUI_->SetSize(dodgeSize_);
+		dodgeUI_->SetColor(dodgeColor_);
 	}
 }
 
-///-------------------------------------------/// 
-/// 攻撃方向UIの更新処理
 ///-------------------------------------------///
-void PlayerUI::AttackDirectionUpdate() {
-	// 早期リターン
-	if (Service::Input::GetActiveDevice() != DeviceType::Keyboard) return;
+/// 攻撃種別の切り替えと、チャージ・発射に応じた攻撃アイコンの表示を更新する
+///-------------------------------------------///
+void PlayerUI::UpdateAttackUI(bool beamFired, float deltaTime) {
+	constexpr float switchDuration = 0.28f;
+	constexpr float shotFlashDuration = 0.22f;
+	constexpr float standbySize = 0.55f;
+	constexpr float standbyOpacity = 0.48f;
 
-	/// ===マウスカーソル位置(スクリーン座標)の取得=== ///
-	POINT mousePosition = Service::Input::GetMousePosition();
-	Vector2 mouseScreenPos = {
-		static_cast<float>(mousePosition.x),
-		static_cast<float>(mousePosition.y)
+	// 切り替えの途中で再入力された場合は、現在の位置から逆向きに動かす。
+	const float direction = player_->IsRangedAttackSelected() ? 1.0f : -1.0f;
+	slotProgress_ = std::clamp(slotProgress_ + direction * deltaTime / switchDuration, 0.0f, 1.0f);
+	const float progress = Easing::EaseInOutSine(slotProgress_);
+	const float arc = 0.32f * std::sin(progress * std::numbers::pi_v<float>);
+	const Vector2 offset{
+		(beamIcon_.position.y - swordIcon_.position.y) * arc,
+		(swordIcon_.position.x - beamIcon_.position.x) * arc
 	};
 
-	/// ===Playerのスクリーン座標の取得=== ///
-	Vector2 playerScreenPos = Math::WorldToScreen(player_->GetTransform().translate);
+	// 発射時の点滅を開始または減衰させ、近接攻撃とチャージの状態を取得する。
+	beamFlashRemaining_ = beamFired ? shotFlashDuration : (std::max)(0.0f, beamFlashRemaining_ - deltaTime);
+	const bool meleeActive = player_->IsMeleeAttacking();
+	const bool beamCharging = player_->IsChargingBeam();
+	const bool beamFlashing = beamFlashRemaining_ > 0.0f;
 
-	/// ===Playerからマウス位置への方向・距離を計算=== ///
-	Vector2 direction = mouseScreenPos - playerScreenPos;
-	float distance = std::sqrt(direction.x * direction.x + direction.y * direction.y);
+	// アイコンの位置を補間し、選択中か攻撃中かで大きさと透明度を調節する。
+	const auto setIcon = [&](AttackIcon& icon, const Vector2& other, float travel, float side, float emphasis,
+		const Vector4& color, bool attacking) {
+		icon.sprite->SetPosition({
+			std::lerp(icon.position.x, other.x, travel) + offset.x * side,
+			std::lerp(icon.position.y, other.y, travel) + offset.y * side
+		});
+		const float scale = std::lerp(standbySize, 1.0f, emphasis);
+		icon.sprite->SetSize(icon.size * (attacking ? scale * 1.2f : scale));
+		icon.sprite->SetColor({
+			color.x, color.y, color.z, icon.color.w * std::lerp(standbyOpacity, 1.0f, emphasis)
+		});
+	};
 
-	/// ===UIの表示位置を決定=== ///
-	Vector2 uiPosition = mouseScreenPos;
-
-	if (distance < attackDirectionMinDistance_) {
-		Vector2 normalizedDirection;
-		if (distance > 0.0001f) {
-			// 現在の方向を正規化
-			normalizedDirection = { direction.x / distance, direction.y / distance };
-		}
-		// Playerから最小距離分だけ離した位置にクランプ
-		uiPosition = playerScreenPos + normalizedDirection * attackDirectionMinDistance_;
-		// 向きの計算にも正規化済みの方向を反映
-		direction = normalizedDirection;
-	}
-
-	// 攻撃方向UIの位置を更新
-	attackDirectionUI_->SetPosition(uiPosition);
-
-	/// ===向きの計算=== ///
-	if (direction.x != 0.0f || direction.y != 0.0f) {
-		float rotation = std::atan2(direction.x, -direction.y);
-		attackDirectionUI_->SetRotation(rotation);
-	}
-}
-
-///-------------------------------------------/// 
-/// デバイス変更時の処理
-///-------------------------------------------///
-void PlayerUI::ChangeDevice() {
-	// キーボードの場合
-	if (Service::Input::GetActiveDevice() == DeviceType::Keyboard) {
-		// 攻撃方向UIの描画を有効化
-		attackDirectionUI_->SetIsDraw(true);
-
-	// コントローラーの場合
-	} else {
-		// 攻撃方向UIの描画を無効化
-		attackDirectionUI_->SetIsDraw(false);
-	}
+	// 攻撃中、チャージ中、発射直後の状態に対応する色を反映する。
+	const auto& swordColor = meleeActive ? activeColor_ : swordIcon_.color;
+	const auto& beamColor = beamFlashing ? activeColor_ : beamCharging ? cooldownColor_ : beamIcon_.color;
+	setIcon(swordIcon_, beamIcon_.position, progress, 1.0f, 1.0f - progress, swordColor, meleeActive);
+	setIcon(beamIcon_, swordIcon_.position, progress, -1.0f, progress, beamColor, beamFlashing);
 }

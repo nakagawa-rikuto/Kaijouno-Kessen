@@ -8,6 +8,9 @@
 // C++
 #include <string>
 #include <unordered_map>
+#ifdef USE_IMGUI
+#include <vector>
+#endif
 // DirectX
 #include <d3dx12.h>
 
@@ -36,6 +39,10 @@ namespace MiiEngine {
 
 		// テクスチャ番号からGPUハンドルを取得
 		D3D12_GPU_DESCRIPTOR_HANDLE GetSRVHandleGPU(const std::string& Key);
+		bool IsSpriteTexture(const std::string& key) const;
+#ifdef USE_IMGUI
+		std::vector<std::string> GetSpriteTextureKeys() const;
+#endif
 		// メタデータ
 		const DirectX::TexMetadata& GetMetaData(const std::string& Key);
 

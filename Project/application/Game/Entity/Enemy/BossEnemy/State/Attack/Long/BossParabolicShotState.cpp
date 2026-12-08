@@ -1,215 +1,158 @@
 #include "BossParabolicShotState.h"
-// Player
-#include "application/Game/Entity/Player/Player.h"
-// BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
-// BulletManager
-#include "application/Game/Entity/Enemy/BossEnemy/Bullet/BossBulletManager.h"
-// GroundOcean
-#include <application/Game/Object/GameGround/GroundOcean.h>
-// State
-#include <application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.h>
-// C++
+#include "application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.h"
+#include "application/Game/Entity/Player/Player.h"
+#include "application/Game/Object/GameGround/GroundOcean.h"
+#include "Math/sMath.h"
 #include <algorithm>
-// Math
-#include <Math/sMath.h>
+#include <cmath>
+#include <random>
 
-
-///-------------------------------------------/// 
-/// 開始時に呼び出す
+///-------------------------------------------///
+/// ロックオンと着弾予告の設定を読み込み、発射する弾を用意する
 ///-------------------------------------------///
 void BossParabolicShotState::Enter(BossEnemy* enemy) {
 	boss_ = enemy;
-	// BulletManagerへの参照を取得
-	bulletManager_ = &boss_->GetBulletManager();
-	// velocityをリセット
-	boss_->SetVelocity({ 0.0f, 0.0f, 0.0f });
-	// 攻撃開始
-	StartAttack(boss_->GetGroundYPos());
+	boss_->SetVelocity({});
+
+	// ロックオン時間と予告範囲の半径を設定する。
+	const auto& component = boss_->GetComponentParameters().parabolicShotAttack;
+	lockOnTime_ = component.trebleDuration;
+	warningArea_.SetRadius(kDangerAreaRadius_);
+	projectiles_ = {};
 }
 
-///-------------------------------------------/// 
-/// 更新時に呼び出す
+///-------------------------------------------///
+/// ロックオン・飛行・終了のフェーズに応じた処理を実行する
 ///-------------------------------------------///
 void BossParabolicShotState::Update() {
-
-	/// ===攻撃の更新=== ///
-	UpdateAttack();
-
-	/// ===Stateの移動=== ///
-	if (phase_ == Phase::Finished) {
-		// Bulletの削除
-		bulletManager_->KillLatestParabolicBullets();
-		// リセット
-		state_ = State{};
-		// 次の状態へ遷移
+	switch (phase_) {
+	case Phase::LockOn:
+		UpdateLockOn();
+		break;
+	case Phase::Flying:
+		UpdateFlying();
+		break;
+	case Phase::Finished:
 		boss_->ChangeState(std::make_unique<BossMoveState>());
-		return;
+		break;
 	}
 }
 
-///-------------------------------------------/// 
-/// 終了時に呼び出す
+///-------------------------------------------///
+/// 弾と着弾予告を片付け、放物線攻撃のクールダウンを設定する
 ///-------------------------------------------///
 void BossParabolicShotState::Finalize() {
-	// クールダウンの設定
+	for (const auto& projectile : projectiles_) {
+		boss_->GetBulletManager().RemoveParabolicBullet(projectile.bulletId);
+	}
+	projectiles_ = {};
+	warningArea_.Hide();
 	boss_->SetParabolicShotCooldown();
 	BossState::Finalize();
 }
 
-///-------------------------------------------/// 
-/// 攻撃の開始処理
 ///-------------------------------------------///
-void BossParabolicShotState::StartAttack(float groundPosY) {
-	if (phase_ != Phase::Idle) return;
-
-	// コンポーネントのパラメータを取得
-	BossComponent::ParabolicShotAttackComponent component = boss_->GetComponentParameters().parabolicShotAttack;
-
-	// 地面のY座標を保存
-	groundYPos_ = groundPosY;
-	// 時間を保存
-	state_.lockOnTimer = component.trebleDuration;
-
-	// フェーズをLockOnに変更
-	phase_ = Phase::LockOn;
-	isHitGround_ = false;
-
-	// 弾の生存時間の計算
-	float totalLifetime = state_.lifeTimer + component.trebleDuration;
-
-	// BulletManagerに弾の生成を依頼
-	bulletManager_->SpawnParabolicBullets(boss_->GetTransform().translate, totalLifetime);
-}
-
-///-------------------------------------------/// 
-/// 攻撃の更新処理
-///-------------------------------------------///
-void BossParabolicShotState::UpdateAttack() {
-	// 非アクティブ時は何もしない
-	if (phase_ == Phase::Idle || phase_ == Phase::Finished) return;
-
-	switch (phase_) {
-	case BossParabolicShotState::Phase::LockOn:
-		UpdateLockOn();
-		break;
-	case BossParabolicShotState::Phase::Flying:
-		UpdateFlying();
-		break;
-	}
-}
-
-///-------------------------------------------/// 
-/// ロックオンフェーズの更新処理
+/// プレイヤーの足元へ予告範囲とボスの向きを合わせ、ロックオン完了時に発射する
 ///-------------------------------------------///
 void BossParabolicShotState::UpdateLockOn() {
-	// コンポーネントのパラメータを取得
-	BossComponent::ParabolicShotAttackComponent component = boss_->GetComponentParameters().parabolicShotAttack;
+	const auto& component = boss_->GetComponentParameters().parabolicShotAttack;
 
-	// LockOn時間の経過
-	state_.lockOnTimer -= boss_->GetDeltaTime();
+	// プレイヤーの足元を予告範囲で追跡する。
+	const auto& player = *boss_->GetPlayer();
+	const Vector3 playerPosition = player.GetTransform().translate;
+	warningArea_.SetPosition({ playerPosition.x, player.GetGroundYPos(), playerPosition.z });
+	warningArea_.Show();
 
-	// プレイヤー方向に回転指せる
-	Vector3 direction = Normalize(boss_->GetPlayer()->GetTransform().translate - boss_->GetTransform().translate);
-	direction.y = 0.0f; // 水平面上の方向に限定
-	const Vector3 forward = { 0.0f, 0.0f, 1.0f }; // ボスの正面方向（Z軸）
-	const Quaternion targetRotate = Math::DirectionToQuaternion(forward, direction);
-	const float t = (std::min)(component.rotationSpeed * boss_->GetDeltaTime(), 1.0f);
-	state_.rotate = Math::SLerp(boss_->GetTransform().rotate, targetRotate, t);
-	boss_->SetRotate(state_.rotate);
+	const Vector3 bossPosition = boss_->GetTransform().translate;
 
-	// LockOn完了
-	if (state_.lockOnTimer <= 0.0f) {
-		state_.bulletVelocity = CalcInitialVelocity(boss_->GetTransform().translate, boss_->GetPlayer()->GetTransform().translate);
-		initialSpeed_ = Length(state_.bulletVelocity);
-		state_.lifeTimer = component.lifeTime;
-		phase_ = Phase::Flying;
+	// ロックオン中はボスを徐々にプレイヤーの方向へ向ける。
+	Vector3 direction = playerPosition - bossPosition;
+	direction.y = 0.0f;
+	if (Length(direction) > 0.001f) {
+		const Quaternion targetRotate = Math::DirectionToQuaternion({ 0.0f, 0.0f, 1.0f }, Normalize(direction));
+		const float t = (std::min)(component.rotationSpeed * boss_->GetDeltaTime(), 1.0f);
+		boss_->SetRotate(Math::SLerp(boss_->GetTransform().rotate, targetRotate, t));
+	}
+
+	// 残り時間がなくなったら発射する。
+	lockOnTime_ -= boss_->GetDeltaTime();
+	if (lockOnTime_ <= 0.0f) {
+		StartFlight(bossPosition);
 	}
 }
 
-///-------------------------------------------/// 
-/// 飛行フェーズの更新処理
+///-------------------------------------------///
+/// 発射点と着弾点から、放物線の飛行時間と着地条件を決める
+///-------------------------------------------///
+void BossParabolicShotState::StartFlight(const Vector3& position) {
+	const auto& component = boss_->GetComponentParameters().parabolicShotAttack;
+	launchPosition_ = position;
+	gravity_ = (std::max)(component.gravity, 0.0f);
+	stopOnLanding_ = component.enableGroundHit;
+	const float angle = std::clamp(component.launchAngle, 0.0f, 89.0f) * (Math::Pi() / 180.0f);
+	constexpr float kMinFlightTime = 0.01f;
+	const float lifetime = (std::max)(component.lifeTime, kMinFlightTime);
+
+	// 予告円の内側へ均等に散らし、各弾を個別の着地点へ飛ばす。
+	std::uniform_real_distribution<float> angleDistribution(0.0f, 2.0f * Math::Pi());
+	std::uniform_real_distribution<float> radiusDistribution(0.0f, 1.0f);
+	constexpr float kReferenceFrameRate = 60.0f;
+	const float maxHorizontalSpeed = (std::max)(component.maxHorizontalSpeed * kReferenceFrameRate, 0.01f);
+	for (auto& projectile : projectiles_) {
+		const float angleAroundArea = angleDistribution(random_);
+		const float radius = kDangerAreaRadius_ * std::sqrt(radiusDistribution(random_));
+		projectile.target = warningArea_.GetPosition();
+		projectile.target.x += std::cos(angleAroundArea) * radius;
+		projectile.target.z += std::sin(angleAroundArea) * radius;
+
+		const Vector3 displacement = projectile.target - launchPosition_;
+		const float distance = Length(Vector3{ displacement.x, 0.0f, displacement.z });
+		const float height = distance * std::tan(angle) - displacement.y;
+		const float angleTime = gravity_ > 0.0f
+			? std::sqrt(2.0f * (std::max)(height, 0.0f) / gravity_)
+			: lifetime;
+		const float speedLimitedTime = distance / maxHorizontalSpeed;
+		const float requiredTime = (std::max)(angleTime, speedLimitedTime);
+		projectile.landingTime = std::clamp(requiredTime * kFlightTimeScale_, kMinFlightTime, lifetime);
+		projectile.flightDuration = stopOnLanding_ ? projectile.landingTime : lifetime;
+		projectile.elapsed = 0.0f;
+		projectile.completed = false;
+		// ロックオン後に発射し、寿命切れが攻撃ステートに先行しない余裕を持たせる。
+		projectile.bulletId = boss_->GetBulletManager().SpawnParabolicBullet(
+			launchPosition_, projectile.flightDuration + 0.5f, kProjectileRadius_);
+	}
+	phase_ = Phase::Flying;
+}
+
+///-------------------------------------------///
+/// 放物線上の弾の位置を更新し、着水の演出と飛行終了を処理する
 ///-------------------------------------------///
 void BossParabolicShotState::UpdateFlying() {
+	bool allCompleted = true;
+	for (auto& projectile : projectiles_) {
+		if (projectile.completed) continue;
+		projectile.elapsed = (std::min)(projectile.elapsed + boss_->GetDeltaTime(), projectile.flightDuration);
 
-	// コンポーネントのパラメータを取得
-	BossComponent::ParabolicShotAttackComponent component = boss_->GetComponentParameters().parabolicShotAttack;
-	// deltaTimeの取得
-	float deltaTime = boss_->GetDeltaTime();
-
-	/// ===生存タイマー更新=== ///                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
-	state_.lifeTimer -= deltaTime;
-
-	/// ===速度の更新=== ///
-	state_.bulletVelocity.y -= component.gravity * deltaTime;
-	bulletManager_->SetParabolicVelocity(state_.bulletVelocity);
-
-	/// ===着弾判定=== ///
-	isHitGround_ = component.enableGroundHit &&
-		(bulletManager_->GetParabolicBulletPosition().y <= groundYPos_) &&
-		(state_.bulletVelocity.y < 0.0f); 
-	// 着弾した場合の処理
-	if (isHitGround_) {
-		// 着弾位置の計算
-		hitPosition_ = bulletManager_->GetParabolicBulletPosition();
-		hitPosition_.y = groundYPos_;
-		// 波紋の生成
-		boss_->GetGroundOcean()->AddRipple(hitPosition_, 1.0f, 1.0f);
-		// Bulletの削除
-		bulletManager_->KillLatestParabolicBullets();
+		if (stopOnLanding_ && projectile.elapsed >= projectile.landingTime) {
+			boss_->GetBulletManager().UpdateParabolicBulletPosition(projectile.bulletId, projectile.target);
+			boss_->GetGroundOcean()->AddImpactSplash(projectile.target, 3.0f, 1.0f);
+			projectile.completed = true;
+		} else {
+			// 着地点までの直線に、発射点と着地点で高さがゼロになる放物線を加える。
+			Vector3 position = launchPosition_ + (projectile.target - launchPosition_)
+				* (projectile.elapsed / projectile.landingTime);
+			position.y += 0.5f * gravity_ * projectile.elapsed
+				* (projectile.landingTime - projectile.elapsed);
+			boss_->GetBulletManager().UpdateParabolicBulletPosition(projectile.bulletId, position);
+			if (projectile.elapsed >= projectile.flightDuration) {
+				projectile.completed = true;
+			}
+		}
+		allCompleted = allCompleted && projectile.completed;
 	}
 
-	// 終了条件チェック
-	if (state_.lifeTimer <= 0.0f || isHitGround_) {
+	if (allCompleted) {
 		phase_ = Phase::Finished;
 	}
-}
-
-///-------------------------------------------/// 
-/// 発射初速ベクトルを計算する。
-///-------------------------------------------///
-Vector3 BossParabolicShotState::CalcInitialVelocity(const Vector3 & from, const Vector3 & to) const {
-	// 角度をラジアンに変換するための定数
-	const float kDegToRad = Math::Pi() / 180.0f;
-
-	// コンポーネントのパラメータを取得
-	BossComponent::ParabolicShotAttackComponent component = boss_->GetComponentParameters().parabolicShotAttack;
-
-	// 水平方向のベクトルと距離
-	const Vector3 horizontal = { to.x - from.x, 0.0f, to.z - from.z };
-	const float   dx = Length(horizontal);
-	const float   dy = to.y - from.y;
-	// 発射角度の三角関数
-	const float cosTheta = std::cos(component.launchAngle * kDegToRad);
-	const float sinTheta = std::sin(component.launchAngle * kDegToRad);
-	const float tanTheta = (cosTheta > 1e-6f) ? (sinTheta / cosTheta) : 1e6f;
-	// 分母: dx*tanθ - dy
-	const float denom = dx * tanTheta - dy;
-
-	float v0 = 0.0f;
-	if (dx > 1e-3f && denom > 1e-3f) {
-		// 物理式から v0 を求める
-		const float cos2 = cosTheta * cosTheta;
-		const float numerator = component.gravity * dx * dx;
-		const float denomFull = 2.0f * cos2 * denom;
-		v0 = std::sqrt(numerator / denomFull);
-	} else {
-		// 水平速度上限を使用
-		v0 = (dx > 1e-3f) ? (component.maxHorizontalSpeed / (std::max)(cosTheta, 1e-3f)) : component.maxHorizontalSpeed;
-	}
-
-	// 水平速度上限を適用
-	const float hSpeed = v0 * cosTheta;
-	if (hSpeed > component.maxHorizontalSpeed) {
-		v0 = component.maxHorizontalSpeed / (std::max)(cosTheta, 1e-3f);
-	}
-
-	// 水平方向の単位ベクトル
-	const Vector3 hDir = (dx > 1e-6f) ? Vector3{ horizontal.x / dx, 0.0f, horizontal.z / dx } : Vector3{ 0.0f, 0.0f, 1.0f };
-
-	return Vector3{
-		hDir.x * v0 * cosTheta,
-		v0 * sinTheta,           // 上向き初速
-		hDir.z * v0 * cosTheta
-	};
 }

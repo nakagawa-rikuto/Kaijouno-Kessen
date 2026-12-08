@@ -1,31 +1,102 @@
 {
-    "advanced": {
-        "clearOnStop": true,
-        "colorGradient": {
+  "emitters": [
+    {
+      "billboard": true,
+      "blend": 2,
+      "colorKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            0.7599999904632568,
+            0.9200000166893005,
+            1.0,
+            0.7799999713897705
+          ]
+        },
+        {
+          "time": 0.3499999940395355,
+          "value": [
+            0.5600000023841858,
+            0.8299999833106995,
+            0.9800000190734863,
+            0.6399999856948853
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            0.44999998807907104,
+            0.699999988079071,
+            0.8999999761581421,
+            0.0
+          ]
+        }
+      ],
+      "enabled": true,
+      "modules": [
+        0,
+        2,
+        4,
+        5
+      ],
+      "name": "MovementDroplets",
+      "scaleKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            1.5,
+            1.5,
+            1.0,
+            0.0
+          ]
+        },
+        {
+          "time": 0.3499999940395355,
+          "value": [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            0.11999999731779099,
+            0.14000000059604645,
+            1.0,
+            0.0
+          ]
+        }
+      ],
+      "settings": {
+        "advanced": {
+          "clearOnStop": true,
+          "colorGradient": {
             "colorBlendCurve": 1.0,
-            "oscillateColor": true,
+            "oscillateColor": false,
             "primaryColor": [
-                0.20000000298023224,
-                0.800000011920929,
-                1.0,
-                1.0
+              0.20000000298023224,
+              0.800000011920929,
+              1.0,
+              1.0
             ],
             "secondaryColor": [
-                1.0,
-                0.8999999761581421,
-                0.30000001192092896,
-                1.0
+              1.0,
+              0.8999999761581421,
+              0.30000001192092896,
+              1.0
             ],
-            "useGradient": true
-        },
-        "emissionPattern": {
-            "particlesPerEmit": 6,
+            "useGradient": false
+          },
+          "emissionPattern": {
+            "particlesPerEmit": 5,
             "pattern": "Sphere",
             "patternAngle": 0.0,
             "patternRadius": 0.25
-        },
-        "isTrajectoryParticle": true,
-        "motion": {
+          },
+          "isTrajectoryParticle": false,
+          "motion": {
             "billboardRotationSpeed": 3.0,
             "enableBillboardRotation": false,
             "enableSwirling": false,
@@ -36,107 +107,112 @@
             "swirlingSpeed": 3.0,
             "useRotationInfluence": false,
             "velocityDamping": 0.949999988079071
-        },
-        "scaleAnimation": {
+          },
+          "scaleAnimation": {
             "endScale": 0.10000000149011612,
             "maxScale": 1.5,
             "startScale": 0.30000001192092896,
             "type": "Bounce"
+          },
+          "trailSpacing": 0.00800000037997961
         },
-        "trailSpacing": 0.00800000037997961
-    },
-    "appearance": {
-        "endColor": [
+        "appearance": {
+          "endColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ],
+          "endScale": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "startColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "startScaleMax": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "startScaleMin": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "texturePath": "circle2",
+          "useColorGradient": false,
+          "useScaleAnimation": false
+        },
+        "emission": {
+          "burstCount": 0,
+          "emissionRate": 100.0,
+          "frequency": 0.03999999910593033,
+          "isBurst": false,
+          "lifetimeMax": 0.699999988079071,
+          "lifetimeMin": 0.20000000298023224
+        },
+        "maxInstance": 300,
+        "modelName": "plane",
+        "name": "MovementDroplets",
+        "physics": {
+          "acceleration": [
             0.0,
-            1.0,
-            0.7843137383460999,
-            1.0
-        ],
-        "endScale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "startColor": [
             0.0,
-            0.5822784900665283,
-            1.0,
-            1.0
-        ],
-        "startScaleMax": [
+            0.0
+          ],
+          "explosionRange": [
             2.0,
-            2.0,
+            0.0,
             2.0
-        ],
-        "startScaleMin": [
-            0.10000000149011612,
-            0.10000000149011612,
-            0.10000000149011612
-        ],
-        "texturePath": "circle",
-        "useColorGradient": true,
-        "useScaleAnimation": true
-    },
-    "emission": {
-        "burstCount": 0,
-        "emissionRate": 50.0,
-        "frequency": 0.20999999344348907,
-        "isBurst": false,
-        "lifetimeMax": 0.800000011920929,
-        "lifetimeMin": 0.4000000059604645
-    },
-    "maxInstance": 200,
-    "modelName": "plane",
-    "name": "PlayerMove",
-    "physics": {
-        "acceleration": [
+          ],
+          "gravity": -11.399999618530273,
+          "upwardForce": 3.0,
+          "useRandomVelocity": true,
+          "velocityMax": [
+            5.0,
+            4.0,
+            5.0
+          ],
+          "velocityMin": [
+            -5.0,
+            2.0,
+            -5.0
+          ]
+        },
+        "rotation": {
+          "enableRotation": false,
+          "initialRotationMax": [
             0.0,
             0.0,
             0.0
-        ],
-        "explosionRange": [
+          ],
+          "initialRotationMin": [
             0.0,
             0.0,
             0.0
-        ],
-        "gravity": -10.0,
-        "upwardForce": 5.0,
-        "useRandomVelocity": true,
-        "velocityMax": [
-            10.0,
-            1.0,
-            10.0
-        ],
-        "velocityMin": [
-            -10.0,
-            1.0,
-            -10.0
-        ]
-    },
-    "rotation": {
-        "enableRotation": false,
-        "initialRotationMax": [
+          ],
+          "randomInitialRotation": false,
+          "randomRotation": false,
+          "rotationSpeedMax": [
             0.0,
             0.0,
             0.0
-        ],
-        "initialRotationMin": [
+          ],
+          "rotationSpeedMin": [
             0.0,
             0.0,
             0.0
-        ],
-        "randomInitialRotation": false,
-        "randomRotation": false,
-        "rotationSpeedMax": [
-            0.0,
-            0.0,
-            0.0
-        ],
-        "rotationSpeedMin": [
-            0.0,
-            0.0,
-            0.0
-        ]
-    },
-    "shape": "None"
+          ]
+        },
+        "shape": "None"
+      }
+    }
+  ],
+  "name": "PlayerMove",
+  "version": 2
 }

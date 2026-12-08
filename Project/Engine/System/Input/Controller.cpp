@@ -206,15 +206,15 @@ namespace MiiEngine {
 		Vector2 state = { 0.0f, 0.0f };
 		if (stickNo < 0 || stickNo >= XUSER_MAX_COUNT) return state;
 
-		// XInput のスティック値（-1.0f ～ 1.0f）
+		// XInput のスティック値
 		float lxXInput = static_cast<float>(currentState_[stickNo].Gamepad.sThumbLX) / NORMALIZE_RANGE;
 		float lyXInput = static_cast<float>(currentState_[stickNo].Gamepad.sThumbLY) / NORMALIZE_RANGE;
 
-		// DirectInput のスティック値（0 ～ 65535 → -1.0f ～ 1.0f に変換）
+		// DirectInput のスティック値
 		float lxDInput = (static_cast<float>(currentDIState_[stickNo].lX) - 32767.0f) / 32767.0f;
 		float lyDInput = (static_cast<float>(currentDIState_[stickNo].lY) - 32767.0f) / 32767.0f; // Y軸は反転
 
-		// デッドゾーン処理（微小な入力を無視）
+		// デッドゾーン処理
 		if (std::abs(lxXInput) < DEADZONE) lxXInput = 0.0f;
 		if (std::abs(lyXInput) < DEADZONE) lyXInput = 0.0f;
 		if (std::abs(lxDInput) < DEADZONE) lxDInput = 0.0f;
@@ -231,15 +231,15 @@ namespace MiiEngine {
 		Vector2 state = { 0.0f, 0.0f };
 		if (stickNo < 0 || stickNo >= XUSER_MAX_COUNT) return state;
 
-		// XInput のスティック値（-1.0f ～ 1.0f）
+		// XInput のスティック値
 		float rxXInput = static_cast<float>(currentState_[stickNo].Gamepad.sThumbRX) / NORMALIZE_RANGE;
 		float ryXInput = static_cast<float>(currentState_[stickNo].Gamepad.sThumbRY) / NORMALIZE_RANGE;
 
-		// DirectInput のスティック値（0 ～ 65535 → -1.0f ～ 1.0f に変換）
+		// DirectInput のスティック値
 		float rxDInput = (static_cast<float>(currentDIState_[stickNo].lRx) - 32767.0f) / 32767.0f;
 		float ryDInput = (static_cast<float>(currentDIState_[stickNo].lRy) - 32767.0f) / 32767.0f; // Y軸は反転
 
-		// デッドゾーン処理（微小な入力を無視）
+		// デッドゾーン処理
 		if (std::abs(rxXInput) < DEADZONE) rxXInput = 0.0f;
 		if (std::abs(ryXInput) < DEADZONE) ryXInput = 0.0f;
 		if (std::abs(rxDInput) < DEADZONE) rxDInput = 0.0f;
@@ -284,7 +284,7 @@ namespace MiiEngine {
 			return 0.0f;
 		}
 
-		// デッドゾーン処理（微小な入力を無視）
+		// デッドゾーン処理
 		if (std::abs(xInputValue) < DEADZONE) xInputValue = 0.0f;
 		if (std::abs(dInputValue) < DEADZONE) dInputValue = 0.0f;
 
@@ -372,7 +372,7 @@ namespace MiiEngine {
 		if (stickNo < 0 || stickNo >= XUSER_MAX_COUNT) return 0.0f;
 
 		switch (button) {
-			// XInput / DirectInput の LT（左トリガー）
+			// XInput / DirectInput の LT
 		case ControllerButtonType::LT:
 		{
 			float lTriggerDI = static_cast<float>(currentDIState_[stickNo].lZ) / 65535.0f;
@@ -380,7 +380,7 @@ namespace MiiEngine {
 			return std::max<float>(lTriggerX, std::clamp<float>(lTriggerDI, 0.0f, 1.0f));
 		}
 
-		// XInput / DirectInput の RT（右トリガー）
+		// XInput / DirectInput の RT
 		case ControllerButtonType::RT:
 		{
 			float rTriggerDI = static_cast<float>(currentDIState_[stickNo].lRz) / 65535.0f;
@@ -388,12 +388,12 @@ namespace MiiEngine {
 			return std::max<float>(rTriggerX, std::clamp<float>(rTriggerDI, 0.0f, 1.0f));
 		}
 
-		// XInput / DirectInput の LB（左バンパー）
+		// XInput / DirectInput の LB
 		case ControllerButtonType::LB:
 			return ((currentState_[stickNo].Gamepad.wButtons & XINPUT_GAMEPAD_LEFT_SHOULDER) ||
 				(currentDIState_[stickNo].rgbButtons[4] & 0x80)) ? 1.0f : 0.0f;
 
-			// XInput / DirectInput の RB（右バンパー）
+			// XInput / DirectInput の RB
 		case ControllerButtonType::RB:
 			return ((currentState_[stickNo].Gamepad.wButtons & XINPUT_GAMEPAD_RIGHT_SHOULDER) ||
 				(currentDIState_[stickNo].rgbButtons[5] & 0x80)) ? 1.0f : 0.0f;

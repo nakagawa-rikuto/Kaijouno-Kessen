@@ -25,7 +25,7 @@ namespace MiiEngine {
 		/// <summary>
 		/// 初期化処理、順数仮想関数
 		/// </summary>
-		/// <param name="modelName">初期化に使用するモデル名。</param>
+		/// <param name="modelName">初期化に使用するモデル名。</param> 
 		/// <param name="type">ライトの種類を表す値（LightType）。</param>
 		virtual void Initialize(const std::string& modelName, LightType type);
 
@@ -149,13 +149,19 @@ namespace MiiEngine {
 		// Getter用
 		mutable QuaternionTransform cachedWorldTransform_;
 		struct WorldTransformCacheDirtyTag {
-			mutable bool translate = false;
-			mutable bool rotate = false;
-			mutable bool scale = false;
+			mutable bool translate = true;
+			mutable bool rotate = true;
+			mutable bool scale = true;
 		};
 		WorldTransformCacheDirtyTag worldTransformCacheDirtyTag_;
 
 	private:
+
+		/// <summary>
+		/// ワールド行列の再構築
+		/// </summary>
+		void RebuildWorldMatrix();
+
 		/// <summary>
 		/// MaterialDataの書き込み処理
 		/// </summary>

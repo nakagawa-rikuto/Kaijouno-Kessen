@@ -55,6 +55,7 @@ namespace MiiEngine {
 	public: /// ===Getter=== ///
 		// Heap
 		ID3D12DescriptorHeap* GetDescriptorHeap() const;
+		ID3D12Resource* GetDepthBuffer(uint32_t index) const { return resource_[index].Get(); }
 		// CPU
 		D3D12_CPU_DESCRIPTOR_HANDLE GetCPUDescriptorHandle(uint32_t index) const;
 		// GPU

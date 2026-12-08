@@ -100,6 +100,10 @@ namespace MiiEngine {
                     objectData.classType = LevelData::ClassTypeLevel::None;
                 }
 
+                if (const auto density = object.find("buoyancy_density"); density != object.end() && density->is_number()) {
+                    objectData.buoyancyDensity = density->get<float>();
+                }
+
                 /// ===トランスフォームのパラメータ=== ///
                 // トランスフォームのパラメータ読み込み
                 nlohmann::json& transform = object["transform"];

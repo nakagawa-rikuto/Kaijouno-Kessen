@@ -34,6 +34,7 @@ namespace Service {
 		/// </summary>
 		/// <param name="volume"></param>
 		static void AllVolumeSound(float volume);
+		static float GetAllVolumeSound();
 
 		/// <summary>
 		/// 指定されたキーに対応するサウンドを指定したピッチで再生します。

@@ -64,7 +64,7 @@ namespace MiiEngine {
 
 	public: /// ===Setter=== ///
 		// Transform
-		void SetTranslate(const Vector3& translate);
+		virtual void SetTranslate(const Vector3& translate);
 		void SetRotate(const Quaternion& rotate);
 		void SetScale(const Vector3& scale);
 		// color

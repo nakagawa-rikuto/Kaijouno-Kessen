@@ -15,17 +15,23 @@ namespace MiiEngine {
 	class SRVManager;
 	class SceneView;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// ImGuiManager
 	///=====================================================///
 	class ImGuiManager {
 	public:
-
+		/// <summary>
+		/// ImGui 管理クラスを初期化前の状態にする。
+		/// </summary>
 		ImGuiManager();
+
+		/// <summary>
+		/// ImGui 管理クラスを破棄する。
+		/// </summary>
 		~ImGuiManager();
 
 		/// <summary>
-		/// 初期化処理
+		/// ImGui と Win32・Direct3D 12 のバックエンドを初期化し、日本語フォントを用意する。
 		/// </summary>
 		/// <param name="winApp">ウィンドウやアプリケーション固有の設定・状態を管理する WinApp オブジェクトへのポインタ。</param>
 		/// <param name="dxCommon">DirectX に関連する共通リソースや初期化処理を管理する DXCommon オブジェクトへのポインタ。</param>
@@ -33,31 +39,32 @@ namespace MiiEngine {
 		void Initialize(WinApp* winApp, DXCommon* dxCommon, SRVManager* srvManager);
 
 		/// <summary>
-		/// 終了処理
+		/// ImGui の描画バックエンドとコンテキストを終了する。
 		/// </summary>
 		void Finalize();
 
 		/// <summary>
-		/// 受付開始処理
+		/// ImGui のフレームを開始し、ドッキング領域を用意する。
 		/// </summary>
 		void Begin();
 
 		/// <summary>
-		/// 受付終了処理
+		/// ImGui の描画データを生成し、Direct3D 12 のコマンドリストに描画を記録する。
 		/// </summary>
 		void End();
 
 		/// <summary>
-		/// 描画処理
+		/// 登録済みのシーンビューの UI を描画する。
 		/// </summary>
 		void Draw();
 
 	public: /// ===Setter=== ///
-		// SceneViewの設定
+		/// <summary>
+		/// ImGui で描画するシーンビューへのポインターを設定する。
+		/// </summary>
 		void SetSceneView(SceneView* sceneView);
 
 	private:
-
 		WinApp* winApp_ = nullptr;
 		DXCommon* dxCommon_ = nullptr;
 		SRVManager* srvManager_ = nullptr;
@@ -65,14 +72,13 @@ namespace MiiEngine {
 
 	private:
 		/// <summary>
-		/// Dock付きUI描画処理
+		/// ビューポート全体にメニュー付きのドッキングウィンドウを描く。
 		/// </summary>
 		void DrawMainDockWindow();
 
 		/// <summary>
-		/// メニューバーの処理
+		/// ファイル操作と編集のメニュー項目を表示する。
 		/// </summary>
 		void MenuBar();
 	};
 }
-

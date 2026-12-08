@@ -3,6 +3,7 @@
 #include "application/Game/Object/StageObject/StageObject.h"
 #include "application/Game/Object/GameGround/Ground.h"
 #include "application/Game/Object/GameGround/GroundOcean.h"
+#include "MovementArea.h"
 //C++
 #include <string>
 #include <vector>
@@ -26,7 +27,7 @@ public:
 	/// <summary>
 	/// オブジェクトやシステムの状態を更新するための関数。
 	/// </summary>
-	void Update();
+	void Update(const Vector3& playerPosition);
 
 	/// <summary>
 	/// 指定したブレンドモードで描画を行う関数。デフォルトは BlendMode::kBlendModeAdd。
@@ -37,12 +38,14 @@ public:
 public: /// ===Getter=== ///
 	// GroundOceanの取得
 	GroundOcean* GetGroundOcean() const { return Oceans_.get(); }
+	const MovementArea& GetMovementArea() const { return movementArea_; }
 
 private:
 	// ステージオブジェクトのリスト
 	std::vector<std::unique_ptr<StageObject>> objects_; 
 	std::unique_ptr<GroundOcean> Oceans_;
 	std::vector<std::unique_ptr<Ground>> grounds_;
+	MovementArea movementArea_;
 
 private:
 

@@ -10,26 +10,29 @@
 /// ===前方宣言=== ///
 class BossBulletManager;
 
-///=====================================================/// 
+///=====================================================///
 /// BossOrbitingOrbsState
 ///=====================================================///
 class BossOrbitingOrbsState : public BossState  {
 public:
+	/// <summary>
+	/// 周回弾の発射ステートを破棄する。
+	/// </summary>
 	~BossOrbitingOrbsState() override = default;
 
 	/// <summary>
-	/// 初期化処理
+	/// ボスを停止させ、元の大きさを保存して予備動作を開始する。
 	/// </summary>
 	/// <param name="enemy">状態に入るボスエネミーへのポインタ。</param>
 	void Enter(BossEnemy* enemy) override;
 
 	/// <summary>
-	/// 更新処理
+	/// 大きさを変える予備動作を進め、ボスの周囲に周回弾を発生させる。
 	/// </summary>
 	void Update() override;
 
 	/// <summary>
-	/// 終了処理
+	/// ボスの大きさを復元し、周回弾攻撃のクールダウンを設定する。
 	/// </summary>
 	void Finalize() override;
 
@@ -57,4 +60,3 @@ private:
 	};
 	State state_;
 };
-

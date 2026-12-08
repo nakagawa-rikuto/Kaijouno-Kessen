@@ -2,6 +2,7 @@
 /// ===Include=== ///
 #include "application/Drawing/2d/Object2d.h"
 #include <memory>
+#include <vector>
 
 /// ===前方宣言=== ///
 namespace MiiEngine{
@@ -48,6 +49,7 @@ private:
 	/// ===Sprite=== ///
 	std::unique_ptr<Object2d> gameOverSprite_;  // ゲームオーバースプライト
 	std::unique_ptr<Object2d> blackSprite_;     // ブラックアウト用スプライト
+	std::vector<std::unique_ptr<Object2d>> customSprites_;
 
 	/// ===アニメーション制御=== ///
 	bool isCompleted_ = false;
@@ -58,9 +60,11 @@ private:
 	float blackAlpha_ = 0.0f;        // ブラックアウトの透明度
 	Vector2 shakeOffset_ = { 0.0f, 0.0f };      // シェイクのオフセット
 	Vector2 originalSpritePos_ = { 0.0f, 0.0f }; // スプライトの元の位置
+	Vector4 resultColor_{};
+	Vector4 blackoutColor_{};
 
 	/// ===カメラ制御=== ///
-	Vector3 initialCameraOffset_ = { 0.0f, 2.0f, -15.0f }; // カメラの初期オフセット
+	Vector3 initialCameraOffset_ = { 0.0f, 0.5f, -20.0f }; // カメラの初期Orbitingオフセット
 
 	/// ===フェーズ管理=== ///
 	enum class Phase {

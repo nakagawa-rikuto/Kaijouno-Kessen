@@ -38,6 +38,8 @@ public:
 	void Finalize() override;
 
 private:
+	void UpdateCameraLockOn();
+	void ResolveBeamShot(const Vector3& origin);
 
 	/// ===GameSceneUI=== ///
 	std::unique_ptr<GameSceneUI> ui_;
@@ -46,4 +48,5 @@ private:
 	std::unique_ptr<OptionUI> optionUI_;
 	// オプションがアクティブかどうか
 	bool isOptionActive_ = false;
+	float deltaTimeBeforePause_ = 0.0f;
 };

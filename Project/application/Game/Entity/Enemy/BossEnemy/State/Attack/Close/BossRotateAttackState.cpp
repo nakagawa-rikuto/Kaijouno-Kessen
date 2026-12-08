@@ -12,52 +12,52 @@
 // Math
 #include <Math/sMath.h>
 
-///-------------------------------------------/// 
-/// 開始時に呼び出す
+///-------------------------------------------///
+/// ボスを停止させ、回転攻撃の溜めとパーティクルを開始する
 ///-------------------------------------------///
 void BossRotateAttackState::Enter(BossEnemy* enemy) {
 	boss_ = enemy;
-	// velocityをリセット
+
+	// 前の行動で設定された移動速度をリセットする。
 	boss_->SetVelocity({ 0.0f, 0.0f, 0.0f });
+
 	// 攻撃開始
 	StartAttack();
+
 	// Particleの生成
 	Service::Particle::Emit("Boss", boss_->GetTransform().translate);
 }
 
-///-------------------------------------------///  
-/// 更新時に呼び出す
+///-------------------------------------------///
+/// 回転攻撃を進めてボスの向きと武器位置を反映し、終了後に移動へ戻る
 ///-------------------------------------------///
 void BossRotateAttackState::Update() {
-
-	/// ===時間の更新=== ///
+	// 時間の更新
 	UpdateTimer();
 
-	/// ===攻撃の更新=== ///
+	// 攻撃の更新
 	UpdateAttack();
 
-	/// ===結果の反映=== ///
-	// 回転を反映
+	// 攻撃中の姿勢をボスに反映する。
 	boss_->SetRotate(state_.rotate);
 
-	// 武器のオフセットを反映
+	// 攻撃フェーズに合わせて武器の位置を更新する。
 	boss_->GetWeapon().SetTranslate(state_.weaponPosition);
 
-	/// ===波紋の生成=== ///
+	// 波紋の生成
 	if (isAttacking_) {
-		boss_->GetGroundOcean()->AddRipple(boss_->GetWeapon().GetWorldTranslate(), 0.5f, 0.1f);
+		boss_->GetGroundOcean()->AddRipple(boss_->GetWeapon().GetWorldTranslate(), 0.5f, 1.0f);
 	}
 
-	/// ===Stateの変更=== ///
+	// 攻撃の終了を確認して移動ステートに戻る。
 	if (isFinished_) {
-		// BossMoveStateへ遷移
 		boss_->ChangeState(std::make_unique<BossMoveState>());
 		return;
 	}
 }
 
-///-------------------------------------------/// 
-/// 終了時に呼び出す
+///-------------------------------------------///
+/// パーティクルと武器を停止し、回転攻撃のクールダウンを設定する
 ///-------------------------------------------///
 void BossRotateAttackState::Finalize() {
 	// Particleの停止
@@ -66,14 +66,14 @@ void BossRotateAttackState::Finalize() {
 	// 武器を無効化
 	boss_->GetWeapon().SetActive(false);
 
-	// タイマーリセット
+	// 次に同じ攻撃を使えるまでのクールダウンを設定する。
 	boss_->SetRotateAttackCooldown();
 
 	BossState::Finalize();
 }
 
-///-------------------------------------------/// 
-/// 攻撃開始処理
+///-------------------------------------------///
+/// ボスの開始姿勢を保存し、回転攻撃の溜めを開始する
 ///-------------------------------------------///
 void BossRotateAttackState::StartAttack() {
 	if (phase_ != Phase::Idle && phase_ != Phase::Finished) return;
@@ -84,19 +84,19 @@ void BossRotateAttackState::StartAttack() {
 	isFinished_ = false;
 }
 
-///-------------------------------------------/// 
-/// タイマーの更新
+///-------------------------------------------///
+/// 現在フェーズの経過時間を進める
 ///-------------------------------------------///
 void BossRotateAttackState::UpdateTimer() {
-	/// ===タイマーの更新=== ///
+	// タイマーの更新
 	state_.phaseTimer += boss_->GetDeltaTime();
 }
 
-///-------------------------------------------/// 
-/// 攻撃の更新を実行
+///-------------------------------------------///
+/// 溜め・回転攻撃・姿勢の復帰をフェーズごとに進める
 ///-------------------------------------------///
 void BossRotateAttackState::UpdateAttack() {
-	/// ===Phase毎の処理=== ///
+	// 現在の攻撃フェーズに対応する処理を呼び出す。
 	switch (phase_) {
 	case BossRotateAttackState::Phase::WindUp:
 		UpdateWindUp();
@@ -110,63 +110,77 @@ void BossRotateAttackState::UpdateAttack() {
 	}
 }
 
-///-------------------------------------------/// 
-/// 予備動作の更新を実行
+///-------------------------------------------///
+/// 溜めの時間が経過したら武器を有効化する
 ///-------------------------------------------///
 void BossRotateAttackState::UpdateWindUp() {
-	// t
-	const float t = (boss_->GetComponentParameters().rotateAttack.windUpDuration > 0.0f) ? (std::min)(state_.phaseTimer / boss_->GetComponentParameters().rotateAttack.windUpDuration, 1.0f) : 1.0f;
+	const auto& component = boss_->GetComponentParameters().rotateAttack;
+
+	// フェーズの経過時間を進行率に変換する。
+	const float t = (component.windUpDuration > 0.0f)
+		? (std::min)(state_.phaseTimer / component.windUpDuration, 1.0f)
+		: 1.0f;
 
 	// フェーズ遷移
 	if (t >= 1.0f) {
 		// Particleの停止
 		Service::Particle::StopParticle("Boss");
+
 		// 武器を有効化
 		boss_->GetWeapon().SetActive(true);
+
 		// 攻撃フラグを立てる
 		isAttacking_ = true;
+
 		// 次のフェーズへ
 		state_.phaseTimer = 0.0f;
 		phase_ = Phase::Strike;
 	}
 }
 
-///-------------------------------------------/// 
-/// 攻撃の更新を実行
+///-------------------------------------------///
+/// ボスを Y 軸回りに回転させ、武器の位置を更新する
 ///-------------------------------------------///
 void BossRotateAttackState::UpdateStrike() {
-	// t
-	const float t = (boss_->GetComponentParameters().rotateAttack.strikeDuration > 0.0f) ? (std::min)(state_.phaseTimer / boss_->GetComponentParameters().rotateAttack.strikeDuration, 1.0f) : 1.0f;
+	const auto& component = boss_->GetComponentParameters().rotateAttack;
+
+	// フェーズの経過時間を進行率に変換する。
+	const float t = (component.strikeDuration > 0.0f)
+		? (std::min)(state_.phaseTimer / component.strikeDuration, 1.0f)
+		: 1.0f;
 
 	// Y軸ひねり
-	const Quaternion strikeYaw = Math::RotateY(boss_->GetComponentParameters().rotateAttack.strikeAngle * (Math::Pi() / 180.0f));
+	const Quaternion strikeYaw = Math::RotateY(component.strikeAngle * (Math::Pi() / 180.0f));
 	state_.rotate = Multiply(boss_->GetTransform().rotate, strikeYaw);
 
 	// 武器オフセット
-	state_.weaponPosition = boss_->GetComponentParameters().rotateAttack.weaponOffset;
+	state_.weaponPosition = component.weaponOffset;
 
 	// フェーズ遷移
 	if (t >= 1.0f) {
 		state_.phaseTimer = 0.0f;
 		phase_ = Phase::Recovery;
 	}
-
 }
 
-///-------------------------------------------/// 
-/// 回復の更新を実行
+///-------------------------------------------///
+/// ボスの回転と武器の位置を攻撃後の姿勢へ補間する
 ///-------------------------------------------///
 void BossRotateAttackState::UpdateRecovery() {
-	// t
-	const float t = (boss_->GetComponentParameters().rotateAttack.recoveryDuration > 0.0f) ? (std::min)(state_.phaseTimer / boss_->GetComponentParameters().rotateAttack.recoveryDuration, 1.0f) : 1.0f;
+	const auto& component = boss_->GetComponentParameters().rotateAttack;
+
+	// フェーズの経過時間を進行率に変換する。
+	const float t = (component.recoveryDuration > 0.0f)
+		? (std::min)(state_.phaseTimer / component.recoveryDuration, 1.0f)
+		: 1.0f;
 
 	// 回転の補間
-	const Quaternion strikeEndYaw = Math::RotateY(-boss_->GetComponentParameters().rotateAttack.strikeAngle * (Math::Pi() / 180.0f));
+	const Quaternion strikeEndYaw = Math::RotateY(-component.strikeAngle * (Math::Pi() / 180.0f));
 	const Quaternion strikeEndRot = Multiply(boss_->GetTransform().rotate, strikeEndYaw);
 	state_.rotate = Math::SLerp(strikeEndRot, boss_->GetTransform().rotate, t);
 
 	// 武器オフセット
-	state_.weaponPosition = boss_->GetComponentParameters().rotateAttack.weaponOffset;
+	state_.weaponPosition = component.weaponOffset;
 
 	// フェーズ遷移
 	if (t >= 1.0f) {

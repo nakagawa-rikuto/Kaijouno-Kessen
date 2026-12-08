@@ -27,6 +27,12 @@ namespace Service {
 		static void RemoveCollider(MiiEngine::Collider* collider);
 
 		/// <summary>
+		/// 削除リクエスト
+		/// </summary>
+		/// <param name="collider"></param>
+		static void RequestRemoveCollider(MiiEngine::Collider* collider);
+
+		/// <summary>
 		/// 指定されたコライダーを追加します。
 		/// </summary>
 		/// <param name="collider">追加するコライダーへのポインタ。</param>

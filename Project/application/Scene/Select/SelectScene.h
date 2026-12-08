@@ -5,6 +5,9 @@
 
 // OceanGround
 #include <application/Game/Object/GameGround/GroundOcean.h>
+#include "application/Game/Object/GameGround/OceanBuoyancy.h"
+#include <cstddef>
+#include <deque>
 
 ///=====================================================/// 
 /// セレクトシーン
@@ -36,5 +39,16 @@ private:/// ===メンバ変数=== ///
 	/// </summary>
 	
 	std::unique_ptr<GroundOcean> oceanGround_;
+	struct FloatingBox {
+		Object3d model;
+		OceanBuoyancy buoyancy;
+		MiiEngine::QuaternionTransform transform{};
+	};
+	std::deque<FloatingBox> floatingBoxes_;
+	float boxDensity_ = 0.55f;
+
+	void AddFloatingBox();
+	void ResetFloatingBox(FloatingBox& box, std::size_t index);
+	void EmitWaveAcrossBoxes();
 };
 

@@ -1,0 +1,389 @@
+{
+  "emitters": [
+    {
+      "billboard": false,
+      "blend": 2,
+      "colorKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        }
+      ],
+      "enabled": true,
+      "modules": [
+        3,
+        6
+      ],
+      "name": "Emitter1",
+      "scaleKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            0.5,
+            0.5,
+            0.5,
+            0.0
+          ]
+        }
+      ],
+      "settings": {
+        "advanced": {
+          "clearOnStop": true,
+          "colorGradient": {
+            "colorBlendCurve": 1.0,
+            "oscillateColor": false,
+            "primaryColor": [
+              0.20000000298023224,
+              0.800000011920929,
+              1.0,
+              1.0
+            ],
+            "secondaryColor": [
+              1.0,
+              0.8999999761581421,
+              0.30000001192092896,
+              1.0
+            ],
+            "useGradient": false
+          },
+          "emissionPattern": {
+            "particlesPerEmit": 5,
+            "pattern": "Sphere",
+            "patternAngle": 0.0,
+            "patternRadius": 0.25
+          },
+          "isTrajectoryParticle": false,
+          "motion": {
+            "billboardRotationSpeed": 3.0,
+            "enableBillboardRotation": false,
+            "enableSwirling": false,
+            "expansionRate": 0.800000011920929,
+            "followEmitter": true,
+            "followStrength": 1.0,
+            "rotationInfluence": 1.2000000476837158,
+            "swirlingSpeed": 3.0,
+            "useRotationInfluence": false,
+            "velocityDamping": 0.949999988079071
+          },
+          "scaleAnimation": {
+            "endScale": 0.10000000149011612,
+            "maxScale": 1.5,
+            "startScale": 0.30000001192092896,
+            "type": "Bounce"
+          },
+          "trailSpacing": 0.00800000037997961
+        },
+        "appearance": {
+          "endColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ],
+          "endScale": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "startColor": [
+            1.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "startScaleMax": [
+            10.0,
+            2.0,
+            10.0
+          ],
+          "startScaleMin": [
+            10.0,
+            2.0,
+            10.0
+          ],
+          "texturePath": "gradationLine",
+          "useColorGradient": false,
+          "useScaleAnimation": false
+        },
+        "emission": {
+          "burstCount": 1,
+          "emissionRate": 10.0,
+          "frequency": 0.5,
+          "isBurst": true,
+          "lifetimeMax": 100.0,
+          "lifetimeMin": 100.0
+        },
+        "maxInstance": 1,
+        "modelName": "plane",
+        "name": "NewParticle",
+        "physics": {
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "explosionRange": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "gravity": 0.0,
+          "upwardForce": 0.0,
+          "useRandomVelocity": true,
+          "velocityMax": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityMin": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rotation": {
+          "enableRotation": false,
+          "initialRotationMax": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "initialRotationMin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "randomInitialRotation": false,
+          "randomRotation": false,
+          "rotationSpeedMax": [
+            0.0,
+            2.6500000953674316,
+            0.0
+          ],
+          "rotationSpeedMin": [
+            0.0,
+            2.5999999046325684,
+            0.0
+          ]
+        },
+        "shape": "Cylinder"
+      }
+    },
+    {
+      "billboard": false,
+      "blend": 2,
+      "colorKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            1.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "enabled": true,
+      "modules": [
+        6
+      ],
+      "name": "Emitter 2",
+      "scaleKeys": [
+        {
+          "time": 0.0,
+          "value": [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        },
+        {
+          "time": 1.0,
+          "value": [
+            0.5,
+            0.5,
+            0.5,
+            0.0
+          ]
+        }
+      ],
+      "settings": {
+        "advanced": {
+          "clearOnStop": true,
+          "colorGradient": {
+            "colorBlendCurve": 1.0,
+            "oscillateColor": false,
+            "primaryColor": [
+              0.20000000298023224,
+              0.800000011920929,
+              1.0,
+              1.0
+            ],
+            "secondaryColor": [
+              1.0,
+              0.8999999761581421,
+              0.30000001192092896,
+              1.0
+            ],
+            "useGradient": false
+          },
+          "emissionPattern": {
+            "particlesPerEmit": 5,
+            "pattern": "Sphere",
+            "patternAngle": 0.0,
+            "patternRadius": 0.25
+          },
+          "isTrajectoryParticle": false,
+          "motion": {
+            "billboardRotationSpeed": 3.0,
+            "enableBillboardRotation": false,
+            "enableSwirling": false,
+            "expansionRate": 0.800000011920929,
+            "followEmitter": true,
+            "followStrength": 1.0,
+            "rotationInfluence": 1.2000000476837158,
+            "swirlingSpeed": 3.0,
+            "useRotationInfluence": false,
+            "velocityDamping": 0.949999988079071
+          },
+          "scaleAnimation": {
+            "endScale": 0.10000000149011612,
+            "maxScale": 1.5,
+            "startScale": 0.30000001192092896,
+            "type": "Bounce"
+          },
+          "trailSpacing": 0.00800000037997961
+        },
+        "appearance": {
+          "endColor": [
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ],
+          "endScale": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "startColor": [
+            1.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "startScaleMax": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "startScaleMin": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "texturePath": "Particle",
+          "useColorGradient": false,
+          "useScaleAnimation": false
+        },
+        "emission": {
+          "burstCount": 1,
+          "emissionRate": 340.0,
+          "frequency": 0.019999999552965164,
+          "isBurst": true,
+          "lifetimeMax": 100.0,
+          "lifetimeMin": 100.0
+        },
+        "maxInstance": 1,
+        "modelName": "plane",
+        "name": "NewParticle",
+        "physics": {
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "explosionRange": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "gravity": 0.0,
+          "upwardForce": 0.0,
+          "useRandomVelocity": true,
+          "velocityMax": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityMin": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rotation": {
+          "enableRotation": false,
+          "initialRotationMax": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "initialRotationMin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "randomInitialRotation": false,
+          "randomRotation": false,
+          "rotationSpeedMax": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotationSpeedMin": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "shape": "Circle"
+      }
+    }
+  ],
+  "name": "DiveArea",
+  "version": 2
+}

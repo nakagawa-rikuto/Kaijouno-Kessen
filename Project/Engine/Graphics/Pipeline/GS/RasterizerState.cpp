@@ -12,6 +12,8 @@ namespace MiiEngine {
 		{ PipelineType::Obj3D,				D3D12_CULL_MODE_BACK },
 		{ PipelineType::PrimitiveSkyBox,    D3D12_CULL_MODE_NONE },
 		{ PipelineType::FFTOcean,			D3D12_CULL_MODE_BACK },
+		{ PipelineType::GerstnerOcean,      D3D12_CULL_MODE_NONE },
+		{ PipelineType::UnderwaterOcean,    D3D12_CULL_MODE_NONE },
 		{ PipelineType::Particle,			D3D12_CULL_MODE_NONE },
 		{ PipelineType::Skinning3D,			D3D12_CULL_MODE_BACK },
 		{ PipelineType::Line3D,				D3D12_CULL_MODE_NONE },

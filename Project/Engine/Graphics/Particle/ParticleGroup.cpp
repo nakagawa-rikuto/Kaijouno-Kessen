@@ -1,150 +1,231 @@
 #include "ParticleGroup.h"
 #include "ParticleFactory.h"
-// Camera
 #include "Engine/Camera/Base/CameraCommon.h"
-// Service
-#include "Service/GraphicsResourceGetter.h"
-#include "Service/Camera.h"
-#include "Service/DeltaTime.h"
-// Math
-#include "Math/sMath.h"
 #include "Math/MatrixMath.h"
 #include "Math/TransformationMath.h"
-// c++
+#include "Math/sMath.h"
+#include "Service/Camera.h"
+#include "Service/DeltaTime.h"
+#include "Service/GraphicsResourceGetter.h"
+#include <algorithm>
+#include <cmath>
 #include <numbers>
 
 namespace MiiEngine {
-    ///-------------------------------------------/// 
-    /// デストラクタ
     ///-------------------------------------------///
-    ParticleGroup::~ParticleGroup() {
-        group_.particles.clear();
-        group_.particle.reset();
-    }
+    /// 描画リソースと子エミッターを解放する
+    ///-------------------------------------------///
+    ParticleGroup::~ParticleGroup() = default;
 
-    ///-------------------------------------------/// 
-    /// 初期化（パラメータ駆動型）
+    ///-------------------------------------------///
+    /// 指定位置に単一エミッターを初期化する
     ///-------------------------------------------///
     void ParticleGroup::Initialize(const Vector3& translate, const ParticleDefinition& definition) {
-        /// ===定義を保存=== ///
+        InitializeEmitter(translate, definition, std::nullopt);
+    }
+
+    ///-------------------------------------------///
+    /// エフェクト定義から有効なエミッターを作り、位置と乱数シードを設定する
+    ///-------------------------------------------///
+    void ParticleGroup::Initialize(const Vector3& translate, const ParticleEffectDefinition& effect,
+        std::optional<uint32_t> seed) {
+        // 旧形式の定義では単一のエミッターとして初期化する。
+        if (effect.legacy) {
+            InitializeEmitter(translate, effect.emitters.front().settings, seed);
+            definition_.name = effect.name;
+            return;
+        }
+        isEffect_ = true;
+        definition_.name = effect.name;
+        emitterPosition_ = translate;
+
+        // 有効な定義だけを子エミッターに展開し、固定シード指定時は子ごとにずらす。
+        for (const auto& emitter : effect.emitters) {
+            if (!emitter.enabled) continue;
+
+            auto child = std::make_unique<ParticleGroup>();
+            child->emitter_ = emitter;
+            child->InitializeEmitter(translate, emitter.settings, seed);
+            emitters_.push_back(std::move(child));
+            if (seed) ++*seed;
+        }
+    }
+
+    ///-------------------------------------------///
+    /// 容量と乱数生成器を設定し、単一エミッターの描画リソースを用意する
+    ///-------------------------------------------///
+    void ParticleGroup::InitializeEmitter(const Vector3& translate, const ParticleDefinition& definition,
+        std::optional<uint32_t> seed) {
+        // 定義と乱数シードを設定し、GPU が一度に更新できる粒子数に容量を収める。
         definition_ = definition;
+        randomEngine_.seed(seed ? *seed : std::random_device{}());
+        constexpr uint32_t kMaxDispatchParticles = D3D12_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION * 64u;
+        capacity_ = (std::min)(definition_.maxInstance, kMaxDispatchParticles);
+        emitterPosition_ = previousEmitterPosition_ = translate;
 
-        /// ===乱数生成器の初期化=== ///
-        std::random_device seedGenerator;
-        randomEngine_.seed(seedGenerator());
-
-        /// ===最大パーティクル数の設定=== ///
-        group_.maxInstance = definition_.maxInstance;
-        group_.numInstance = 0;
-
-        /// ===トランスフォームの初期化=== ///
-        group_.transform = { {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, translate };
-        group_.cameraTransform = {
-           {1.0f, 1.0f, 1.0f},
-           {std::numbers::pi_v<float> / 3.0f, std::numbers::pi_v<float>, 0.0f},
-           {0.0f, 23.0f, 10.0f}
-        };
-
-        /// 軌跡用の初期化
-        group_.previousEmitterPosition = translate;
-        group_.previousEmitterRotation = { 0.0f, 0.0f, 0.0f };
-        group_.trajectoryTimer = 0.0f;
-
-        /// ===パーティクルグループの初期化=== ///
-        InstancingInit(definition_.modelName, translate, group_.maxInstance, definition_.shape);
-
-        /// ===Cameraの設定=== ///
-        group_.camera = Service::Camera::GetActiveCamera();
-
-        /// ===発生タイマーの初期化=== ///
-        group_.frequencyTimer = 0.0f;
-        group_.hasEmitted = false;
-
-        // デルタタイムの取得
-        kDeltaTime_ = Service::DeltaTime::GetDeltaTime();
-
-        // テクスチャの設定
+        // 形状とテクスチャに対応する描画リソースを初期化する。
+        renderer_ = std::make_unique<ParticleSetUp>();
+        renderer_->Initialize(definition_.modelName, (std::max)(capacity_, 1u), definition_.shape);
         if (!definition_.appearance.texturePath.empty()) {
             SetTexture(definition_.appearance.texturePath);
         }
 
-        // 
+        // バーストなどの初回更新を準備する。
         Update();
     }
 
-    ///-------------------------------------------/// 
-    /// 更新
+    ///-------------------------------------------///
+    /// 粒子の寿命と発生を進め、GPU で実行する次の更新データを準備する
     ///-------------------------------------------///
     void ParticleGroup::Update() {
-        // デルタタイムの取得
-        kDeltaTime_ = Service::DeltaTime::GetDeltaTime();
-
-        // 停止中の場合は新規発生を止めて、既存パーティクルの寿命を短縮
-        if (isStopped_) {
-            // 既存のパーティクルの寿命を強制終了
-            for (auto& particle : group_.particles) {
-                particle.currentTime = particle.lifeTime;  // 即座に寿命を終了させる
-            }
-            // パーティクルの更新のみ実行（発生処理はスキップ）
-            UpdateParticles();
+        // エフェクト全体の更新は各子エミッターへ委ねる。
+        if (isEffect_) {
+            for (const auto& emitter : emitters_) emitter->Update();
             return;
         }
 
-        // 通常時の処理
-        // パーティクルの発生処理
-        Emit();
+        // 停止中の単一エミッターは寿命と未処理の更新を消去する。
+        if (isStopped_) {
+            lifetimes_.clear();
+            pendingStepCount_ = 0;
+            return;
+        }
 
-        // パーティクルの更新処理
-        UpdateParticles();
+        // 経過時間から発生数を求め、必要な場合だけ GPU 更新用の入力を準備する。
+        const float deltaTime = Service::DeltaTime::GetDeltaTime();
+        const uint32_t spawnCount = GetEmissionCount(deltaTime);
+        if (!lifetimes_.empty() || spawnCount > 0) {
+            if (pendingStepCount_ == pendingSteps_.size()) {
+                pendingSteps_.emplace_back();
+            }
+            auto& step = pendingSteps_[pendingStepCount_];
+            step.sources.clear();
+            step.spawns.clear();
+
+            // 生存順を詰め直し、半透明描画時も従来の発生順を維持する。
+            uint32_t aliveCount = 0;
+            const auto previousCount = static_cast<uint32_t>(lifetimes_.size());
+            for (uint32_t source = 0; source < previousCount; ++source) {
+                auto lifetime = lifetimes_[source];
+                if (lifetime.age < lifetime.duration) {
+                    lifetime.age += deltaTime;
+                    lifetimes_[aliveCount++] = lifetime;
+                    step.sources.push_back(source);
+                }
+            }
+            lifetimes_.resize(aliveCount);
+
+            // 有効な寿命の新規粒子を、生存粒子の後ろに追加する。
+            for (uint32_t index = 0; index < spawnCount; ++index) {
+                const auto particle = MakeParticle();
+                if (particle.lifeTime > 0.0f) {
+                    lifetimes_.push_back({ deltaTime, particle.lifeTime });
+                    step.sources.push_back(ParticleStep::kSpawn | static_cast<uint32_t>(step.spawns.size()));
+                    step.spawns.push_back(particle);
+                }
+            }
+
+            // 更新対象があれば定数とモジュールを記録し、描画時の処理に積む。
+            if (step.sources.empty()) {
+                pendingStepCount_ = 0;
+            } else {
+                step.constants = MakeStepConstants(deltaTime);
+                step.constants.count = static_cast<uint32_t>(step.sources.size());
+                if (emitter_) {
+                    auto& program = step.program;
+                    program.count = static_cast<uint32_t>(emitter_->modules.size());
+                    program.colorCount = static_cast<uint32_t>(emitter_->colorKeys.size());
+                    program.scaleCount = static_cast<uint32_t>(emitter_->scaleKeys.size());
+                    std::ranges::copy(emitter_->modules, program.modules.begin());
+                    std::ranges::copy(emitter_->colorKeys, program.colorKeys.begin());
+                    std::ranges::copy(emitter_->scaleKeys, program.scaleKeys.begin());
+                }
+                ++pendingStepCount_;
+            }
+        }
+
+        // 次のフレームで追従量を計算できるよう現在の位置と回転を保存する。
+        previousEmitterPosition_ = emitterPosition_;
+        previousEmitterRotation_ = emitterRotation_;
     }
 
-    ///-------------------------------------------/// 
-    /// 描画
+    ///-------------------------------------------///
+    /// 保留中の GPU 更新を実行し、カメラの行列を使って生存粒子を描画する
     ///-------------------------------------------///
     void ParticleGroup::Draw(BlendMode mode) {
-        if (group_.numInstance > 0) {
-            group_.particle->Draw(group_.numInstance, mode);
+        if (isEffect_) {
+            for (const auto& emitter : emitters_) emitter->Draw(mode);
+            return;
         }
+        if (isStopped_ || lifetimes_.empty()) {
+            return;
+        }
+
+        // 蓄積した更新を順に GPU へ送り、最後のバッファを描画に使う。
+        for (size_t index = 0; index < pendingStepCount_; ++index) {
+            renderer_->Simulate(pendingSteps_[index]);
+        }
+        pendingStepCount_ = 0;
+
+        // アクティブカメラから参照行列とビルボード用の回転を取得する。
+        Matrix4x4 viewProjection{};
+        Vector3 cameraRotation{};
+        if (const auto* camera = Service::Camera::GetActiveCamera()) {
+            viewProjection = camera->GetViewProjectionMatrix();
+            if (emitter_ ? emitter_->billboard : definition_.shape == shapeType::kNone) {
+                cameraRotation = Math::QuaternionToEuler(camera->GetRotate());
+            }
+        } else {
+            // アクティブカメラがない場合は既定の視点を使う。
+            const auto view = Math::Inverse4x4(Math::MakeAffineEulerMatrix(
+                { 1.0f, 1.0f, 1.0f }, { std::numbers::pi_v<float> / 3.0f, std::numbers::pi_v<float>, 0.0f },
+                { 0.0f, 23.0f, 10.0f }));
+            const auto projection = Math::MakePerspectiveFovMatrix(0.45f,
+                static_cast<float>(Service::GraphicsResourceGetter::GetWindowWidth()) /
+                static_cast<float>(Service::GraphicsResourceGetter::GetWindowHeight()), 0.1f, 100.0f);
+            viewProjection = Multiply(view, projection);
+        }
+
+        // 生存粒子数と指定されたブレンドモードで描画する。
+        renderer_->Draw(GetActiveParticleCount(), emitter_ ? emitter_->blend : mode, viewProjection, cameraRotation);
     }
 
-    ///-------------------------------------------/// 
-    /// 停止処理
     ///-------------------------------------------///
-    void ParticleGroup::Stop() { isStopped_ = true; }
+    /// グループと子エミッターの発生・描画を停止する
+    ///-------------------------------------------///
+    void ParticleGroup::Stop() {
+        isStopped_ = true;
+        for (const auto& emitter : emitters_) emitter->Stop();
+    }
 
-    ///-------------------------------------------/// 
-    /// 終了判定
+    ///-------------------------------------------///
+    /// グループを管理一覧から取り除ける状態か判定する
     ///-------------------------------------------///
     bool ParticleGroup::IsFinish() const {
-        // 停止されている場合、全パーティクルが消えたら終了
-        if (isStopped_) {
-            return group_.particles.empty();
+        if (isEffect_) {
+            return std::ranges::all_of(emitters_, [](const auto& emitter) { return emitter->IsFinish(); });
         }
-
-        // バーストモードの場合は全パーティクルが消えたらtrue
-        if (definition_.emission.isBurst) {
-            return group_.particles.empty() && group_.hasEmitted;
-        }
-
-        // 連続発生モードの場合は常にfalse（手動で停止する必要がある）
-        return false;
+        return lifetimes_.empty() && (isStopped_ || (definition_.emission.isBurst && hasEmitted_));
     }
 
-    ///-------------------------------------------/// 
-    /// 停止判定
+    ///-------------------------------------------///
+    /// グループに停止が指示されているかを返す
     ///-------------------------------------------///
     bool ParticleGroup::IsStopped() const { return isStopped_; }
 
-    ///-------------------------------------------/// 
-    /// Setter
     ///-------------------------------------------///
-    // テクスチャ設定
+    /// 描画リソースと子エミッターのテクスチャを指定名で設定する
+    ///-------------------------------------------///
     void ParticleGroup::SetTexture(const std::string& fileName) {
-        if (group_.particle) {
-            group_.particle->SetTexture(fileName);
+        for (const auto& emitter : emitters_) emitter->SetTexture(fileName);
+        if (renderer_) {
+            renderer_->SetTexture(fileName);
         }
     }
-    // パーティクル定義設定
+
+    ///-------------------------------------------///
+    /// 粒子の定義を差し替え、テクスチャが指定されていれば反映する
+    ///-------------------------------------------///
     void ParticleGroup::SetDefinition(const ParticleDefinition& definition) {
         definition_ = definition;
 
@@ -153,367 +234,185 @@ namespace MiiEngine {
             SetTexture(definition_.appearance.texturePath);
         }
     }
-    // パラメーター変更
+
+    ///-------------------------------------------///
+    /// パラメータの値を現在の定義、更新モジュール、子エミッターに反映する
+    ///-------------------------------------------///
     void ParticleGroup::SetParameter(ParticleParameter param, float value) {
-        // 実行時にパラメータを変更
-        switch (param) {
-            // 物理パラメータ
-        case ParticleParameter::Gravity:
-            definition_.physics.gravity = value;
-            break;
-        case ParticleParameter::ExplosionRadiusX:
-            definition_.physics.explosionRange.x = value;
-            break;
-        case ParticleParameter::ExplosionRadiusY:
-            definition_.physics.explosionRange.y = value;
-            break;
-        case ParticleParameter::ExplosionRadiusZ:
-            definition_.physics.explosionRange.z = value;
-            break;
-        case ParticleParameter::UpwardForce:
-            definition_.physics.upwardForce = value;
-            break;
-        case ParticleParameter::AccelerationX:
-            definition_.physics.acceleration.x = value;
-            break;
-        case ParticleParameter::AccelerationY:
-            definition_.physics.acceleration.y = value;
-            break;
-        case ParticleParameter::AccelerationZ:
-            definition_.physics.acceleration.z = value;
-            break;
-
-            // 発生パラメータ
-        case ParticleParameter::EmissionRate:
-            definition_.emission.emissionRate = value;
-            break;
-        case ParticleParameter::Frequency:
-            definition_.emission.frequency = value;
-            break;
-        case ParticleParameter::LifetimeMin:
-            definition_.emission.lifetimeMin = value;
-            break;
-        case ParticleParameter::LifetimeMax:
-            definition_.emission.lifetimeMax = value;
-            break;
-        case ParticleParameter::BurstCount:
-            definition_.emission.burstCount = static_cast<uint32_t>(value);
-            break;
-
-            // 見た目パラメータ
-        case ParticleParameter::StartColorR:
-            definition_.appearance.startColor.x = value;
-            break;
-        case ParticleParameter::StartColorG:
-            definition_.appearance.startColor.y = value;
-            break;
-        case ParticleParameter::StartColorB:
-            definition_.appearance.startColor.z = value;
-            break;
-        case ParticleParameter::StartColorA:
-            definition_.appearance.startColor.w = value;
-            break;
-        case ParticleParameter::EndColorR:
-            definition_.appearance.endColor.x = value;
-            break;
-        case ParticleParameter::EndColorG:
-            definition_.appearance.endColor.y = value;
-            break;
-        case ParticleParameter::EndColorB:
-            definition_.appearance.endColor.z = value;
-            break;
-        case ParticleParameter::EndColorA:
-            definition_.appearance.endColor.w = value;
-            break;
-
-            // 回転パラメータ
-        case ParticleParameter::RotationSpeedX:
-            definition_.rotation.rotationSpeedMin.x = value;
-            break;
-        case ParticleParameter::RotationSpeedY:
-            definition_.rotation.rotationSpeedMin.y = value;
-            break;
-        case ParticleParameter::RotationSpeedZ:
-            definition_.rotation.rotationSpeedMin.z = value;
-            break;
-
-            // 速度パラメータ
-        case ParticleParameter::VelocityMinX:
-            definition_.physics.velocityMin.x = value;
-            break;
-        case ParticleParameter::VelocityMinY:
-            definition_.physics.velocityMin.y = value;
-            break;
-        case ParticleParameter::VelocityMinZ:
-            definition_.physics.velocityMin.z = value;
-            break;
-        case ParticleParameter::VelocityMaxX:
-            definition_.physics.velocityMax.x = value;
-            break;
-        case ParticleParameter::VelocityMaxY:
-            definition_.physics.velocityMax.y = value;
-            break;
-        case ParticleParameter::VelocityMaxZ:
-            definition_.physics.velocityMax.z = value;
-            break;
-        }
+        definition_.SetParameter(param, value);
+        if (emitter_) emitter_->SetParameter(param, value);
+        for (const auto& emitter : emitters_) emitter->SetParameter(param, value);
     }
-    // エミッタ位置設定
+
+    ///-------------------------------------------///
+    /// エミッターと子エミッターの発生位置を設定する
+    ///-------------------------------------------///
     void ParticleGroup::SetEmitterPosition(const Vector3& position) {
-        group_.previousEmitterPosition = group_.transform.translate;
-        group_.transform.translate = position;
-    }
-    // 
-    void ParticleGroup::MoveEmitterPosition(const Vector3& offset) { group_.transform.translate += offset; }
-    // エミッタ回転設定
-    void ParticleGroup::SetEmitterRotate(const Vector3& rotate) {
-        group_.previousEmitterRotation = group_.transform.rotate;
-        group_.transform.rotate = rotate;
+        emitterPosition_ = position;
+        for (const auto& emitter : emitters_) emitter->SetEmitterPosition(position);
     }
 
-    ///-------------------------------------------/// 
-    /// Getter
+    ///-------------------------------------------///
+    /// 現在の発生位置に指定した移動量を加える
+    ///-------------------------------------------///
+    void ParticleGroup::MoveEmitterPosition(const Vector3& offset) {
+        SetEmitterPosition(emitterPosition_ + offset);
+    }
+
+    ///-------------------------------------------///
+    /// エミッターと子エミッターの回転を設定する
+    ///-------------------------------------------///
+    void ParticleGroup::SetEmitterRotate(const Vector3& rotate) {
+        emitterRotation_ = rotate;
+        for (const auto& emitter : emitters_) emitter->SetEmitterRotate(rotate);
+    }
+
+    ///-------------------------------------------///
+    /// 現在の粒子定義への読み取り専用参照を返す
     ///-------------------------------------------///
     const ParticleDefinition& ParticleGroup::GetDefinition() const { return definition_; }
-    uint32_t ParticleGroup::GetActiveParticleCount() const { return static_cast<uint32_t>(group_.particles.size()); }
-    const Vector3& ParticleGroup::GetEmitterPosition() const { return group_.transform.translate; }
 
-    ///-------------------------------------------/// 
-    /// インスタンシング初期化
     ///-------------------------------------------///
-    void ParticleGroup::InstancingInit(const std::string& modelName, const Vector3& translate, const uint32_t maxInstance, shapeType type) {
-        /// ===パーティクルグループの初期化=== ///
-        group_.particle = std::make_unique<ParticleSetUp>();
-        group_.particle->Initialize(modelName, maxInstance, type);
-        translate;
+    /// グループと子エミッターの生存粒子数を合計する
+    ///-------------------------------------------///
+    uint32_t ParticleGroup::GetActiveParticleCount() const {
+        uint32_t count = static_cast<uint32_t>(lifetimes_.size());
+        for (const auto& emitter : emitters_) count += emitter->GetActiveParticleCount();
+        return count;
     }
 
-    ///-------------------------------------------/// 
-    /// インスタンシング更新
     ///-------------------------------------------///
-    void ParticleGroup::InstancingUpdate(std::list<ParticleData>::iterator it) {
-        // ワールド行列とWVP行列の計算
-        Matrix4x4 worldMatrix = Math::MakeAffineEulerMatrix(
-            it->transform.scale,
-            it->transform.rotate,
-            it->transform.translate);
-        Matrix4x4 wvpMatrix;
-
-        // カメラが存在する場合はWVP行列を計算
-        if (group_.camera) {
-            const Matrix4x4& viewProjectionMatrix = group_.camera->GetViewProjectionMatrix();
-            wvpMatrix = Multiply(worldMatrix, viewProjectionMatrix);
-        } else {
-            Matrix4x4 viewMatrix = Math::Inverse4x4(
-                Math::MakeAffineEulerMatrix(
-                    group_.cameraTransform.scale,
-                    group_.cameraTransform.rotate,
-                    group_.cameraTransform.translate));
-            Matrix4x4 projectionMatrix = Math::MakePerspectiveFovMatrix(
-                0.45f,
-                static_cast<float>(Service::GraphicsResourceGetter::GetWindowWidth()) /
-                static_cast<float>(Service::GraphicsResourceGetter::GetWindowHeight()),
-                0.1f, 100.0f);
-            wvpMatrix = Multiply(worldMatrix, Multiply(viewMatrix, projectionMatrix));
-        }
-
-        // インスタンシングデータを設定
-        group_.particle->SetInstancingData(group_.numInstance, it->color, wvpMatrix, worldMatrix);
-        ++group_.numInstance;
-    }
-
-    ///-------------------------------------------/// 
-    /// パーティクル生成（パラメータ駆動型）
+    /// エミッターの現在の発生位置を返す
     ///-------------------------------------------///
-    ParticleData ParticleGroup::MakeParticle(const Vector3& translate) {
-        // 基本パーティクルを生成
-        ParticleData particle = ParticleFactory::CreateParticle(definition_, randomEngine_, translate);
+    const Vector3& ParticleGroup::GetEmitterPosition() const { return emitterPosition_; }
 
-        // 軌跡モードの場合、エミッタの回転を考慮
+    ///-------------------------------------------///
+    /// 粒子を生成し、軌跡モードではエミッターの回転を適用する
+    ///-------------------------------------------///
+    ParticleData ParticleGroup::MakeParticle() {
+        auto particle = ParticleFactory::CreateParticle(definition_, randomEngine_, emitterPosition_);
+
+        // 軌跡モードでは発生点からのずれと速度をエミッターの向きに合わせる。
         if (definition_.advanced.isTrajectoryParticle) {
-            // エミッタの回転をクォータニオンに変換
-            Quaternion emitterQuat = Math::EulerToQuaternion(group_.transform.rotate);
-
-            // 発生位置のオフセットをエミッタの回転空間で適用
-            Vector3 localOffset = particle.transform.translate - translate;
-            Vector3 worldOffset = Math::RotateVector(localOffset, emitterQuat);
-            particle.transform.translate = translate + worldOffset;
-
-            // 初速度もエミッタの回転を適用
-            particle.velocity = Math::RotateVector(particle.velocity, emitterQuat);
-
-            // パーティクル自体の初期回転もエミッタに合わせる
+            const auto emitter = Math::EulerToQuaternion(emitterRotation_);
+            particle.position = emitterPosition_ + Math::RotateVector(particle.position - emitterPosition_, emitter);
+            particle.velocity = Math::RotateVector(particle.velocity, emitter);
             if (definition_.rotation.enableRotation) {
-                Quaternion particleRot = Math::EulerToQuaternion(particle.transform.rotate);
-                Quaternion finalRot = Multiply(emitterQuat, particleRot);
-                particle.transform.rotate = Math::QuaternionToEuler(finalRot);
+                particle.rotation = Math::QuaternionToEuler(Multiply(emitter, Math::EulerToQuaternion(particle.rotation)));
             }
         }
-
         return particle;
     }
 
-    ///-------------------------------------------/// 
-    /// パーティクル発生処理
     ///-------------------------------------------///
-    void ParticleGroup::Emit() {
-        // 軌跡パーティクルモード
+    /// 発生方式・経過時間・空き容量に応じて、今回の発生数を求める
+    ///-------------------------------------------///
+    uint32_t ParticleGroup::GetEmissionCount(float deltaTime) {
+        const uint32_t available = capacity_ - GetActiveParticleCount();
+
+        // 軌跡では発生間隔に達し、前回の位置から移動している場合に発生させる。
         if (definition_.advanced.isTrajectoryParticle) {
-            group_.trajectoryTimer += kDeltaTime_;
-
-            if (group_.trajectoryTimer >= definition_.advanced.trailSpacing) {
-                // エミッタが移動している場合のみ発生
-                Vector3 movementDelta = group_.transform.translate - group_.previousEmitterPosition;
-                float distanceMoved = std::sqrt(
-                    movementDelta.x * movementDelta.x +
-                    movementDelta.y * movementDelta.y +
-                    movementDelta.z * movementDelta.z
-                );
-
-                if (distanceMoved > 0.01f) {
-                    // パーティクル生成数
-                    uint32_t particlesPerEmit = definition_.advanced.emissionPattern.particlesPerEmit;
-
-                    for (uint32_t i = 0; i < particlesPerEmit; ++i) {
-                        if (group_.particles.size() < group_.maxInstance) {
-                            group_.particles.push_back(MakeParticle(group_.transform.translate));
-                        }
-                    }
-                }
-
-                group_.trajectoryTimer = 0.0f;
-            }
-            return;
-        }
-
-        // バーストモード
-        if (definition_.emission.isBurst) {
-            if (!group_.hasEmitted) {
-                std::list<ParticleData> burstParticles = ParticleFactory::CreateParticleBurst(
-                    definition_,
-                    randomEngine_,
-                    group_.transform.translate,
-                    definition_.emission.burstCount);
-
-                group_.particles.splice(group_.particles.end(), burstParticles);
-                group_.hasEmitted = true;
-            }
-            return;
-        }
-
-        // 連続発生モード
-        group_.frequencyTimer += kDeltaTime_;
-
-        if (group_.frequencyTimer >= definition_.emission.frequency) {
-            uint32_t emitCount = static_cast<uint32_t>(
-                definition_.emission.emissionRate * definition_.emission.frequency);
-
-            for (uint32_t i = 0; i < emitCount; ++i) {
-                if (group_.particles.size() < group_.maxInstance) {
-                    group_.particles.push_back(MakeParticle(group_.transform.translate));
+            trajectoryTimer_ += deltaTime;
+            if (trajectoryTimer_ >= definition_.advanced.trailSpacing) {
+                trajectoryTimer_ = 0.0f;
+                const int count = definition_.advanced.emissionPattern.particlesPerEmit;
+                if (count > 0 && Length(emitterPosition_ - previousEmitterPosition_) > 0.01f) {
+                    return (std::min)(static_cast<uint32_t>(count), available);
                 }
             }
-
-            group_.frequencyTimer = 0.0f;
-        }
-    }
-
-    ///-------------------------------------------/// 
-    /// パーティクル更新処理
-    ///-------------------------------------------///
-    void ParticleGroup::UpdateParticles() {
-        group_.numInstance = 0;
-
-        // エミッタの移動量計算
-        Vector3 emitterDelta = group_.transform.translate - group_.previousEmitterPosition;
-
-        for (auto it = group_.particles.begin(); it != group_.particles.end();) {
-            // 寿命チェック
-            if (it->currentTime >= it->lifeTime) {
-                it = group_.particles.erase(it);
-                continue;
-            }
-
-            // 基本更新（ParticleFactory使用）
-            ParticleFactory::UpdateParticle(*it, definition_, kDeltaTime_, randomEngine_);
-
-            // 進行度の計算
-            float progress = it->currentTime / it->lifeTime;
-
-            // エミッタ追従
-            if (definition_.advanced.motion.followEmitter) {
-                Vector3 followOffset = emitterDelta * definition_.advanced.motion.followStrength;
-                it->transform.translate += followOffset;
-            }
-
-            // 速度減衰
-            if (definition_.advanced.motion.enableVelocityDamping) {
-                it->velocity = it->velocity * definition_.advanced.motion.velocityDamping;
-            }
-
-            // 渦巻き運動
-            if (definition_.advanced.motion.enableSwirling) {
-                ApplySwirlMotion(*it, progress);
-            }
-
-            // 回転影響
-            if (definition_.advanced.motion.useRotationInfluence) {
-                ApplyRotationInfluence(*it, progress);
-            }
-
-            // ビルボード回転
-            if (definition_.advanced.motion.enableBillboardRotation) {
-                float rotationSpeed = definition_.advanced.motion.billboardRotationSpeed;
-                it->transform.rotate.z += rotationSpeed * kDeltaTime_;
-            }
-
-            // インスタンシング更新
-            InstancingUpdate(it);
-            ++it;
+            return 0;
         }
 
-        // 前回の状態を保存
-        group_.previousEmitterPosition = group_.transform.translate;
-        group_.previousEmitterRotation = group_.transform.rotate;
+        // バーストでは上限に収まる粒子を一度だけ発生させる。
+        const auto& emission = definition_.emission;
+        if (emission.isBurst) {
+            if (hasEmitted_) {
+                return 0;
+            }
+            hasEmitted_ = true;
+            return (std::min)(emission.burstCount, available);
+        }
+
+        // 連続発生の時間を積算し、新形式では端数を次の更新に持ち越す。
+        frequencyTimer_ += deltaTime;
+        if (emitter_) {
+            const float interval = (std::max)(emission.frequency, 0.001f);
+            if (frequencyTimer_ < interval) return 0;
+
+            const float remainder = std::fmod(frequencyTimer_, interval);
+            const float budget = std::clamp(emission.emissionRate, 0.0f, 10000.0f) *
+                (frequencyTimer_ - remainder) + fractionalEmission_;
+            frequencyTimer_ = remainder;
+
+            const float whole = std::floor(budget);
+            fractionalEmission_ = budget - whole;
+            return static_cast<uint32_t>((std::min)(whole, static_cast<float>(available)));
+        }
+
+        // 旧形式では間隔を満たした時点で、その間隔分の粒子を発生させる。
+        if (frequencyTimer_ >= emission.frequency) {
+            frequencyTimer_ = 0.0f;
+            const float count = emission.emissionRate * emission.frequency;
+            if (count > 0.0f) {
+                return static_cast<uint32_t>((std::min)(count, static_cast<float>(available)));
+            }
+        }
+        return 0;
     }
 
-    ///-------------------------------------------/// 
-    /// 渦巻き運動の適用
     ///-------------------------------------------///
-    void ParticleGroup::ApplySwirlMotion(ParticleData& particle, float progress) {
-        float swirl = particle.currentTime * definition_.advanced.motion.swirlingSpeed;
-
-        // エミッタの回転を考慮したローカル空間での渦巻き
-        Vector3 localSwirlingOffset = {
-            std::cos(swirl) * definition_.advanced.motion.expansionRate * progress,
-            std::sin(swirl * 1.3f) * definition_.advanced.motion.expansionRate * progress * 0.5f,
-            std::sin(swirl) * definition_.advanced.motion.expansionRate * progress
-        };
-
-        // エミッタの回転をクォータニオンに変換
-        Quaternion emitterRotation = Math::EulerToQuaternion(group_.transform.rotate);
-
-        // ワールド空間に変換して適用
-        Vector3 worldSwirlingOffset = Math::RotateVector(localSwirlingOffset, emitterRotation);
-        particle.transform.translate += worldSwirlingOffset * kDeltaTime_;
-    }
-
-    ///-------------------------------------------/// 
-    /// 回転影響の適用
+    /// 物理・見た目・回転・追従の設定を GPU 更新用の定数にまとめる
     ///-------------------------------------------///
-    void ParticleGroup::ApplyRotationInfluence(ParticleData& particle, float progress) {
-        progress;
-        // 現在と前回のエミッタ回転を比較
-        Quaternion currentRot = Math::EulerToQuaternion(group_.transform.rotate);
-        Quaternion previousRot = Math::EulerToQuaternion(group_.previousEmitterRotation);
-        Quaternion rotationDelta = Multiply(currentRot, Math::Conjugate(previousRot));
+    ParticleStepConstants ParticleGroup::MakeStepConstants(float deltaTime) {
+        const auto& appearance = definition_.appearance;
+        const auto& motion = definition_.advanced.motion;
+        const auto& rotation = definition_.rotation;
+        using Flag = ParticleStepConstants::Flag;
 
-        // 回転による遠心力的な速度を追加
-        Vector3 rotationalVelocity = Math::RotateVector(
-            particle.velocity * definition_.advanced.motion.rotationInfluence,
-            rotationDelta
-        );
+        // 使用する計算経路と、色・スケール・回転のフラグを設定する。
+        ParticleStepConstants step{};
+        step.deltaTime = deltaTime;
+        if (emitter_) step.flags |= Flag::OrderedUpdate;
+        if (appearance.useColorGradient) step.flags |= Flag::ColorGradient;
+        if (appearance.useScaleAnimation) step.flags |= Flag::ScaleAnimation;
+        if (rotation.enableRotation) step.flags |= Flag::Rotation;
+        if ((emitter_ || rotation.enableRotation) && rotation.randomRotation) {
+            step.flags |= Flag::RandomRotation;
+            step.seed = static_cast<uint32_t>(randomEngine_());
+        }
 
-        particle.transform.translate += rotationalVelocity * kDeltaTime_ * 0.3f;
+        // 加速度と減衰、エミッターの移動に伴う追従量を設定する。
+        step.acceleration = definition_.physics.acceleration;
+        step.gravity = definition_.physics.gravity;
+        step.damping = (emitter_ || motion.enableVelocityDamping) ? motion.velocityDamping : 1.0f;
+        if (emitter_ || motion.followEmitter) {
+            step.followOffset = (emitterPosition_ - previousEmitterPosition_) * motion.followStrength;
+        }
+        if (emitter_ || motion.enableBillboardRotation) step.billboardSpeed = motion.billboardRotationSpeed;
+
+        // エミッターの向きと前回からの回転差を、渦巻きと回転影響の計算に渡す。
+        if (emitter_ || motion.enableSwirling || motion.useRotationInfluence) {
+            step.emitterRotation = Math::EulerToQuaternion(emitterRotation_);
+        }
+        if (emitter_ || motion.enableSwirling) {
+            step.flags |= Flag::Swirl;
+            step.swirlingSpeed = motion.swirlingSpeed;
+            step.expansionRate = motion.expansionRate;
+        }
+        if (emitter_ || motion.useRotationInfluence) {
+            step.flags |= Flag::RotationInfluence;
+            step.rotationInfluence = motion.rotationInfluence;
+            step.rotationDelta = Multiply(step.emitterRotation,
+                Math::Conjugate(Math::EulerToQuaternion(previousEmitterRotation_)));
+        }
+
+        // 回転速度の範囲と、色・スケールの開始値と終了値をまとめる。
+        step.rotationMin = rotation.rotationSpeedMin;
+        step.rotationMax = rotation.rotationSpeedMax;
+        step.startColor = appearance.startColor;
+        step.endColor = appearance.endColor;
+        step.startScale = (appearance.startScaleMin + appearance.startScaleMax) * 0.5f;
+        step.endScale = appearance.endScale;
+        return step;
     }
 }

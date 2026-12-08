@@ -229,21 +229,23 @@ namespace MiiEngine {
 
 
 			// RootParameterの生成
-			D3D12_ROOT_PARAMETER rootParameters[3] = {};
+			D3D12_ROOT_PARAMETER rootParameters[4] = {};
 			rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV; // CBVを使う
 			rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL; // PixelShaderで使う
 			rootParameters[0].Descriptor.ShaderRegister = 0; // レジスタ番号0を使う
 
-			rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE; // DescriptorTableを使う
-			rootParameters[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX; // VertexShaderで使う
-			rootParameters[1].DescriptorTable.pDescriptorRanges = descriptorRange; // テーブルの中身の配列を指定
-			rootParameters[1].DescriptorTable.NumDescriptorRanges = _countof(descriptorRange); // テーブルで利用可能
+			rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
+			rootParameters[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
 
 			rootParameters[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE; // DescriptorTableを使う
 			rootParameters[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL; // PixelShaderで使う
 			rootParameters[2].DescriptorTable.pDescriptorRanges = descriptorRange; // Tableの中身の配列を指定
 			rootParameters[2].DescriptorTable.NumDescriptorRanges = _countof(descriptorRange); // Tableで利用する数
 
+
+			rootParameters[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+			rootParameters[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+			rootParameters[3].Constants.Num32BitValues = 19;
 
 			// Samplerの設定
 			D3D12_STATIC_SAMPLER_DESC staticSamplers[1] = {};
@@ -472,13 +474,22 @@ namespace MiiEngine {
 			psSrvRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
 			psSrvRange.NumDescriptors = 1;
 			psSrvRange.BaseShaderRegister = 3; // t3
+			// PS用の環境キューブマップ
+			D3D12_DESCRIPTOR_RANGE psEnvironmentSrvRange = {};
+			psEnvironmentSrvRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+			psEnvironmentSrvRange.NumDescriptors = 1;
+			psEnvironmentSrvRange.BaseShaderRegister = 4; // t4
+			D3D12_DESCRIPTOR_RANGE sceneSrvRange = {};
+			sceneSrvRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+			sceneSrvRange.NumDescriptors = 3;
+			sceneSrvRange.BaseShaderRegister = 5; // t5: color, t6: opaque depth, t7: depth with ocean
 
 			/// RootParameterの生成
-			D3D12_ROOT_PARAMETER rootParameters[5] = {};
-			// VS（b0）
+			D3D12_ROOT_PARAMETER rootParameters[7] = {};
+			// VS と水位線の PS で同じ波パラメータを使う（b0）
 			rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 			rootParameters[0].Descriptor.ShaderRegister = 0;
-			rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+			rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
 			// PS（b1）
 			rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 			rootParameters[1].Descriptor.ShaderRegister = 1;
@@ -492,12 +503,21 @@ namespace MiiEngine {
 			rootParameters[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
 			rootParameters[3].DescriptorTable.NumDescriptorRanges = 1;
 			rootParameters[3].DescriptorTable.pDescriptorRanges = &vsRippleSrvRange;
-			rootParameters[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+			rootParameters[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
 			// PSのSRVテクスチャ用（t3）
 			rootParameters[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
 			rootParameters[4].DescriptorTable.NumDescriptorRanges = 1;
 			rootParameters[4].DescriptorTable.pDescriptorRanges = &psSrvRange;
 			rootParameters[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+			// PSの環境キューブマップ用（t4）
+			rootParameters[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+			rootParameters[5].DescriptorTable.NumDescriptorRanges = 1;
+			rootParameters[5].DescriptorTable.pDescriptorRanges = &psEnvironmentSrvRange;
+			rootParameters[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+			rootParameters[6].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+			rootParameters[6].DescriptorTable.NumDescriptorRanges = 1;
+			rootParameters[6].DescriptorTable.pDescriptorRanges = &sceneSrvRange;
+			rootParameters[6].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
 			/// Samplerの設定
 			D3D12_STATIC_SAMPLER_DESC staticSamplers[2] = {};
@@ -510,9 +530,9 @@ namespace MiiEngine {
 			staticSamplers[0].ShaderRegister = 0; // s0
 			staticSamplers[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL; // 全てのシェーダーステージで使用可能
 			staticSamplers[1].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
-			staticSamplers[1].AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-			staticSamplers[1].AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-			staticSamplers[1].AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+			staticSamplers[1].AddressU = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+			staticSamplers[1].AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+			staticSamplers[1].AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
 			staticSamplers[1].ComparisonFunc = D3D12_COMPARISON_FUNC_NEVER;
 			staticSamplers[1].MaxLOD = D3D12_FLOAT32_MAX;
 			staticSamplers[1].ShaderRegister = 1; // s1
@@ -951,6 +971,8 @@ namespace MiiEngine {
 			{ PipelineType::Obj3D,				Type3D },
 			{ PipelineType::PrimitiveSkyBox,	Type3D },
 			{ PipelineType::FFTOcean,			TypeFFTOcean },
+			{ PipelineType::GerstnerOcean,      TypeFFTOcean },
+			{ PipelineType::UnderwaterOcean,    TypeFFTOcean },
 			{ PipelineType::Particle,			TypeParticle },
 			{ PipelineType::Skinning3D,			TypeSkinning3D  },
 			{ PipelineType::Line3D,				TypeLine3D },

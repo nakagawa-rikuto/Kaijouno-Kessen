@@ -6,21 +6,21 @@
 // State
 #include "RootState.h"
 
-///-------------------------------------------/// 
-/// コンストラクタ
+///-------------------------------------------///
+/// 被弾によるノックバック方向を保存する
 ///-------------------------------------------///
 HitReactionState::HitReactionState(const Vector3& direction) {
 	state_.knockbackDirection = direction;
 }
 
-///-------------------------------------------/// 
-/// 開始時に呼び出す
+///-------------------------------------------///
+/// 被弾ノックバックを開始し、足元に波紋を出す
 ///-------------------------------------------///
 void HitReactionState::Enter(Player* player, MiiEngine::CameraCommon* camera) {
 	// 引数の取得
 	player_ = player;
 	camera_ = camera;
-	
+
 	// ヒットリアクションの開始
 	StartHitReaction();
 
@@ -28,34 +28,33 @@ void HitReactionState::Enter(Player* player, MiiEngine::CameraCommon* camera) {
 	player_->GetGroundOcean()->AddRipple(player_->GetTransform().translate, 0.5f, 0.05f);
 }
 
-///-------------------------------------------/// 
-/// 更新時に呼び出す
+///-------------------------------------------///
+/// ノックバックを減速させ、停止したら待機ステートへ戻る
 ///-------------------------------------------///
 void HitReactionState::Update() {
-
 	// 減速処理
 	PlayerState::ApplyDeceleration(player_->GetParameters().move.deceleration);
-	
-	/// ===Stateの変更=== ///
+
+	// Stateの変更
 	if (std::abs(player_->GetVelocity().x) <= 0.01f && std::abs(player_->GetVelocity().z) <= 0.01f) {
 		// RootStateへ移行
 		player_->ChangState(std::make_unique<RootState>());
 	}
 }
 
-///-------------------------------------------/// 
-/// 終了時に呼び出す
+///-------------------------------------------///
+/// 被弾ステートが保持するプレイヤーとカメラへの参照を解除する
 ///-------------------------------------------///
 void HitReactionState::Finalize() {
 	PlayerState::Finalize();
 }
 
-///-------------------------------------------/// 
-/// ヒットリアクションを開始します
+///-------------------------------------------///
+/// 被弾方向を水平面で正規化し、ノックバック速度を設定する
 ///-------------------------------------------///
 void HitReactionState::StartHitReaction() {
 	// Y軸のノックバックを無効化
-	state_.knockbackDirection.y = 0.0f; 
+	state_.knockbackDirection.y = 0.0f;
 
 	// XZ平面のノックバック方向を正規化
 	if (state_.knockbackDirection.x != 0.0f || state_.knockbackDirection.z != 0.0f) {

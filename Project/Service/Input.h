@@ -81,15 +81,34 @@ namespace Service {
 		static POINT GetMousePosition();
 
 		/// <summary>
-		/// マウスのx軸を移動量を取得
+		/// マウス移動のデッドゾーンを設定
+		/// </summary>
+		/// <param name="deadzone"></param>
+		static void SetDeadzone(LONG deadzone);
+
+		/// <summary>
+		/// マウス移動のデッドゾーンを取得
+		/// </summary>
+		/// <returns></returns>
+		static LONG GetDeadzone();
+
+		/// <summary>
+		/// マウス移動の感度を設定
+		/// </summary>
+		/// <param name="sensitivity"></param>
+		static void SetSensitivity(float sensitivity);
+
+		/// <summary>
+		/// マウス移動の感度を取得
+		/// </summary>
+		/// <returns></returns>
+		static float GetSensitivity();
+
+		/// <summary>
+		/// マウスの移動量を取得
 		/// </summary>
 		/// <returns>X 軸方向の移動量を表す LONG 値。正の値は右方向の移動、負の値は左方向の移動を示します。</returns>
 		static LONG GetMouseDeltaX();
-
-		/// <summary>
-		/// マウスのY軸を移動量を取得
-		/// </summary>
-		/// <returns>Y軸方向の移動量の差分をLONG型で返します。</returns>
 		static LONG GetMouseDeltaY();
 
 		/// <summary>
@@ -182,6 +201,12 @@ namespace Service {
 		/// <returns>フリックが検出された場合は true、検出されない場合は false。</returns>
 		static bool FlickLeftStick(int stickNo, float threshold = 0.7f);
 		static bool FlickRightStick(int stickNo, float threshold = 0.7f);
+
+		/// <summary>
+		/// スティックのデッドゾーンの設定
+		/// </summary>
+		/// <param name="deadzone"></param>
+		static void SetStickDeadzone(float deadzone);
 
 		/// <summary>
 		/// 現在アクティブな入力デバイスを取得

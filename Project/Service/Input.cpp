@@ -58,6 +58,22 @@ namespace Service {
 	POINT Input::GetMousePosition() {
 		return Locator::GetMouse()->GetMouseCursorPosition();
 	}
+	// マウス移動のデッドゾーンを設定
+	void Input::SetDeadzone(LONG deadzone) {
+		Locator::GetMouse()->SetDeadzone(deadzone);
+	}
+	// マウス移動のデッドゾーンを取得
+	LONG Input::GetDeadzone() {
+		return Locator::GetMouse()->GetDeadzone();
+	}
+	// マウスの移動の感度を設定
+	void Input::SetSensitivity(float sensitivity) {
+		Locator::GetMouse()->SetSensitivity(sensitivity);
+	}
+	// マウスの移動の感度を取得
+	float Input::GetSensitivity() {
+		return Locator::GetMouse()->GetSensitivity();
+	}
 	// マウスのX軸移動量を取得
 	LONG Input::GetMouseDeltaX() {
 		return Locator::GetMouse()->GetMouseDeltaX();
@@ -124,6 +140,10 @@ namespace Service {
 	}
 	bool Input::FlickRightStick(int stickNo, float threshold) {
 		return Locator::GetController()->FlickRightStick(stickNo, threshold);
+	}
+	// スティックのデッドゾーンの設定
+	void Input::SetStickDeadzone(float deadzone) {
+		Locator::GetController()->SetStickDeadzone(deadzone);
 	}
 
 	// デバイスの種類を取得

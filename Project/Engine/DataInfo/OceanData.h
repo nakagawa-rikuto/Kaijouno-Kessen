@@ -1,6 +1,9 @@
 #pragma once
+#include <cstdint>
 #include "Math/Vector2.h"
 #include "Math/Vector3.h"
+#include "Math/Vector4.h"
+#include "Math/Matrix4x4.h"
 
 namespace MiiEngine {
     ///=====================================================/// 
@@ -105,18 +108,9 @@ namespace MiiEngine {
 		float amplitude;         // 波の振幅
 		float lambda;            // 波長
 		float foamThreshold;     // 泡の閾値
-        Vector3 padding;
-    };
-
-    ///-------------------------------------------/// 
-    /// ButterflyParams
-    ///-------------------------------------------///
-    struct ButterflyParams {
-		uint32_t stages;         // バタフライアルゴリズムのステージ数
-		uint32_t pingPong;       // ピンポンバッファの切り替えフラグ
-		uint32_t direction;      // バタフライアルゴリズムの方向（0: 水平, 1: 垂直）
-		uint32_t inputSource;    // インプットソース（0: 初期スペクトル, 1: 前のステージの出力）
-        uint32_t bfPad;
+        float rippleFoamStrength;  // 波紋由来の泡の強さ
+        float rippleFoamThreshold; // 波紋由来の泡の曲率しきい値
+        float padding;
     };
 
     ///=====================================================/// 
@@ -135,15 +129,71 @@ namespace MiiEngine {
         Vector3 foamColor;       // 泡の色
         float foamSoftness;      // 泡のエッジの柔らかさ
         Vector3 skyColorHorizon; // 地平線の空の色
-        float pad0;
+        float useEnvironmentMap; // 0: sky gradient, 1: environment cubemap
         Vector3 skyColorZenith;  // 天頂の空の色
         float OceanOpacity;      // 海面の基本不透明度
+        float foamTime;          // 泡ノイズのアニメーション時間
+        float foamScrollSpeed;   // 泡ノイズのスクロール速度
+        float renderPadding[2];  // 16バイト境界用
+        float refractionStrength; // 環境マップ屈折の強さ
+        float longWaveAmplitude; // 広域波の高さ
+        float longWaveCycles;    // タイル内の広域波の周期数
+        float longWaveSpeed;     // 広域波の進行速度
+        float useShallowWater = 0.0f;
+        float screenRefraction = 0.015f;
+        float waterAbsorption = 0.18f;
+        float causticsStrength = 0.35f;
+        float causticsScale = 0.65f;
+        float causticsSpeed = 0.65f;
+        float detailNormalStrength = 0.08f;
+        float shallowWaterPadding = 0.0f;
+        Matrix4x4 inverseViewProjection{};
+        Matrix4x4 waterView{};
+        Matrix4x4 viewProjection{};
+        Vector3 underwaterColor{0.025f, 0.21f, 0.25f};
+        float underwaterVisibility = 18.0f; // 距離単位。透過率が約 5% になる距離
+        Vector3 waterCameraPosition{};
+        float cameraWaterDepth = 0.0f;
+        float gerstnerActive = 0.0f;
+        float waterSurfaceY = 0.0f;
+        float nearPlaneWaterline = 0.0f;
+        float underwaterPadding = 0.0f;
+        Vector2 foamOrigin{};
+        float foamRegionSize = 0.0f;
+        float foamHistoryEnabled = 0.0f;
     };
 
     ///=====================================================/// 
     /// VS用定数バッファ構造体
     ///=====================================================///
     
+    inline constexpr uint32_t kMaxOceanWaveEvents = 24;
+
+    struct DirectionalOceanWaveSettings {
+        float directionDegrees = 0.0f; // 0° は +X、90° は +Z
+        float width = 32.0f;            // 進行方向に直交する波の全幅
+        float length = 14.0f;           // 進行方向に沿った波の全長
+        float amplitude = 1.35f;
+        float speed = 9.0f;             // ワールド単位/秒
+        float lifetime = 5.0f;          // 秒
+    };
+
+    struct OceanWaveEvent {
+        Vector2 center;
+        float length;    // 円形波の波長、または直進波の前後の長さ
+        float amplitude;
+        float speed;
+        float lifetime;
+        float age;
+        Vector2 direction{};
+        float width = 0.0f;
+    };
+
+    struct OceanSurfaceSample {
+        float height;
+        Vector2 horizontalVelocity; // ワールド XZ、単位/秒
+    };
+
     struct TransformCB {
         Matrix4x4 world;
         Matrix4x4 view;
@@ -151,7 +201,33 @@ namespace MiiEngine {
         Vector3 cameraPos;
         float size;
         float tileScale;
-        Vector3 cbPad;
+        float longWaveAmplitude;
+        float longWaveCycles;
+        float longWaveSpeed;
+        float time;
+        float spectrumGridWidth;
+        float surfaceVariation = 0.0f;
+        float cbPad = 0.0f;
+        Vector4 gerstnerWaves[3]{}; // direction XZ, amplitude, wavenumber
+        float gerstnerPhases[4]{}; // phase offset at the current time
+        float gerstnerHorizontal[4]{}; // horizontal amplitude
+        uint32_t waveEventCount = 0;
+        float waveEventPadding[3]{};
+        Vector4 waveEvents[kMaxOceanWaveEvents]{}; // center XZ, travel distance, amplitude
+        Vector4 waveEventShape[kMaxOceanWaveEvents]{}; // inverse half-width, wavenumber, propagation speed
+        Vector4 waveEventFootprint[kMaxOceanWaveEvents]{}; // direction XZ, inverse lateral half-width (0 for radial waves)
+        float gerstnerPhaseSpeeds[4]{}; // angular frequencies in radians per second
+        float rippleFoamStrength = 0.0f;
+        float rippleFoamThreshold = 0.0f;
+        Vector2 fftFoamDrift{};
+    };
+
+    struct GerstnerWaveSettings {
+        float directionDegrees;
+        float amplitude;
+        float wavelength;
+        float speed; // world units per second
+        float steepness; // maximum horizontal slope contribution
     };
 
     ///-------------------------------------------/// 

@@ -11,66 +11,68 @@
 #include <algorithm>
 #include <numbers>
 
-///-------------------------------------------/// 
-/// コンストラクタ
+///-------------------------------------------///
+/// 被弾によるノックバック方向を保存する
 ///-------------------------------------------///
 BossHitReactionState::BossHitReactionState(const Vector3& hitDirection) {
 	// 方向の取得
 	hitDirection_ = hitDirection;
 }
 
-///-------------------------------------------/// 
-/// 開始時に呼び出す
+///-------------------------------------------///
+/// 被弾時のノックバック・減速・点滅の初期値を設定する
 ///-------------------------------------------///
 void BossHitReactionState::Enter(BossEnemy* enemy) {
 	boss_ = enemy;
+
 	// フラグを立てる
 	isHit_ = true;
+
 	// タイマーの初期化
 	state_.slowdownTimer = boss_->GetComponentParameters().hitReaction.slowdownDuration;
 	state_.colorTimer = boss_->GetComponentParameters().hitReaction.alphaDuration;
 	state_.colorInterval = 0.0f;
+
 	// 色変化フラグを立てる
 	isColorChange_ = true;
 }
 
-///-------------------------------------------/// 
-/// 更新時に呼び出す
+///-------------------------------------------///
+/// 被弾による移動・姿勢・色の変化を反映し、演出が終わったら移動に戻る
 ///-------------------------------------------///
 void BossHitReactionState::Update() {
-
-	/// ===タイマーの更新=== ///
+	// タイマーの更新
 	UpdateTimer(boss_->GetDeltaTime());
 
-	/// ===減速係数の更新=== ///
+	// 減速係数の更新
 	UpdateSlowdownMultiplier();
 
-	/// ===ノックバック処理=== ///
+	// ノックバック処理
 	UpdateKnockBack();
 	boss_->SetVelocity(state_.velocity);
 
-	/// ===回転の更新=== ///
+	// 回転の更新
 	UpdateRotation();
 
-	/// ===色の更新=== ///
+	// 色の更新
 	Vector4 color = UpdateColor(boss_->GetColor());
 	boss_->SetColor(color);
 
-	/// ===Stateの変更=== ///
+	// Stateの変更
 	if (state_.slowdownTimer <= 0.0f && state_.colorTimer <= 0.0f) {
 		boss_->ChangeState(std::make_unique<BossMoveState>());
 	}
 }
 
-///-------------------------------------------/// 
-/// 終了時に呼び出す
+///-------------------------------------------///
+/// 被弾ステートが保持するボスの参照を解除する
 ///-------------------------------------------///
 void BossHitReactionState::Finalize() {
 	BossState::Finalize();
 }
 
-///-------------------------------------------/// 
-/// タイマーの更新処理
+///-------------------------------------------///
+/// 減速と点滅の残り時間を更新し、それぞれの終了を判定する
 ///-------------------------------------------///
 void BossHitReactionState::UpdateTimer(const float deltaTime) {
 	// 減速タイマーの更新
@@ -95,8 +97,8 @@ void BossHitReactionState::UpdateTimer(const float deltaTime) {
 	}
 }
 
-///-------------------------------------------/// 
-/// 回転の更新処理
+///-------------------------------------------///
+/// 被弾で傾いたボスの姿勢を立ち姿勢へ補間する
 ///-------------------------------------------///
 void BossHitReactionState::UpdateRotation() {
 	// 回転の更新（ヒット時ののけ反りから徐々にX,Z軸の回転を自然な状態(0.0f)へ戻す）
@@ -111,8 +113,8 @@ void BossHitReactionState::UpdateRotation() {
 	boss_->SetRotate(currentRotation);
 }
 
-///-------------------------------------------/// 
-/// 減速係数の更新処理
+///-------------------------------------------///
+/// 減速の残り時間に応じて移動速度の倍率を通常値へ戻す
 ///-------------------------------------------///
 void BossHitReactionState::UpdateSlowdownMultiplier() {
 	if (state_.slowdownTimer > 0.0f) {
@@ -125,10 +127,10 @@ void BossHitReactionState::UpdateSlowdownMultiplier() {
 	}
 }
 
-///-------------------------------------------/// 
-/// 渡された色を元に更新された色を返す処理
 ///-------------------------------------------///
-Vector4 BossHitReactionState::UpdateColor(const Vector4& currentColor) const{
+/// 点滅のタイマーから透明度を計算し、反映した色を返す
+///-------------------------------------------///
+Vector4 BossHitReactionState::UpdateColor(const Vector4& currentColor) const {
 	Vector4 color = currentColor;
 
 	if (isColorChange_ && state_.colorTimer > 0.0f) {
@@ -149,8 +151,8 @@ Vector4 BossHitReactionState::UpdateColor(const Vector4& currentColor) const{
 	return color;
 }
 
-///-------------------------------------------/// 
-/// ノックバックの更新処理
+///-------------------------------------------///
+/// 被弾直後の押し戻し速度を設定し、その後は減速倍率を掛ける
 ///-------------------------------------------///
 void BossHitReactionState::UpdateKnockBack() {
 	if (isHit_) {
@@ -162,6 +164,7 @@ void BossHitReactionState::UpdateKnockBack() {
 		float length = Length(direction);
 		if (length > 0.001f) {
 			direction = Normalize(direction);
+
 			// ノックバック速度を設定
 			state_.velocity = direction * boss_->GetComponentParameters().hitReaction.knockBackForce;
 		}
@@ -173,4 +176,3 @@ void BossHitReactionState::UpdateKnockBack() {
 		state_.velocity = boss_->GetVelocity() * state_.slowdownMultiplier;
 	}
 }
-

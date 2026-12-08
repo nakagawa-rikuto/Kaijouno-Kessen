@@ -2,7 +2,7 @@
 #include <string>
 
 namespace MiiEngine {
-    ///=====================================================/// 
+    ///=====================================================///
     /// パーティクルパラメータ列挙型
     /// SetParameter用の型安全なパラメータ指定
     ///=====================================================///
@@ -48,21 +48,20 @@ namespace MiiEngine {
         VelocityMaxZ,          // 最大速度Z
     };
 
-    ///=====================================================/// 
+    ///=====================================================///
     /// パーティクルパラメータユーティリティ
     ///=====================================================///
     class ParticleParameterUtils {
     public:
-
         /// <summary>
-        /// enum classを文字列に変換（内部処理用）
+        /// パラメータ識別子を対応する文字列に変換する。
         /// </summary>
         /// <param name="param">変換するパラメータ</param>
         /// <returns>パラメータ名の文字列</returns>
         static std::string ToString(ParticleParameter param);
 
         /// <summary>
-        /// 文字列からenum classに変換（デバッグ用）
+        /// パラメータ名を検索し、対応する識別子を出力する。
         /// </summary>
         /// <param name="str">変換する文字列</param>
         /// <param name="outParam">変換結果の出力先</param>
@@ -70,7 +69,7 @@ namespace MiiEngine {
         static bool FromString(const std::string& str, ParticleParameter& outParam);
 
         /// <summary>
-        /// パラメータの説明を取得（UI表示用）
+        /// パラメータの説明を表示用の文字列として返す。
         /// </summary>
         /// <param name="param">説明を取得するパラメータ</param>
         /// <returns>パラメータの説明文</returns>

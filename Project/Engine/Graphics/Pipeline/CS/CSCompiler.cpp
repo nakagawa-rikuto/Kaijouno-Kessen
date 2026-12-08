@@ -28,10 +28,13 @@ namespace MiiEngine {
 
 		// テーブル本体
 		const std::unordered_map<CSPipelineType, ShaderInfo> kCSShaderTable_ = {
+			{ CSPipelineType::Particle, { L"Particle/Particle.CS.hlsl", {L"main"}}},
 			{ CSPipelineType::FFTOcean, { L"Ocean/FFTOcean.CS.hlsl",{
-				L"InitSpectrum", L"UpdateSpectrum", L"BitReverseRows", L"ButterflyIFFT",
-				L"BitReverseCols", L"SaveIFFTResult", L"AssembleDisplacement", L"ComputeNormalFoam",}}},
+				L"InitSpectrum", L"UpdateSpectrum", L"BitReverseSpectrum", L"ButterflyIFFT",
+				L"SaveIFFTResult", L"AssembleDisplacement", L"ComputeNormalFoam",}}},
 			{ CSPipelineType::Ripples,  { L"Ocean/Ripples.CS.hlsl", {L"SimulateRipple", L"AddRipplePoint"}}},
+			{ CSPipelineType::OceanFoam, { L"Ocean/OceanFoam.CS.hlsl", {L"main", L"FFTMain"}}},
+			{ CSPipelineType::OceanSurfaceQuery, { L"Ocean/FFTSurfaceQuery.CS.hlsl", {L"main"}}},
 		};
 	}
 

@@ -1,25 +1,25 @@
 #include "ParticleManager.h"
 // c++
 #include <fstream>
+#include <filesystem>
 #include <cassert>
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
-	/// デストラクタ
+	///-------------------------------------------///
+	/// 管理中のグループと定義を解放する
 	///-------------------------------------------///
 	ParticleManager::~ParticleManager() {
 		definitions_.clear();
 		activeParticles_.clear();
 	}
 
-	///-------------------------------------------/// 
-	/// パーティクル定義の追加（JSONから）
+	///-------------------------------------------///
+	/// JSON から定義を読み込み、新規登録または現行形式の定義を更新する
 	///-------------------------------------------///
 	void ParticleManager::LoadParticleDefinition(const std::string& jsonPath) {
 		try {
-			// ファイルを開く
-			std::ifstream file(jsonPath);
-			// ファイルが開けなかった場合のエラーチェック
+			// UTF-8 のパスから JSON ファイルを開く。
+			std::ifstream file(std::filesystem::path(std::u8string(jsonPath.begin(), jsonPath.end())));
 			if (!file.is_open()) {
 				assert(false && "Failed to open particle definition file");
 				return;
@@ -31,30 +31,34 @@ namespace MiiEngine {
 			file.close();
 
 			// JSONからParticleDefinitionを生成
-			ParticleDefinition def = ParticleDefinition::FromJson(j);
-			// すでに定義が存在していたらreturn
-			if (definitions_.find(def.name) != definitions_.end()) {
-				return;
+			auto def = ParticleEffectDefinition::FromJson(j);
+			const auto existing = definitions_.find(def.name);
+			if (existing == definitions_.end()) {
+				const auto name = def.name;
+				definitions_.emplace(name, std::move(def));
+			} else if (!existing->second.legacy && !def.legacy) {
+				// Editor での保存後に再ロードした定義を次の発生に使う。
+				existing->second = std::move(def);
 			}
-			// 定義を追加
-			definitions_[def.name] = def;
 
 		} catch (const std::exception& e) {
-			// エラーハンドリング（ログ出力など）
+			// 読み込みや変換に失敗した場合はアサートで知らせる。
 			assert(false && "Failed to parse particle definition JSON");
 			e;
 		}
 	}
 
-	///-------------------------------------------/// 
-	/// パーティクル定義の追加（直接指定）
+	///-------------------------------------------///
+	/// 指定名で単一エミッターの定義を登録する
 	///-------------------------------------------///
 	void ParticleManager::AddParticleDefinition(const std::string& name, const ParticleDefinition& definition) {
-		definitions_[name] = definition;
+		auto effect = ParticleEffectDefinition::FromLegacy(definition);
+		effect.name = name;
+		definitions_[name] = std::move(effect);
 	}
 
-	///-------------------------------------------/// 
-	/// 発生
+	///-------------------------------------------///
+	/// 指定名の定義からグループを生成し、管理中のグループを指すポインターを返す
 	///-------------------------------------------///
 	ParticleGroup* ParticleManager::Emit(const std::string& name, const Vector3& translate) {
 		// 定義が存在するか確認
@@ -63,25 +67,55 @@ namespace MiiEngine {
 			return nullptr; // 定義が見つからない
 		}
 
-		// 新しいParticleGroupを作成
-		auto particleGroup = std::make_unique<ParticleGroup>();
-		particleGroup->Initialize(translate, it->second);
-
-		// ポインタを保存してから返す
-		ParticleGroup* ptr = particleGroup.get();
-		activeParticles_.push_back(std::move(particleGroup));
-
-		return ptr;
+		return Emit(it->second, translate).get();
 	}
 
-	///-------------------------------------------/// 
-	/// 全てのParticleの更新
+	///-------------------------------------------///
+	/// 指定名の定義に初期スケール・回転を反映して生成し、弱参照を返す
+	///-------------------------------------------///
+	std::weak_ptr<ParticleGroup> ParticleManager::Emit(const std::string& name, const Vector3& translate,
+		const Vector3& scale, const std::optional<Vector3>& initialRotation) {
+		const auto it = definitions_.find(name);
+		if (it == definitions_.end()) return {};
+
+		// 元の定義を複製し、今回の発生にだけ指定のスケールと回転を適用する。
+		auto effect = it->second;
+		for (auto& emitter : effect.emitters) {
+			auto& appearance = emitter.settings.appearance;
+			appearance.startScaleMin = appearance.startScaleMin * scale;
+			appearance.startScaleMax = appearance.startScaleMax * scale;
+			appearance.endScale = appearance.endScale * scale;
+			if (initialRotation) {
+				// バーストは初期化中に発生するため、生成前に姿勢を設定する。
+				auto& rotation = emitter.settings.rotation;
+				rotation.randomInitialRotation = false;
+				rotation.initialRotationMin = *initialRotation;
+				rotation.initialRotationMax = *initialRotation;
+			}
+		}
+		return Emit(effect, translate);
+	}
+
+	///-------------------------------------------///
+	/// 指定した定義と位置でグループを作り、管理一覧に追加する
+	///-------------------------------------------///
+	std::shared_ptr<ParticleGroup> ParticleManager::Emit(const ParticleEffectDefinition& effect, const Vector3& translate) {
+		auto particleGroup = std::make_shared<ParticleGroup>();
+		particleGroup->Initialize(translate, effect);
+
+		// 生成したグループを管理一覧に登録し、所有権を保持する。
+		activeParticles_.push_back(particleGroup);
+		return particleGroup;
+	}
+
+	///-------------------------------------------///
+	/// 終了したグループを取り除き、稼働中のグループを更新する
 	///-------------------------------------------///
 	void ParticleManager::Update() {
 		// 完了したパーティクルを削除
 		activeParticles_.erase(
 			std::remove_if(activeParticles_.begin(), activeParticles_.end(),
-				[](const std::unique_ptr<ParticleGroup>& particle) {
+				[](const auto& particle) {
 					return particle->IsFinish();
 				}),
 			activeParticles_.end()
@@ -93,8 +127,8 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
-	/// 全てのParticleの描画
+	///-------------------------------------------///
+	/// 稼働中のグループの描画を呼び出す
 	///-------------------------------------------///
 	void ParticleManager::Draw(BlendMode mode) {
 		for (auto& particle : activeParticles_) {
@@ -102,8 +136,8 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
-	/// 停止処理
+	///-------------------------------------------///
+	/// 指定名で発生したグループをすべて停止する
 	///-------------------------------------------///
 	void ParticleManager::StopParticle(const std::string& name) {
 		// アクティブなパーティクルから該当する名前のものを全て停止
@@ -114,8 +148,8 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
-	/// パーティクル削除
+	///-------------------------------------------///
+	/// 指定名の定義と、同名で稼働中のグループを取り除く
 	///-------------------------------------------///
 	void ParticleManager::RemoveParticleDefinition(const std::string& name) {
 		// 定義から削除
@@ -124,28 +158,28 @@ namespace MiiEngine {
 		// アクティブなパーティクルからも該当するものを削除
 		activeParticles_.erase(
 			std::remove_if(activeParticles_.begin(), activeParticles_.end(),
-				[&name](const std::unique_ptr<ParticleGroup>& particle) {
+				[&name](const auto& particle) {
 					return particle->GetDefinition().name == name;
 				}),
 			activeParticles_.end()
 		);
 	}
 
-	///-------------------------------------------/// 
-	/// 全てのパーティクルを削除
+	///-------------------------------------------///
+	/// 稼働中のグループをすべて解放する
 	///-------------------------------------------///
 	void ParticleManager::RemoveAllParticles() {
 		activeParticles_.clear();
 	}
 
-	///-------------------------------------------/// 
-	/// テクスチャ設定
+	///-------------------------------------------///
+	/// 指定名の定義と稼働中のグループにテクスチャを設定する
 	///-------------------------------------------///
 	void ParticleManager::SetTexture(const std::string& name, const std::string& textureName) {
 		// 定義を更新
 		auto defIt = definitions_.find(name);
 		if (defIt != definitions_.end()) {
-			defIt->second.appearance.texturePath = textureName;
+			for (auto& emitter : defIt->second.emitters) emitter.settings.appearance.texturePath = textureName;
 		}
 
 		// アクティブなパーティクルにも適用
@@ -156,115 +190,14 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
-	/// パラメータ設定（型安全版）
+	///-------------------------------------------///
+	/// 指定名の定義と稼働中のグループにパラメータを設定する
 	///-------------------------------------------///
 	void ParticleManager::SetParameter(const std::string& name, ParticleParameter param, float value) {
 		// 定義を更新
 		auto defIt = definitions_.find(name);
 		if (defIt != definitions_.end()) {
-			// 定義内のパラメータを更新（次回発生時に反映）
-			switch (param) {
-				// 物理パラメータ
-			case ParticleParameter::Gravity:
-				defIt->second.physics.gravity = value;
-				break;
-			case ParticleParameter::ExplosionRadiusX:
-				defIt->second.physics.explosionRange.x = value;
-				break;
-			case ParticleParameter::ExplosionRadiusY:
-				defIt->second.physics.explosionRange.y = value;
-				break;
-			case ParticleParameter::ExplosionRadiusZ:
-				defIt->second.physics.explosionRange.z = value;
-				break;
-			case ParticleParameter::UpwardForce:
-				defIt->second.physics.upwardForce = value;
-				break;
-			case ParticleParameter::AccelerationX:
-				defIt->second.physics.acceleration.x = value;
-				break;
-			case ParticleParameter::AccelerationY:
-				defIt->second.physics.acceleration.y = value;
-				break;
-			case ParticleParameter::AccelerationZ:
-				defIt->second.physics.acceleration.z = value;
-				break;
-
-				// 発生パラメータ
-			case ParticleParameter::EmissionRate:
-				defIt->second.emission.emissionRate = value;
-				break;
-			case ParticleParameter::Frequency:
-				defIt->second.emission.frequency = value;
-				break;
-			case ParticleParameter::LifetimeMin:
-				defIt->second.emission.lifetimeMin = value;
-				break;
-			case ParticleParameter::LifetimeMax:
-				defIt->second.emission.lifetimeMax = value;
-				break;
-			case ParticleParameter::BurstCount:
-				defIt->second.emission.burstCount = static_cast<uint32_t>(value);
-				break;
-
-				// 見た目パラメータ
-			case ParticleParameter::StartColorR:
-				defIt->second.appearance.startColor.x = value;
-				break;
-			case ParticleParameter::StartColorG:
-				defIt->second.appearance.startColor.y = value;
-				break;
-			case ParticleParameter::StartColorB:
-				defIt->second.appearance.startColor.z = value;
-				break;
-			case ParticleParameter::StartColorA:
-				defIt->second.appearance.startColor.w = value;
-				break;
-			case ParticleParameter::EndColorR:
-				defIt->second.appearance.endColor.x = value;
-				break;
-			case ParticleParameter::EndColorG:
-				defIt->second.appearance.endColor.y = value;
-				break;
-			case ParticleParameter::EndColorB:
-				defIt->second.appearance.endColor.z = value;
-				break;
-			case ParticleParameter::EndColorA:
-				defIt->second.appearance.endColor.w = value;
-				break;
-
-				// 回転パラメータ
-			case ParticleParameter::RotationSpeedX:
-				defIt->second.rotation.rotationSpeedMin.x = value;
-				break;
-			case ParticleParameter::RotationSpeedY:
-				defIt->second.rotation.rotationSpeedMin.y = value;
-				break;
-			case ParticleParameter::RotationSpeedZ:
-				defIt->second.rotation.rotationSpeedMin.z = value;
-				break;
-
-				// 速度パラメータ
-			case ParticleParameter::VelocityMinX:
-				defIt->second.physics.velocityMin.x = value;
-				break;
-			case ParticleParameter::VelocityMinY:
-				defIt->second.physics.velocityMin.y = value;
-				break;
-			case ParticleParameter::VelocityMinZ:
-				defIt->second.physics.velocityMin.z = value;
-				break;
-			case ParticleParameter::VelocityMaxX:
-				defIt->second.physics.velocityMax.x = value;
-				break;
-			case ParticleParameter::VelocityMaxY:
-				defIt->second.physics.velocityMax.y = value;
-				break;
-			case ParticleParameter::VelocityMaxZ:
-				defIt->second.physics.velocityMax.z = value;
-				break;
-			}
+			for (auto& emitter : defIt->second.emitters) emitter.SetParameter(param, value);
 		}
 
 		// アクティブなパーティクルにも適用
@@ -275,26 +208,26 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
-	/// 情報取得
+	///-------------------------------------------///
+	/// 指定名のエフェクトの先頭エミッターの定義を取得する
 	///-------------------------------------------///
 	const ParticleDefinition* ParticleManager::GetDefinition(const std::string& name) const {
 		auto it = definitions_.find(name);
 		if (it != definitions_.end()) {
-			return &it->second;
+			return &it->second.emitters.front().settings;
 		}
 		return nullptr;
 	}
 
-	///-------------------------------------------/// 
-	/// パーティクル定義が登録されているか確認
+	///-------------------------------------------///
+	/// 指定名のエフェクトの定義が登録済みか確認する
 	///-------------------------------------------///
 	bool ParticleManager::HasDefinition(const std::string& name) const {
 		return definitions_.find(name) != definitions_.end();
 	}
 
-	///-------------------------------------------/// 
-	/// アクティブなパーティクル数を取得
+	///-------------------------------------------///
+	/// 指定名で稼働中のグループの生存粒子数を合計する
 	///-------------------------------------------///
 	uint32_t ParticleManager::GetActiveParticleCount(const std::string& name) const {
 		uint32_t totalCount = 0;
@@ -309,8 +242,8 @@ namespace MiiEngine {
 		return totalCount;
 	}
 
-	///-------------------------------------------/// 
-	/// 登録されているパーティクル定義の一覧を取得
+	///-------------------------------------------///
+	/// 登録済みエフェクトの名前を一覧で返す
 	///-------------------------------------------///
 	std::vector<std::string> ParticleManager::GetDefinitionNames() const {
 		std::vector<std::string> names;
@@ -323,8 +256,8 @@ namespace MiiEngine {
 		return names;
 	}
 
-	///-------------------------------------------/// 
-	/// アクティブなパーティクルグループ数を取得
+	///-------------------------------------------///
+	/// 指定名で稼働中のグループ数を数える
 	///-------------------------------------------///
 	size_t ParticleManager::GetActiveGroupCount(const std::string& name) const {
 		size_t count = 0;

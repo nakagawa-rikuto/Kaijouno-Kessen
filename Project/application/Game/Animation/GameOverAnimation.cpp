@@ -2,15 +2,17 @@
 // Camera
 #include "Engine/Camera/FollowCamera.h"
 // Service
-#include "Service/GraphicsResourceGetter.h"
+#include "Service/Sprite.h"
+#include "application/Game/UI/UILayout.h"
 // C++
+#include <algorithm>
 #include <cmath>
 
 // 定数定義
 namespace {
     // カメラアプローチフェーズ
     constexpr float CAMERA_ZOOM_SPEED = 0.05f;          // カメラのズーム速度
-    constexpr float CAMERA_TARGET_OFFSET_Z = -18.0f;     // 目標オフセットZ
+    constexpr float CAMERA_TARGET_DISTANCE = 7.0f;       // Orbitingカメラの目標距離
 
     // スプライト表示フェーズ
     constexpr float SPRITE_FADE_IN_SPEED = 0.03f;       // フェードイン速度
@@ -30,28 +32,24 @@ namespace {
 void GameOverAnimation::Initialize(MiiEngine::FollowCamera* camera) {
     camera_ = camera;
 
-    // スプライトの初期化
+    const auto layout = UILayout::Load(UILayout::Screen::GameOver);
+    const auto scale = Service::Sprite::GetBaseScale();
+
     gameOverSprite_ = std::make_unique<Object2d>();
-    gameOverSprite_->Initialize("GameOverAnimation");
+    UILayout::InitializeSprite(*gameOverSprite_, UILayout::Get(layout, "result"), scale);
+    resultColor_ = gameOverSprite_->GetColor();
+    gameOverSprite_->SetColor({ resultColor_.x, resultColor_.y, resultColor_.z, 0.0f });
+    gameOverSprite_->SetIsDraw(false);
 
-    // ウィンドウサイズの取得
-    float windowWidth = static_cast<float>(Service::GraphicsResourceGetter::GetWindowWidth());
-    float windowHeight = static_cast<float>(Service::GraphicsResourceGetter::GetWindowHeight());
-
-    // スプライトの初期設定（画面中央）
-    gameOverSprite_->SetPosition({ windowWidth / 2.0f, windowHeight / 2.0f });
-    gameOverSprite_->SetSize({ windowWidth + 100.0f, windowHeight + 100.0f }); // お好みのサイズに調整
-    gameOverSprite_->SetAnchorPoint({ 0.5f, 0.5f }); // 中心を基準点に
-    gameOverSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f }); // 初期は透明
-
-    // ブラックアウト用スプライトの初期化
     blackSprite_ = std::make_unique<Object2d>();
-    blackSprite_->Initialize("White"); // 1x1の白テクスチャ
-    blackSprite_->SetPosition({ windowWidth / 2.0f, windowHeight /2.0f });
-    Service::GraphicsResourceGetter::GetWindowWidth();
-    blackSprite_->SetSize({ windowWidth, windowHeight }); // 画面全体
-    blackSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-    blackSprite_->SetColor({ 0.0f, 0.0f, 0.0f, 0.0f }); // 黒、初期は透明
+    UILayout::InitializeSprite(*blackSprite_, UILayout::Get(layout, "blackout"), scale);
+    blackoutColor_ = blackSprite_->GetColor();
+    blackSprite_->SetColor({ blackoutColor_.x, blackoutColor_.y, blackoutColor_.z, 0.0f });
+    blackSprite_->SetIsDraw(false);
+    customSprites_ = UILayout::CreateCustomSprites(layout, scale);
+    for (const auto& sprite : customSprites_) {
+        sprite->SetIsDraw(false);
+    }
 
     // 状態の初期化
     phase_ = Phase::AooroachCamera;
@@ -64,7 +62,9 @@ void GameOverAnimation::Initialize(MiiEngine::FollowCamera* camera) {
 
     // カメラの初期オフセットを保存
     if (camera_) {
-        initialCameraOffset_ = camera_->GetOffset();
+        camera_->SetFollowCamera(MiiEngine::FollowCameraType::Orbiting);
+        camera_->SetStick({ 0.0f, 0.0f });
+        initialCameraOffset_ = camera_->GetOrbitingOffset();
     }
 }
 
@@ -110,11 +110,15 @@ void GameOverAnimation::Draw() {
         }
     }
 
-    // ブラックアウトの描画（最前面）
+    // ブラックアウトの描画
+
     if (phase_ == Phase::ShakeSprite && blackAlpha_ > 0.0f) {
         if (blackSprite_) {
             blackSprite_->SetIsDraw(true);
         }
+    }
+    for (const auto& sprite : customSprites_) {
+        sprite->SetIsDraw(phase_ == Phase::DrawSprite || phase_ == Phase::ShakeSprite);
     }
 }
 
@@ -130,19 +134,25 @@ void GameOverAnimation::Reset() {
     shakeOffset_ = { 0.0f, 0.0f };
 
     if (gameOverSprite_) {
-        gameOverSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
+        gameOverSprite_->SetColor({ resultColor_.x, resultColor_.y, resultColor_.z, 0.0f });
+        gameOverSprite_->SetIsDraw(false);
         gameOverSprite_->SetPosition(originalSpritePos_);
     }
 
     if (blackSprite_) {
-        blackSprite_->SetColor({ 0.0f, 0.0f, 0.0f, 0.0f });
+        blackSprite_->SetColor({ blackoutColor_.x, blackoutColor_.y, blackoutColor_.z, 0.0f });
+        blackSprite_->SetIsDraw(false);
+    }
+
+    for (const auto& sprite : customSprites_) {
+        sprite->SetIsDraw(false);
     }
 
     // カメラのシェイクを停止
     if (camera_) {
         camera_->StopShake();
         // オフセットを初期値に戻す
-        camera_->SetOffset(initialCameraOffset_);
+        camera_->SetOrbitingOffset(initialCameraOffset_);
     }
 }
 
@@ -156,11 +166,17 @@ void GameOverAnimation::UpdateApproachCamera() {
         return;
     }
 
-    // 現在のオフセットを取得
-    Vector3 currentOffset = camera_->GetOffset();
-
-    // 目標オフセット（プレイヤーに近づく）
-    Vector3 targetOffset = { 0.0f, 20.0f, CAMERA_TARGET_OFFSET_Z };
+    // Orbitingカメラの現在のオフセットを取得し、向きを保ったまま近づける。
+    Vector3 currentOffset = camera_->GetOrbitingOffset();
+    const float initialDistance = std::sqrt(
+        initialCameraOffset_.x * initialCameraOffset_.x +
+        initialCameraOffset_.y * initialCameraOffset_.y +
+        initialCameraOffset_.z * initialCameraOffset_.z);
+    Vector3 targetOffset = initialCameraOffset_;
+    const float targetDistance = (std::min)(initialDistance, CAMERA_TARGET_DISTANCE);
+    if (initialDistance > 0.001f) {
+        targetOffset = initialCameraOffset_ * (targetDistance / initialDistance);
+    }
 
     // オフセットを補間
     currentOffset.x += (targetOffset.x - currentOffset.x) * CAMERA_ZOOM_SPEED;
@@ -168,10 +184,12 @@ void GameOverAnimation::UpdateApproachCamera() {
     currentOffset.z += (targetOffset.z - currentOffset.z) * CAMERA_ZOOM_SPEED;
 
     // オフセットを設定
-    camera_->SetOffset(currentOffset);
+    camera_->SetOrbitingOffset(currentOffset);
 
     // 目標距離に到達したかチェック
-    if (std::abs(currentOffset.z - targetOffset.z) < 0.3f) {
+    const float currentDistance = std::sqrt(
+        currentOffset.x * currentOffset.x + currentOffset.y * currentOffset.y + currentOffset.z * currentOffset.z);
+    if (std::abs(currentDistance - targetDistance) < 0.3f) {
         phase_ = Phase::DrawSprite;
         phaseTimer_ = 0.0f;
     }
@@ -187,7 +205,7 @@ void GameOverAnimation::UpdateDrawSprite() {
         if (spriteAlpha_ > 1.0f) {
             spriteAlpha_ = 1.0f;
         }
-        gameOverSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+        gameOverSprite_->SetColor(resultColor_);
     }
 
     // 一定時間表示
@@ -224,7 +242,7 @@ void GameOverAnimation::UpdateShakeSprite() {
     if (blackAlpha_ > 1.0f) {
         blackAlpha_ = 1.0f;
     }
-    blackSprite_->SetColor({ 0.0f, 0.0f, 0.0f, blackAlpha_ });
+    blackSprite_->SetColor({ blackoutColor_.x, blackoutColor_.y, blackoutColor_.z, blackoutColor_.w * blackAlpha_ });
 
     // 完了判定
     if (phaseTimer_ >= SHAKE_DURATION || blackAlpha_ >= 1.0f) {

@@ -37,6 +37,9 @@
     <FxCompile Include="Resource\Shaders\3D\Skybox.VS.hlsl">
       <Filter>Resource\Shaders\3D</Filter>
     </FxCompile>
+    <FxCompile Include="Resource\Shaders\Particle\Particle.CS.hlsl">
+      <Filter>Resource\Shaders\Particle</Filter>
+    </FxCompile>
     <FxCompile Include="Resource\Shaders\Particle\Particle.PS.hlsl">
       <Filter>Resource\Shaders\Particle</Filter>
     </FxCompile>
@@ -83,6 +86,21 @@
       <Filter>Resource\Shaders\Ocean</Filter>
     </FxCompile>
     <FxCompile Include="Resource\Shaders\Ocean\FFTOcean.CS.hlsl">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </FxCompile>
+    <FxCompile Include="Resource\Shaders\Ocean\GerstnerOcean.VS.hlsl">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </FxCompile>
+    <FxCompile Include="Resource\Shaders\Ocean\UnderwaterOcean.PS.hlsl">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </FxCompile>
+    <FxCompile Include="Resource\Shaders\Ocean\OceanShader.PS.hlsl">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </FxCompile>
+    <FxCompile Include="Resource\Shaders\Ocean\OceanFoam.CS.hlsl">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </FxCompile>
+    <FxCompile Include="Resource\Shaders\Ocean\FFTSurfaceQuery.CS.hlsl">
       <Filter>Resource\Shaders\Ocean</Filter>
     </FxCompile>
     <FxCompile Include="Resource\Shaders\Ocean\Ripples.CS.hlsl">
@@ -409,7 +427,13 @@
     <ClCompile Include="application\Game\Object\GameGround\GroundOcean.cpp">
       <Filter>application\Game\Object\GameGround</Filter>
     </ClCompile>
+    <ClCompile Include="application\Game\Object\GameGround\OceanBuoyancy.cpp">
+      <Filter>application\Game\Object\GameGround</Filter>
+    </ClCompile>
     <ClCompile Include="application\Game\Object\GameStage.cpp">
+      <Filter>application\Game\Object</Filter>
+    </ClCompile>
+    <ClCompile Include="application\Game\Object\MovementArea.cpp">
       <Filter>application\Game\Object</Filter>
     </ClCompile>
     <ClCompile Include="application\Game\Animation\GameClearAnimation.cpp">
@@ -435,6 +459,12 @@
     </ClCompile>
     <ClCompile Include="application\Scene\Debug\AttackEditorScene.cpp">
       <Filter>application\Scene\Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="application\Scene\Debug\UIEditorScene.cpp">
+      <Filter>application\Scene\Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="application\Game\UI\UILayout.cpp">
+      <Filter>application\Game\UI</Filter>
     </ClCompile>
     <ClCompile Include="application\Game\UI\Game\PlayerUI.cpp">
       <Filter>application\Game\UI\Game</Filter>
@@ -529,9 +559,6 @@
     <ClCompile Include="application\Game\UI\Option\OptionUI.cpp">
       <Filter>application\Game\UI\Option</Filter>
     </ClCompile>
-    <ClCompile Include="application\Game\Entity\Player\Hand\PlayerHand.cpp">
-      <Filter>application\Game\Entity\Player\Hand</Filter>
-    </ClCompile>
     <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\BossEnemy.cpp">
       <Filter>application\Game\Entity\Enemy\BossEnemy</Filter>
     </ClCompile>
@@ -554,6 +581,9 @@
       <Filter>Engine\Graphics\Pipeline\GS</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Graphics\Ocean\FFT\FFTOceanGenerator.cpp">
+      <Filter>Engine\Graphics\Ocean\FFT</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\Ocean\FFT\FFTOceanPreset.cpp">
       <Filter>Engine\Graphics\Ocean\FFT</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Graphics\Ocean\FFT\FFTOceanBase.cpp">
@@ -597,6 +627,15 @@
     </ClCompile>
     <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long\BossParabolicShotState.cpp">
       <Filter>application\Game\Entity\Enemy\BossEnemy\State\Attack\Long</Filter>
+    </ClCompile>
+    <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long\BossDangerAreaAttackState.cpp">
+      <Filter>application\Game\Entity\Enemy\BossEnemy\State\Attack\Long</Filter>
+    </ClCompile>
+    <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long\BossMissileAttackState.cpp">
+      <Filter>application\Game\Entity\Enemy\BossEnemy\State\Attack\Long</Filter>
+    </ClCompile>
+    <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\Range\BossDangerArea.cpp">
+      <Filter>application\Game\Entity\Enemy\BossEnemy\Range</Filter>
     </ClCompile>
     <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\State\HItReaction\BossHitReactionState.cpp">
       <Filter>application\Game\Entity\Enemy\BossEnemy\State\HitReaction</Filter>
@@ -655,6 +694,7 @@
     <ClCompile Include="Math\TransformationMath.cpp">
       <Filter>Math</Filter>
     </ClCompile>
+    <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Close\BossDiveAttackState.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="application\Game\Entity\GameCharacter\GameCharacter.h">
@@ -1008,7 +1048,13 @@
     <ClInclude Include="application\Game\Object\GameGround\GroundOcean.h">
       <Filter>application\Game\Object\GameGround</Filter>
     </ClInclude>
+    <ClInclude Include="application\Game\Object\GameGround\OceanBuoyancy.h">
+      <Filter>application\Game\Object\GameGround</Filter>
+    </ClInclude>
     <ClInclude Include="application\Game\Object\GameStage.h">
+      <Filter>application\Game\Object</Filter>
+    </ClInclude>
+    <ClInclude Include="application\Game\Object\MovementArea.h">
       <Filter>application\Game\Object</Filter>
     </ClInclude>
     <ClInclude Include="Engine\DataInfo\OceanData.h">
@@ -1040,6 +1086,15 @@
     </ClInclude>
     <ClInclude Include="application\Scene\Debug\AttackEditorScene.h">
       <Filter>application\Scene\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="application\Scene\Debug\UIEditorScene.h">
+      <Filter>application\Scene\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\System\Editor\TexturePicker.h">
+      <Filter>Engine\System\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="application\Game\UI\UILayout.h">
+      <Filter>application\Game\UI</Filter>
     </ClInclude>
     <ClInclude Include="application\Game\UI\Game\PlayerUI.h">
       <Filter>application\Game\UI\Game</Filter>
@@ -1137,9 +1192,6 @@
     <ClInclude Include="application\Game\UI\Option\OptionUI.h">
       <Filter>application\Game\UI\Option</Filter>
     </ClInclude>
-    <ClInclude Include="application\Game\Entity\Player\Hand\PlayerHand.h">
-      <Filter>application\Game\Entity\Player\Hand</Filter>
-    </ClInclude>
     <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\BossEnemy.h">
       <Filter>application\Game\Entity\Enemy\BossEnemy</Filter>
     </ClInclude>
@@ -1165,6 +1217,9 @@
       <Filter>Engine\Graphics\Pipeline\GS</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Graphics\Ocean\FFT\FFTOceanGenerator.h">
+      <Filter>Engine\Graphics\Ocean\FFT</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\Ocean\FFT\FFTOceanPreset.h">
       <Filter>Engine\Graphics\Ocean\FFT</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Graphics\Ocean\FFT\FFTOceanBase.h">
@@ -1205,6 +1260,15 @@
     </ClInclude>
     <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long\BossParabolicShotState.h">
       <Filter>application\Game\Entity\Enemy\BossEnemy\State\Attack\Long</Filter>
+    </ClInclude>
+    <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long\BossDangerAreaAttackState.h">
+      <Filter>application\Game\Entity\Enemy\BossEnemy\State\Attack\Long</Filter>
+    </ClInclude>
+    <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long\BossMissileAttackState.h">
+      <Filter>application\Game\Entity\Enemy\BossEnemy\State\Attack\Long</Filter>
+    </ClInclude>
+    <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\Range\BossDangerArea.h">
+      <Filter>application\Game\Entity\Enemy\BossEnemy\Range</Filter>
     </ClInclude>
     <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\State\HItReaction\BossHitReactionState.h">
       <Filter>application\Game\Entity\Enemy\BossEnemy\State\HitReaction</Filter>
@@ -1269,6 +1333,7 @@
     <ClInclude Include="Math\TransformationMath.h">
       <Filter>Math</Filter>
     </ClInclude>
+    <ClInclude Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Close\BossDiveAttackState.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Resource\Shaders\Obj.hlsli">
@@ -1285,6 +1350,24 @@
     </None>
     <None Include="Resource\Shaders\3D\Skybox.hlsli">
       <Filter>Resource\Shaders\3D</Filter>
+    </None>
+    <None Include="Resource\Shaders\Ocean\OceanRender.hlsli">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </None>
+    <None Include="Resource\Shaders\Ocean\GerstnerSurface.hlsli">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </None>
+    <None Include="Resource\Shaders\Ocean\OceanNoise.hlsli">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </None>
+    <None Include="Resource\Shaders\Ocean\FFTSurface.hlsli">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </None>
+    <None Include="Resource\Shaders\Ocean\OceanFoamRender.hlsli">
+      <Filter>Resource\Shaders\Ocean</Filter>
+    </None>
+    <None Include="Resource\Shaders\Particle\ParticleState.hlsli">
+      <Filter>Resource\Shaders\Particle</Filter>
     </None>
     <None Include="Resource\Shaders\Particle\Particle.hlsli">
       <Filter>Resource\Shaders\Particle</Filter>
@@ -1513,9 +1596,6 @@
     <Filter Include="application\Game\UI\Option">
       <UniqueIdentifier>{99f9a55d-539f-45b1-9770-1c1487a2ece7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="application\Game\Entity\Player\Hand">
-      <UniqueIdentifier>{9a77ee97-049d-4e63-a362-2a27182dd571}</UniqueIdentifier>
-    </Filter>
     <Filter Include="application\Game\Entity\Enemy\BossEnemy">
       <UniqueIdentifier>{a94a7827-caa4-4b35-b14c-1d27475220f1}</UniqueIdentifier>
     </Filter>
@@ -1572,6 +1652,9 @@
     </Filter>
     <Filter Include="application\Game\Entity\Enemy\BossEnemy\State\Attack\Long">
       <UniqueIdentifier>{773d82e1-f0e7-4de8-b69c-8fe704ac32dd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="application\Game\Entity\Enemy\BossEnemy\Range">
+      <UniqueIdentifier>{5db8eb79-929e-4f4a-9cae-2ed762def5b2}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\System\Editor\Partice">
       <UniqueIdentifier>{52baa78f-d593-428c-9285-50e44fa9ab63}</UniqueIdentifier>

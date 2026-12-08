@@ -84,10 +84,16 @@ namespace MiiEngine {
         bool FlickLeftStick(int stickNo, float threshold = 0.7f) const;
         bool FlickRightStick(int stickNo, float threshold = 0.7f) const;
 
+		/// <summary>
+		/// デッドゾーンの変更
+		/// </summary>
+		/// <param name="deadzone"></param>
+		void SetStickDeadzone(float deadzone) { DEADZONE = deadzone; }
+
     private:
-        static constexpr float NORMALIZE_RANGE = 32768.0f; // XInputのスティック最大値
-        static constexpr float TRIGGER_THRESHOLD = 128.0f; // トリガーボタン判定のしきい値
-        static constexpr float DEADZONE = 0.15f; // スティックのデッドゾーン（15%）
+        float NORMALIZE_RANGE = 32768.0f; // XInputのスティック最大値
+        float TRIGGER_THRESHOLD = 128.0f; // トリガーボタン判定のしきい値
+        float DEADZONE = 0.15f; // スティックのデッドゾーン（15%）
 
         // XInput 対応用
         XINPUT_STATE currentState_[XUSER_MAX_COUNT]{};

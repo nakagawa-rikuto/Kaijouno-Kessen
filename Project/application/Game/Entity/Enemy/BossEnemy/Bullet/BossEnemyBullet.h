@@ -7,68 +7,73 @@ namespace MiiEngine {
 	class ParticleGroup;
 }
 
-///=====================================================/// 
+///=====================================================///
 /// BossEnemyBullet
 /// ボスの弾
 ///=====================================================///
 class BossEnemyBullet : public MiiEngine::SphereCollider {
 public:
-
+	/// <summary>
+	/// ボスの弾のデータを初期状態にする。
+	/// </summary>
 	BossEnemyBullet() = default;
+
+	/// <summary>
+	/// モデルを解放し、コライダーと軌跡パーティクルを解除する。
+	/// </summary>
 	~BossEnemyBullet();
 
 	/// <summary>
-	/// 初期化
+	/// 接触判定を有効にした状態で弾を初期化する。
 	/// </summary>
-	void Initialize()override;
+	void Initialize() override;
 
 	/// <summary>
-	/// 更新
+	/// 弾のモデルと球形コライダーを初期化し、指定に応じて接触判定に登録する。
 	/// </summary>
-	void Update()override;
+	void Initialize(bool enableContactCollision);
 
 	/// <summary>
-	/// 描画処理
+	/// 生存中の弾の残り時間と位置を更新する。
+	/// </summary>
+	void Update() override;
+
+	/// <summary>
+	/// 弾の位置を設定し、軌跡とコライダーを追従させる。
+	/// </summary>
+	void UpdatePosition(const Vector3& position);
+
+	/// <summary>
+	/// 描画インターフェース用の空実装。
 	/// </summary>
 	/// <param name="mode">ブレンドモード</param>
-	void Draw(MiiEngine::BlendMode mode)override;
+	void Draw(MiiEngine::BlendMode mode) override;
 
 	/// <summary>
-	/// ImGui情報の表示
+	/// デバッグ表示インターフェース用の空実装。
 	/// </summary>
-	void Information()override;
+	void Information() override;
 
 	/// <summary>
-	/// 生成
+	/// 弾の初期位置と寿命を設定し、軌跡パーティクルを再生する。
 	/// </summary>
 	/// <param name="translate">生成位置</param>
 	/// <param name="lifeTime">生存時間</param>
 	void Create(const Vector3& translate, float lifeTime);
 
-public: /// ===衝突判定=== ///
+	/// 弾の寿命が残っているかを返す。
+	bool IsAlive() const { return info_.isAlive; }
 
+public: /// ===衝突判定=== ///
 	/// <summary>
-	/// 衝突処理
+	/// 衝突通知を受け取るインターフェース用の空実装。
 	/// </summary>
 	/// <param name="collider">コライダー</param>
 	void OnCollision(Collider* collider) override;
 
-public: /// ===Getter=== ///
-	// 生存フラグの取得
-	bool GetIsAlive() const { return info_.isAlive; };
-
-public: /// ===Setter=== ///
-	// 方向ベクトルの設定
-	void SetVelocity(const Vector3& velocity) { info_.velocity = velocity; };
-	// 生存フラグの設定
-	void SetAlive(bool isAlive) { info_.isAlive = isAlive; };
-
 private: /// ===変数=== ///
-
 	/// ===基本情報=== ///
 	struct BaseInfo {
-		Vector3 velocity = { 0.0f, 0.0f, 0.0f }; // ベクトル
-
 		float lifeTime = 3.0f; // 生存時間
 		bool isAlive = false; // 生存フラグ
 	};
@@ -81,15 +86,8 @@ private: /// ===変数=== ///
 	float lifeTimer_ = 0.0f;
 
 private:
-
 	/// <summary>
-	/// 移動処理
-	/// </summary>
-	void Move();
-
-	/// <summary>
-	/// タイマーの更新処理
+	/// 寿命タイマーを減らし、時間切れの弾を非生存状態にする。
 	/// </summary>
 	void PromoteTimer();
 };
-

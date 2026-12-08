@@ -59,14 +59,17 @@ namespace MiiEngine {
 	// Transform
 	void ModelCommon::SetTranslate(const Vector3& position) {
 		worldTransform_.translate = position;
+		RebuildWorldMatrix();
 		worldTransformCacheDirtyTag_.translate = true;
 	}
 	void ModelCommon::SetRotate(const Quaternion& rotate) {
 		worldTransform_.rotate = rotate;
+		RebuildWorldMatrix();
 		worldTransformCacheDirtyTag_.rotate = true;
 	}
 	void ModelCommon::SetScale(const Vector3& scale) {
 		worldTransform_.scale = scale;
+		RebuildWorldMatrix();
 		worldTransformCacheDirtyTag_.scale = true;
 	}
 	// Color
@@ -195,17 +198,15 @@ namespace MiiEngine {
 	/// 更新
 	///-------------------------------------------///
 	void ModelCommon::Update() {
-		/// ===カメラの設定=== ///
-		camera_ = Service::Camera::GetActiveCamera();
+		RebuildWorldMatrix();
+		worldTransformCacheDirtyTag_.translate = true;
+		worldTransformCacheDirtyTag_.rotate = true;
+		worldTransformCacheDirtyTag_.scale = true;
 
 		// MaterialDataの書き込み
 		MaterialDataWrite();
-		// Transform情報の書き込み
-		TransformDataWrite();
 		// Lightの書き込み
 		LightDataWrite();
-		// Cameraの書き込み
-		CameraDataWrite();
 		// 環境マップの書き込み
 		EnvironmentMapDataWrite();
 	}
@@ -236,6 +237,8 @@ namespace MiiEngine {
 			false,
 			1.0f
 		};
+		// ワールド行列の再構築
+		RebuildWorldMatrix();
 
 		/// ===生成=== ///
 		vertex_ = std::make_unique<VertexBuffer3D>();
@@ -271,6 +274,10 @@ namespace MiiEngine {
 	/// 描画
 	///-------------------------------------------///
 	void ModelCommon::Bind(ID3D12GraphicsCommandList* commandList) {
+		// 水面と深度を比較できるよう、カメラ更新後の行列で描画データを作る。
+		camera_ = Service::Camera::GetActiveCamera();
+		TransformDataWrite();
+		CameraDataWrite();
 
 		/// ===コマンドリストに設定=== ///
 		// Commonの設定
@@ -279,6 +286,29 @@ namespace MiiEngine {
 		// テクスチャの設定
 		Service::Render::SetGraphicsRootDescriptorTable(commandList, 2, modelData_.material.textureFilePath);
 		Service::Render::SetGraphicsRootDescriptorTable(commandList, 3, environmentMapInfo_.textureName);
+	}
+
+	///-------------------------------------------/// 
+	/// ワールド行列の再構築
+	///-------------------------------------------///
+	void ModelCommon::RebuildWorldMatrix() {
+		// ワールド行列の作成
+		worldMatrix_ = Math::MakeAffineQuaternionMatrix(worldTransform_.scale, worldTransform_.rotate, worldTransform_.translate);
+
+		/// ===親の確認=== ///
+		if (jointParentModel_) {
+			// ボーンのワールド行列を親として合成
+			Matrix4x4 jointWorldMatrix = jointParentModel_->GetJointWorldMatrix(jointParentName_);
+			worldMatrix_ = Multiply(worldMatrix_, jointWorldMatrix);
+		} else if (parent_) {
+			// 親のワールド行列
+			const Matrix4x4& parentWorldMatrix = parent_->GetWorldMatrix();
+			// オフセット行列を作成
+			Matrix4x4 offsetMatrix = Math::MakeTranslateMatrix(parentOffset_);
+			// 合成
+			worldMatrix_ = Multiply(worldMatrix_, offsetMatrix);
+			worldMatrix_ = Multiply(worldMatrix_, parentWorldMatrix);
+		}
 	}
 
 	///-------------------------------------------/// 
@@ -302,37 +332,8 @@ namespace MiiEngine {
 	/// Transform情報の書き込み
 	///-------------------------------------------///
 	void ModelCommon::TransformDataWrite() {
-		// ワールド行列の作成
-		worldMatrix_ = Math::MakeAffineQuaternionMatrix(worldTransform_.scale, worldTransform_.rotate, worldTransform_.translate);
-		Matrix4x4 worldViewProjectionMatrix;
-
-		/// ===親の確認=== ///
-		if (jointParentModel_) {
-			// ボーンのワールド行列を親として合成
-			Matrix4x4 jointWorldMatrix = jointParentModel_->GetJointWorldMatrix(jointParentName_);
-			worldMatrix_ = Multiply(worldMatrix_, jointWorldMatrix);
-		} else if (parent_) {
-			// 親のワールド行列
-			Matrix4x4 parentWorldMatrix = Math::MakeAffineQuaternionMatrix(parent_->worldTransform_.scale, parent_->worldTransform_.rotate, parent_->worldTransform_.translate);
-			// オフセット行列を作成（親の回転と拡大縮小を適用するため）
-			Matrix4x4 offsetMatrix = Math::MakeTranslateMatrix(parentOffset_);
-			// 合成
-			worldMatrix_ = Multiply(worldMatrix_, offsetMatrix);
-			worldMatrix_ = Multiply(worldMatrix_, parentWorldMatrix);
-		}
-
-		// キャッシュを無効化
-		worldTransformCacheDirtyTag_.translate = true;
-		worldTransformCacheDirtyTag_.rotate = true;
-		worldTransformCacheDirtyTag_.scale = true;
-
-		/// ===Matrixの作成=== ///
-		const Matrix4x4& viewProjectionMatrix = camera_->GetViewProjectionMatrix();
-		worldViewProjectionMatrix = Multiply(worldMatrix_, viewProjectionMatrix);
-
-		/// ===値の代入=== ///
 		common_->SetTransformData(
-			worldViewProjectionMatrix,
+			Multiply(worldMatrix_, camera_->GetViewProjectionMatrix()),
 			Multiply(modelData_.rootNode.localMatrix, worldMatrix_),
 			Math::Inverse4x4(worldMatrix_)
 		);
@@ -376,7 +377,8 @@ namespace MiiEngine {
 	/// カメラの書き込み
 	///-------------------------------------------///
 	void ModelCommon::CameraDataWrite() {
-		common_->SetCameraForGPU(camera_->GetTranslate()); // カメラの位置をワールド座標系で取得
+		const auto& world = camera_->GetWorldMatrix().m;
+		common_->SetCameraForGPU({world[3][0], world[3][1], world[3][2]});
 	}
 
 	///-------------------------------------------/// 

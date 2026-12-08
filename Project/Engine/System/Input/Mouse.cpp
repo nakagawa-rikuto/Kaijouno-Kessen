@@ -4,6 +4,9 @@
 #include "InputCommon.h"
 // c++
 #include <cassert>
+#include <algorithm>
+// Math
+#include <Math/sMath.h>
 
 namespace MiiEngine {
 	///-------------------------------------------/// 
@@ -44,15 +47,12 @@ namespace MiiEngine {
 	/// 更新
 	///-------------------------------------------///
 	void Mouse::Update() {
-		HRESULT hr;
-
 		// 前回の入力を保持
 		preMouseState_ = mouseState_;
 
-		// 状態を取得
-		hr = mouse_->Acquire();
-		if (SUCCEEDED(hr)) {
-			mouse_->GetDeviceState(sizeof(DIMOUSESTATE), &mouseState_);
+		// フォーカスを失った場合などに、前回の入力を残さない。
+		if (FAILED(mouse_->Acquire()) || FAILED(mouse_->GetDeviceState(sizeof(DIMOUSESTATE), &mouseState_))) {
+			mouseState_ = {};
 		}
 	}
 
@@ -96,19 +96,43 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------/// 
+	/// マウス移動のデッドゾーンを設定
+	///-------------------------------------------///
+	void Mouse::SetDeadzone(LONG deadzone) {
+		deadzone_ = std::max<LONG>(0, deadzone);
+	}
+
+	///-------------------------------------------/// 
+	/// マウス移動のデッドゾーンを取得
+	///-------------------------------------------///
+	LONG Mouse::GetDeadzone() const {return deadzone_;}
+
+	///-------------------------------------------/// 
+	/// マウス移動の感度を設定
+	///-------------------------------------------///
+	void Mouse::SetSensitivity(float sensitivity) {
+		sensitivity_ = std::isfinite(sensitivity) ? (std::max)(0.0f, sensitivity) : 1.0f;
+	}
+
+	///-------------------------------------------/// 
+	/// マウス移動の感度を取得
+	///-------------------------------------------///
+	float Mouse::GetSensitivity() const { return sensitivity_; }
+
+	///-------------------------------------------/// 
 	/// マウスのX軸移動量を取得
 	///-------------------------------------------///
 	LONG Mouse::GetMouseDeltaX() const {
-		// マウスのX軸の移動量を返す
-		return mouseState_.lX;
+		// デッドゾーン適用後の移動量に感度を乗算して返す
+		return std::abs(mouseState_.lX) <= deadzone_ ? 0 : static_cast<LONG>(mouseState_.lX * sensitivity_);
 	}
 
 	///-------------------------------------------/// 
 	/// マウスのY軸移動量を取得
 	///-------------------------------------------///
 	LONG Mouse::GetMouseDeltaY() const {
-		// マウスのY軸の移動量を返す
-		return mouseState_.lY;
+		// デッドゾーン適用後の移動量に感度を乗算して返す
+		return std::abs(mouseState_.lY) <= deadzone_ ? 0 : static_cast<LONG>(mouseState_.lY * sensitivity_);
 	}
 
 	///-------------------------------------------/// 

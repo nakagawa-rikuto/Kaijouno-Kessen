@@ -2,29 +2,36 @@
 /// ===Include=== ///
 #include "Base/PlayerState.h"
 
-///=====================================================/// 
+///=====================================================///
 /// プレイヤーの通常状態のステート
 ///=====================================================///
 class RootState : public PlayerState {
 public:
-
+	/// <summary>
+	/// 待機ステートを破棄する。
+	/// </summary>
 	~RootState() override = default;
 
 	/// <summary>
-	/// ステートに入った時に呼ばれる処理
+	/// 待機ステートを開始し、待機アニメーションを再生する。
 	/// </summary>
 	/// <param name="player">処理対象の Player オブジェクトへのポインタ。</param>
 	/// <param name="camera">使用する MiiEngine::CameraCommon オブジェクトへのポインタ。</param>
 	void Enter(Player* player, MiiEngine::CameraCommon* camera) override;
 
 	/// <summary>
-	/// ステート時の更新処理
+	/// 攻撃・回避・移動への遷移を確認し、待機中のカメラ操作を処理する。
 	/// </summary>
 	void Update() override;
 
 	/// <summary>
-	/// ステートの終了処理
+	/// カメラ入力をリセットし、待機ステートの参照を解除する。
 	/// </summary>
 	void Finalize() override;
-};
 
+private:
+	/// <summary>
+	/// マウスまたは右スティックの入力を追従カメラに渡す。
+	/// </summary>
+	void ApplyCameraRotation();
+};

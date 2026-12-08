@@ -61,6 +61,12 @@ namespace MiiEngine {
 			inputElementDescs3[2].AlignedByteOffset = D3D12_APPEND_ALIGNED_ELEMENT;
 		}
 
+		// OceanGridVertex は float3 の座標と float2 の UV を続けて格納する。
+		static constexpr D3D12_INPUT_ELEMENT_DESC oceanInputElements[] = {
+			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+		};
+
 		/// ===配列が5つ=== ///
 		static D3D12_INPUT_ELEMENT_DESC inputElementDescs5[5] = {};
 		void InitLayout5Array() {
@@ -111,7 +117,9 @@ namespace MiiEngine {
 				{ PipelineType::CircularGauge2D,  { inputElementDescs2,      _countof(inputElementDescs2)} },
 				{ PipelineType::Obj3D,        { inputElementDescs3,      _countof(inputElementDescs3)} },
 				{ PipelineType::PrimitiveSkyBox,  { inputElementDescs3,      _countof(inputElementDescs3) } },
-				{ PipelineType::FFTOcean,	  { inputElementDescs3,      _countof(inputElementDescs3) } },
+				{ PipelineType::FFTOcean,	  { oceanInputElements,     _countof(oceanInputElements) } },
+				{ PipelineType::GerstnerOcean, { oceanInputElements,     _countof(oceanInputElements) } },
+				{ PipelineType::UnderwaterOcean, { nullptr, 0 } },
 				{ PipelineType::Particle,     { inputElementDescs3,      _countof(inputElementDescs3) } },
 				{ PipelineType::Skinning3D,   { inputElementDescs5,		 _countof(inputElementDescs5) } },
 				{ PipelineType::Line3D,       { inputElementDescsLine,   _countof(inputElementDescsLine)} },

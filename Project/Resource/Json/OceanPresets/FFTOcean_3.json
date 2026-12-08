@@ -1,0 +1,102 @@
+{
+    "oceanParams": {
+        "amplitude": 10.0,
+        "foamThreshold": 0.0,
+        "gridWidth": 500.0,
+        "lambda": 4.059999942779541,
+        "rippleFoamStrength": 0.10000000149011612,
+        "rippleFoamThreshold": 0.054999999701976776,
+        "windDirection": [
+            1.0,
+            1.0
+        ],
+        "windowSpeed": 100.0
+    },
+    "render": {
+        "OceanOpacity": 1.0,
+        "causticsScale": 0.699999988079071,
+        "causticsSpeed": 0.7400000095367432,
+        "causticsStrength": 2.0,
+        "deepColor": [
+            0.014999999664723873,
+            0.12999999523162842,
+            0.23000000417232513
+        ],
+        "detailNormalStrength": 0.23000000417232513,
+        "foamColor": [
+            1.0,
+            1.0,
+            1.0
+        ],
+        "foamScrollSpeed": 1.5,
+        "foamSoftness": 0.9800000190734863,
+        "fresnelBias": 0.02500000037252903,
+        "longWaveAmplitude": 1.0,
+        "longWaveCycles": 23.0,
+        "longWaveSpeed": 2.569999933242798,
+        "refractionStrength": 0.5600000023841858,
+        "roughness": 0.3100000023841858,
+        "screenRefraction": 0.10000000149011612,
+        "shallowColor": [
+            0.07999999821186066,
+            0.5600000023841858,
+            0.6100000143051147
+        ],
+        "skyColorHorizon": [
+            0.6000000238418579,
+            0.699999988079071,
+            0.8999999761581421
+        ],
+        "skyColorZenith": [
+            0.10000000149011612,
+            0.20000000298023224,
+            0.5
+        ],
+        "sssStrength": 1.340000033378601,
+        "sunColor": [
+            1.0,
+            1.0,
+            1.0
+        ],
+        "sunDirection": [
+            0.0,
+            0.5699999928474426,
+            1.0
+        ],
+        "sunPower": 1.5,
+        "useEnvironmentMap": 0.0,
+        "useShallowWater": 1.0,
+        "waterAbsorption": 0.11999999731779099
+    },
+    "ripple": {
+        "damping": 0.921999990940094,
+        "injectionUV": [
+            0.0,
+            0.0
+        ],
+        "testRadius": 12.0,
+        "testStrength": 10.0,
+        "waveSpeed": 50.0
+    },
+    "transform": {
+        "rotate": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+        ],
+        "scale": [
+            1000.0,
+            1.0,
+            1000.0
+        ],
+        "size": 1000.0,
+        "tileScale": 10.0,
+        "translate": [
+            0.0,
+            0.0,
+            0.0
+        ]
+    },
+    "version": 1
+}

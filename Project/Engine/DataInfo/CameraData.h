@@ -1,7 +1,7 @@
 #pragma once
 
 namespace MiiEngine {
-	/// ===Cameraタイプ=== ///
+	// カメラの実装種別
 	enum class CameraType {
 		Normal,     // 通常のカメラ
 		Follow,     // 追従カメラ

@@ -152,6 +152,29 @@ PixlShaderOutput main(VertexShaderOutput input)
             specularPointLight =
             gPointLight.color.rgb * gPointLight.intensity * specularPow * factor;
         }
+        else if (gMaterial.enableLighting == 5)/* Character fill: shared directional + attached point */
+        {
+            diffuseDirectionalLight = gMaterial.color.rgb * textureColor.rgb * 0.12f;
+
+            float3 halfVector = normalize(-gDirectionalLight.direction + toEye);
+            float NdotH = dot(normal, halfVector);
+            float halfLambert = pow(saturate(NdotH * 0.5f + 0.5f), 2.0f);
+            diffuseDirectionalLight += gMaterial.color.rgb * textureColor.rgb *
+                gDirectionalLight.color.rgb * halfLambert * gDirectionalLight.intensity;
+            specularPow = pow(saturate(NdotH), gMaterial.shininess);
+            specularDirectionalLight = gDirectionalLight.color.rgb *
+                gDirectionalLight.intensity * specularPow;
+
+            diffuseFactor = saturate(dot(normal, -pointLightDirection));
+            reflectLight = reflect(pointLightDirection, normal);
+            RdotE = dot(reflectLight, toEye);
+            specularPow = pow(saturate(RdotE), gMaterial.shininess);
+            distance = length(gPointLight.position - input.worldPosition);
+            factor = pow(saturate(1.0f - distance / max(gPointLight.radius, 0.001f)), gPointLight.decay);
+            diffusePointLight = gMaterial.color.rgb * textureColor.rgb * gPointLight.color.rgb *
+                diffuseFactor * gPointLight.intensity * factor;
+            specularPointLight = gPointLight.color.rgb * gPointLight.intensity * specularPow * factor;
+        }
         else if (gMaterial.enableLighting == 4)/* SpotLight */
         {
             diffuseFactor = saturate(dot(normal, -spotLightDirectionOnSurface));
