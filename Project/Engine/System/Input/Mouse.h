@@ -99,9 +99,7 @@ namespace MiiEngine {
 		LONG GetMouseDeltaScroll() const;
 
 	private:
-		WinApp* winApp_ = nullptr;
 
-		/*NOTE : 今回はDIMOUSESTATEを使用しているがマウスのボタンの数が４つじゃなりないのならDIMOUSESTATE2を使用すると良い*/
 		// マウス用のDirectInputデバイス
 		ComPtr<IDirectInputDevice8> mouse_;
 		// 現在のマウスの状態
@@ -112,6 +110,22 @@ namespace MiiEngine {
 		LONG deadzone_ = 0;
 		// 感度
 		float sensitivity_ = 0.005f / 0.1f;
+
+	private:
+		/// <summary>
+		/// ゲームウィンドウのクライアント領域にカーソルを制限
+		/// </summary>
+		void UpdateCursorClip();
+
+		/// <summary>
+		/// マウスのリリースチェック
+		/// </summary>
+		void ReleaseCursorClip();
+
+		WinApp* winApp_ = nullptr;
+		bool cursorClipped_ = false;
+
+		
 	};
 }
 

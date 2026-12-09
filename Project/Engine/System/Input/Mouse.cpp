@@ -13,6 +13,7 @@ namespace MiiEngine {
 	/// デストラクタ
 	///-------------------------------------------///
 	Mouse::~Mouse() {
+		ReleaseCursorClip();
 		if (mouse_) {
 			mouse_->Unacquire();
 		}
@@ -47,12 +48,45 @@ namespace MiiEngine {
 	/// 更新
 	///-------------------------------------------///
 	void Mouse::Update() {
+		UpdateCursorClip();
+
 		// 前回の入力を保持
 		preMouseState_ = mouseState_;
 
 		// フォーカスを失った場合などに、前回の入力を残さない。
 		if (FAILED(mouse_->Acquire()) || FAILED(mouse_->GetDeviceState(sizeof(DIMOUSESTATE), &mouseState_))) {
 			mouseState_ = {};
+		}
+	}
+
+	///-------------------------------------------///
+	/// ゲームウィンドウのクライアント領域にカーソルを制限
+	///-------------------------------------------///
+	void Mouse::UpdateCursorClip() {
+		const HWND hwnd = winApp_->GetHwnd();
+		RECT clientRect{};
+		if (GetForegroundWindow() != hwnd || IsIconic(hwnd) ||
+			!GetClientRect(hwnd, &clientRect) || IsRectEmpty(&clientRect)) {
+			ReleaseCursorClip();
+			return;
+		}
+
+		POINT topLeft{ clientRect.left, clientRect.top };
+		POINT bottomRight{ clientRect.right, clientRect.bottom };
+		if (!ClientToScreen(hwnd, &topLeft) || !ClientToScreen(hwnd, &bottomRight)) {
+			ReleaseCursorClip();
+			return;
+		}
+
+		const RECT screenRect{ topLeft.x, topLeft.y, bottomRight.x, bottomRight.y };
+		if (ClipCursor(&screenRect)) {
+			cursorClipped_ = true;
+		}
+	}
+
+	void Mouse::ReleaseCursorClip() {
+		if (cursorClipped_ && ClipCursor(nullptr)) {
+			cursorClipped_ = false;
 		}
 	}
 
