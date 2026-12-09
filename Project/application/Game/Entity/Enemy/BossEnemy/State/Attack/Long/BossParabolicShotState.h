@@ -25,6 +25,7 @@ public:
 	void Finalize() override;
 
 private:
+	// / ===フェーズ=== ///
 	enum class Phase {
 		LockOn,
 		Flying,
@@ -32,10 +33,13 @@ private:
 	};
 	Phase phase_ = Phase::LockOn;
 
+	// ===状態=== ///
 	static constexpr std::size_t kProjectileCount_ = 10;
 	static constexpr float kDangerAreaRadius_ = 12.0f;
 	static constexpr float kProjectileRadius_ = 10.0f;
 	static constexpr float kFlightTimeScale_ = 0.8f;
+
+	// ===弾の飛行状態=== ///
 	struct ProjectileFlight {
 		std::uint64_t bulletId = 0;
 		Vector3 target{};
@@ -51,6 +55,8 @@ private:
 	float gravity_ = 0.0f;
 	bool stopOnLanding_ = true;
 	std::mt19937 random_{ std::random_device{}() };
+
+private:
 
 	/// <summary>
 	/// プレイヤーの足元へ予告範囲とボスの向きを合わせ、ロックオン完了時に発射する。

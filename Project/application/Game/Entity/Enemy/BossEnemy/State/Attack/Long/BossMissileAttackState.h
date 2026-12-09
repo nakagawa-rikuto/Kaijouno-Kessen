@@ -25,13 +25,14 @@ public:
 	void Finalize() override;
 
 private:
-	/// <summary>
-	/// 現在時刻までに発射予定のミサイルをプレイヤーの周辺へ向けて発射する。
-	/// </summary>
-	void FireDueMissiles();
-
 	std::vector<float> shotAngles_;
 	std::size_t shotsFired_ = 0;
 	double elapsed_ = 0.0;
 	double fireDuration_ = 0.0;
+
+private:
+	/// <summary>
+	/// 現在時刻までに発射予定のミサイルをプレイヤーの周辺へ向けて発射する。
+	/// </summary>
+	void FireDueMissiles();
 };

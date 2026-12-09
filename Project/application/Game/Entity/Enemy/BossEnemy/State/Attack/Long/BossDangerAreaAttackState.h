@@ -24,6 +24,7 @@ public:
 	void Finalize() override;
 
 private:
+	// ===危険範囲=== ///
 	struct PendingArea {
 		BossDangerArea area;
 		double impactTime;
@@ -35,6 +36,8 @@ private:
 	std::mt19937 random_{std::random_device{}()};
 	double elapsed_ = 0.0;
 	int placedCount_ = 0;
+
+private:
 
 	/// <summary>
 	/// プレイヤー周辺の地点を選んで危険範囲を表示し、爆発時刻を記録する。
