@@ -26993,7 +26993,9 @@ namespace MiiEngine {
 	/// デストラクタ
 	///-------------------------------------------///
 	Mouse::~Mouse() {
+#ifdef NDEBUG
 		ReleaseCursorClip();
+#endif // NDEBUG
 		if (mouse_) {
 			mouse_->Unacquire();
 		}
@@ -27028,7 +27030,9 @@ namespace MiiEngine {
 	/// 更新
 	///-------------------------------------------///
 	void Mouse::Update() {
+#ifdef NDEBUG
 		UpdateCursorClip();
+#endif // NDEBUG
 
 		// 前回の入力を保持
 		preMouseState_ = mouseState_;
@@ -27039,6 +27043,7 @@ namespace MiiEngine {
 		}
 	}
 
+#ifdef NDEBUG
 	///-------------------------------------------///
 	/// ゲームウィンドウのクライアント領域にカーソルを制限
 	///-------------------------------------------///
@@ -27069,6 +27074,7 @@ namespace MiiEngine {
 			cursorClipped_ = false;
 		}
 	}
+#endif // NDEBUG
 
 	///-------------------------------------------/// 
 	/// マウスの押下チェック
@@ -27264,6 +27270,7 @@ namespace MiiEngine {
 
 	private:
 
+		WinApp* winApp_ = nullptr;
 		// マウス用のDirectInputデバイス
 		ComPtr<IDirectInputDevice8> mouse_;
 		// 現在のマウスの状態
@@ -27275,19 +27282,21 @@ namespace MiiEngine {
 		// 感度
 		float sensitivity_ = 0.005f / 0.1f;
 
-	private:
+
+#ifdef NDEBUG
+		bool cursorClipped_ = false;
+
 		/// <summary>
 		/// ゲームウィンドウのクライアント領域にカーソルを制限
 		/// </summary>
 		void UpdateCursorClip();
 
 		/// <summary>
-		/// マウスのリリースチェック
+		/// カーソルの移動制限を解除
 		/// </summary>
 		void ReleaseCursorClip();
-
-		WinApp* winApp_ = nullptr;
-		bool cursorClipped_ = false;
+		
+#endif // NDEBUG
 
 		
 	};
