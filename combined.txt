@@ -25840,13 +25840,18 @@ File Path: Project/Engine/System/Editor/TexturePicker.h
 #include <imgui.h>
 
 namespace MiiEngine::Editor {
+	/// <summary>
+	/// 市松模様の背景に、縦横比を保ったテクスチャのサムネイルを描画する。
+	/// </summary>
 	inline bool DrawTextureThumbnail(TextureManager& textures, const std::string& key, ImVec2 origin, float side) {
+		// テクスチャが描画に使えるハンドルと寸法を持つか確認する。
 		const auto handle = textures.GetSRVHandleGPU(key);
 		if (handle.ptr == 0) return false;
 
 		const auto& metadata = textures.GetMetaData(key);
 		if (metadata.width == 0 || metadata.height == 0) return false;
 
+		// テクスチャの透過部分が見えるよう、背景に市松模様を描く。
 		auto* draw = ImGui::GetWindowDrawList();
 		const ImVec2 end{ origin.x + side, origin.y + side };
 		draw->AddRectFilled(origin, end, IM_COL32(53, 53, 53, 255));
@@ -25860,6 +25865,7 @@ namespace MiiEngine::Editor {
 			}
 		}
 
+		// 縦横比を保ったまま正方形の領域に収め、中央に配置する。
 		const float width = static_cast<float>(metadata.width);
 		const float height = static_cast<float>(metadata.height);
 		const float scale = side / (std::max)(width, height);
@@ -25871,10 +25877,17 @@ namespace MiiEngine::Editor {
 		return true;
 	}
 
+	/// <summary>
+	/// サムネイル付きのテクスチャ候補を表示し、クリックされたかを返す。
+	/// </summary>
 	inline bool TextureChoice(TextureManager& textures, const std::string& key, const char* label, bool selected) {
 		constexpr float thumbnail = 34.0f;
+
+		// 選択行を確保し、選択済みの項目へ初期フォーカスを合わせる。
 		const bool clicked = ImGui::Selectable("##Texture", selected, 0, { 0.0f, thumbnail + 4.0f });
 		if (selected) ImGui::SetItemDefaultFocus();
+
+		// 見えている行だけにサムネイルと名前を描画する。
 		if (ImGui::IsItemVisible()) {
 			const auto row = ImGui::GetItemRectMin();
 			const ImVec2 image{ row.x + 3.0f, row.y + 2.0f };
@@ -25886,11 +25899,16 @@ namespace MiiEngine::Editor {
 		return clicked;
 	}
 
+	/// <summary>
+	/// 選択中のテクスチャをプレビューし、描画できた場合は表示領域を確保する。
+	/// </summary>
 	inline bool DrawSelectedTexture(TextureManager& textures, const std::string& key) {
 		constexpr float previewSide = 112.0f;
 		if (!DrawTextureThumbnail(textures, key, ImGui::GetCursorScreenPos(), previewSide)) {
 			return false;
 		}
+
+		// プレビューの表示領域を確保し、後続の項目の位置を進める。
 		ImGui::Dummy({ previewSide, previewSide });
 		return true;
 	}
@@ -40013,61 +40031,67 @@ File Path: Project/application/Game/Animation/GameClearAnimation.cpp
 #include <cmath>
 #include <numbers>
 
-namespace {
-	constexpr float kFullTurn = 2.0f * std::numbers::pi_v<float>;
-	constexpr float kSecondsPerTurn = 3.0f;
-	constexpr float kFrontHoldSeconds = 0.75f;
-	constexpr float kLookBlendSeconds = 0.5f;
-	constexpr float kFocusHeight = 1.25f;
-	constexpr float kCameraRadius = 16.0f;
-	constexpr float kCameraHeight = 1.5f;
-	constexpr float kMinCameraHeight = 0.5f;
-}
-
+///-------------------------------------------///
+/// クリア演出用のカメラを設定し、現在の視点からプレイヤーの正面へ戻る周回経路を求める
+///-------------------------------------------///
 void GameClearAnimation::Initialize(const Player& player, MiiEngine::FollowCamera& camera) {
+	// 通常の追従とシェイクを止め、演出でカメラを操作する。
 	camera_ = &camera;
 	camera_->SetFollowEnabled(false);
 	camera_->StopShake();
 
+	// プレイヤーの位置と向きから、注視点と正面の角度を決める。
 	const auto playerTransform = player.GetTransform();
-	focus_ = playerTransform.translate + Vector3{ 0.0f, kFocusHeight, 0.0f };
+	focus_ = playerTransform.translate + Vector3{ 0.0f, kFocusHeight_, 0.0f };
 	frontAngle_ = Math::GetYAngle(playerTransform.rotate);
 	startRotation_ = camera_->GetRotate();
 
+	// 現在のカメラ位置を、注視点からの距離・高さ・角度に分ける。
 	const Vector3 offset = camera_->GetTranslate() - focus_;
 	startRadius_ = std::hypot(offset.x, offset.z);
 	startHeight_ = offset.y;
 	startAngle_ = startRadius_ > 0.001f ? std::atan2(offset.x, offset.z) : frontAngle_;
 
 	// 現在の視点から正面までの最短角に一周分を加え、動きを途中で止めずに正面へ戻る。
+	constexpr float kFullTurn = 2.0f * std::numbers::pi_v<float>;
 	const float angleToFront = std::remainder(frontAngle_ - startAngle_, kFullTurn);
 	sweepAngle_ = angleToFront + std::copysign(kFullTurn, angleToFront);
-	orbitDuration_ = kSecondsPerTurn * std::abs(sweepAngle_) / kFullTurn;
+	orbitDuration_ = kSecondsPerTurn_ * std::abs(sweepAngle_) / kFullTurn;
 	elapsed_ = 0.0f;
 }
 
+///-------------------------------------------///
+/// 周回の進行に合わせてカメラの位置を求め、プレイヤーへ向くよう回転を補間する
+///-------------------------------------------///
 void GameClearAnimation::Update() {
+	// 周回の進行率を求め、カメラをプレイヤーの正面に向けて移動させる。
 	elapsed_ += Service::DeltaTime::GetDeltaTime();
 	const float progress = std::clamp(elapsed_ / orbitDuration_, 0.0f, 1.0f);
 	const float eased = Easing::EaseInOutSine(progress);
 	const float angle = progress < 1.0f ? startAngle_ + sweepAngle_ * eased : frontAngle_;
-	const float radius = std::lerp(startRadius_, kCameraRadius, eased);
-	const float height = std::lerp(startHeight_, kCameraHeight, eased);
+	const float radius = std::lerp(startRadius_, kCameraRadius_, eased);
+	const float height = std::lerp(startHeight_, kCameraHeight_, eased);
 	Vector3 position = focus_ + Vector3{ std::sin(angle) * radius, height, std::cos(angle) * radius };
-	position.y = (std::max)(position.y, kMinCameraHeight);
+	position.y = (std::max)(position.y, kMinCameraHeight_);
 
+	// 現在位置から注視点を見る回転を求める。
 	const Vector3 lookDirection = focus_ - position;
 	const float horizontalDistance = std::hypot(lookDirection.x, lookDirection.z);
 	const float yaw = angle + std::numbers::pi_v<float>;
 	const float pitch = -std::atan2(lookDirection.y, horizontalDistance);
 	const Quaternion lookRotation = Math::RotateY(yaw) * Math::RotateX(pitch);
-	const float lookBlend = Easing::EaseInOutSine(std::clamp(elapsed_ / kLookBlendSeconds, 0.0f, 1.0f));
+
+	// 演出直前の回転から注視方向へ補間し、カメラに姿勢を反映する。
+	const float lookBlend = Easing::EaseInOutSine(std::clamp(elapsed_ / kLookBlendSeconds_, 0.0f, 1.0f));
 	camera_->SetTranslate(position);
 	camera_->SetRotate(Math::SLerp(startRotation_, lookRotation, lookBlend));
 }
 
+///-------------------------------------------///
+/// カメラの周回と正面での待機時間が終わったかを返す
+///-------------------------------------------///
 bool GameClearAnimation::IsCompleted() const {
-	return elapsed_ >= orbitDuration_ + kFrontHoldSeconds;
+	return elapsed_ >= orbitDuration_ + kFrontHoldSeconds_;
 }
 
 
@@ -40085,19 +40109,46 @@ namespace MiiEngine {
 
 class GameClearAnimation {
 public:
+	/// <summary>
+	/// クリア演出用のカメラを設定し、現在の視点からプレイヤーの正面へ戻る周回経路を求める。
+	/// </summary>
 	void Initialize(const Player& player, MiiEngine::FollowCamera& camera);
+
+	/// <summary>
+	/// 周回の進行に合わせてカメラの位置を求め、プレイヤーへ向くよう回転を補間する。
+	/// </summary>
 	void Update();
+
+	/// <summary>
+	/// カメラの周回と正面での待機時間が終わったかを返す。
+	/// </summary>
 	bool IsCompleted() const;
 
 private:
+	// プレイヤーの周囲を回る速度と、正面での停止時間
+	static constexpr float kSecondsPerTurn_ = 3.0f;
+	static constexpr float kFrontHoldSeconds_ = 0.75f;
+
+	// 注視点とカメラの補間に使う設定
+	static constexpr float kLookBlendSeconds_ = 0.5f;
+	static constexpr float kFocusHeight_ = 1.25f;
+	static constexpr float kCameraRadius_ = 16.0f;
+	static constexpr float kCameraHeight_ = 1.5f;
+	static constexpr float kMinCameraHeight_ = 0.5f;
+
+	// 演出を適用するカメラとプレイヤー上の注視点
 	MiiEngine::FollowCamera* camera_ = nullptr;
 	Vector3 focus_ = {};
+
+	// 周回開始時の姿勢・位置と到達角度
 	Quaternion startRotation_ = {};
 	float startAngle_ = 0.0f;
 	float frontAngle_ = 0.0f;
 	float sweepAngle_ = 0.0f;
 	float startRadius_ = 0.0f;
 	float startHeight_ = 0.0f;
+
+	// 周回の所要時間と演出の経過時間
 	float orbitDuration_ = 0.0f;
 	float elapsed_ = 0.0f;
 };
@@ -45214,6 +45265,7 @@ public:
 	void Finalize() override;
 
 private:
+	// ===危険範囲=== ///
 	struct PendingArea {
 		BossDangerArea area;
 		double impactTime;
@@ -45225,6 +45277,8 @@ private:
 	std::mt19937 random_{std::random_device{}()};
 	double elapsed_ = 0.0;
 	int placedCount_ = 0;
+
+private:
 
 	/// <summary>
 	/// プレイヤー周辺の地点を選んで危険範囲を表示し、爆発時刻を記録する。
@@ -45359,15 +45413,16 @@ public:
 	void Finalize() override;
 
 private:
-	/// <summary>
-	/// 現在時刻までに発射予定のミサイルをプレイヤーの周辺へ向けて発射する。
-	/// </summary>
-	void FireDueMissiles();
-
 	std::vector<float> shotAngles_;
 	std::size_t shotsFired_ = 0;
 	double elapsed_ = 0.0;
 	double fireDuration_ = 0.0;
+
+private:
+	/// <summary>
+	/// 現在時刻までに発射予定のミサイルをプレイヤーの周辺へ向けて発射する。
+	/// </summary>
+	void FireDueMissiles();
 };
 
 
@@ -45722,6 +45777,7 @@ public:
 	void Finalize() override;
 
 private:
+	// / ===フェーズ=== ///
 	enum class Phase {
 		LockOn,
 		Flying,
@@ -45729,10 +45785,13 @@ private:
 	};
 	Phase phase_ = Phase::LockOn;
 
+	// ===状態=== ///
 	static constexpr std::size_t kProjectileCount_ = 10;
 	static constexpr float kDangerAreaRadius_ = 12.0f;
 	static constexpr float kProjectileRadius_ = 10.0f;
 	static constexpr float kFlightTimeScale_ = 0.8f;
+
+	// ===弾の飛行状態=== ///
 	struct ProjectileFlight {
 		std::uint64_t bulletId = 0;
 		Vector3 target{};
@@ -45748,6 +45807,8 @@ private:
 	float gravity_ = 0.0f;
 	bool stopOnLanding_ = true;
 	std::mt19937 random_{ std::random_device{}() };
+
+private:
 
 	/// <summary>
 	/// プレイヤーの足元へ予告範囲とボスの向きを合わせ、ロックオン完了時に発射する。
@@ -50642,7 +50703,11 @@ File Path: Project/application/Game/Object/GameGround/OceanBuoyancy.cpp
 #include <algorithm>
 #include <cmath>
 
+///-------------------------------------------///
+/// 箱の半サイズと水に対する密度を検証し、浮力計算に使う形状を設定する
+///-------------------------------------------///
 bool OceanBuoyancy::SetShape(const Vector3& halfSize, float relativeDensity) {
+	// 半サイズと密度が有限の正数であることを確認し、密度に下限を設ける。
 	if (std::isfinite(halfSize.x) && std::isfinite(halfSize.y) && std::isfinite(halfSize.z) &&
 		halfSize.x > 0.0f && halfSize.y > 0.0f && halfSize.z > 0.0f &&
 		std::isfinite(relativeDensity) && relativeDensity > 0.0f) {
@@ -50653,25 +50718,36 @@ bool OceanBuoyancy::SetShape(const Vector3& halfSize, float relativeDensity) {
 	return false;
 }
 
+///-------------------------------------------///
+/// 並進速度を指定値に設定し、角速度をゼロに戻す
+///-------------------------------------------///
 void OceanBuoyancy::ResetVelocity(const Vector3& linearVelocity) {
 	velocity_ = linearVelocity;
 	angularVelocity_ = {};
 }
 
+///-------------------------------------------///
+/// 箱の各点で水面を調べ、浮力と水の抵抗で位置・回転を更新する
+///-------------------------------------------///
 void OceanBuoyancy::Update(MiiEngine::QuaternionTransform& transform, const GroundOcean& ocean, float deltaTime) {
 	if (!std::isfinite(deltaTime) || deltaTime <= 0.0f) return;
 
+	// 長いフレームの影響を抑えるため、計算時間を制限して短い刻みに分ける。
 	constexpr float gravity = 9.81f;
 	constexpr float maxStep = 1.0f / 120.0f;
 	const float duration = (std::min)(deltaTime, 0.10f);
 	const int steps = static_cast<int>(std::ceil(duration / maxStep));
 	const float step = duration / static_cast<float>(steps);
+
+	// 箱の半サイズから、各軸の回転のしやすさを求める。
 	const Vector3 halfSquared = halfSize_ * halfSize_;
 	const Vector3 inverseInertia{
 		3.0f / (std::max)(halfSquared.y + halfSquared.z, 0.01f),
 		3.0f / (std::max)(halfSquared.x + halfSquared.z, 0.01f),
 		3.0f / (std::max)(halfSquared.x + halfSquared.y, 0.01f)
 	};
+
+	// 箱の中心から水平に離れた4点で、浮力を近似する。
 	const Vector3 columns[] = {
 		{-halfSize_.x * 0.7f, 0.0f, -halfSize_.z * 0.7f},
 		{ halfSize_.x * 0.7f, 0.0f, -halfSize_.z * 0.7f},
@@ -50689,40 +50765,52 @@ void OceanBuoyancy::Update(MiiEngine::QuaternionTransform& transform, const Grou
 		float wetFraction = 0.0f;
 
 		for (const Vector3& column : columns) {
+			// 各点をワールド座標へ変換し、その位置の水面の高さと流れを取得する。
 			const Vector3 arm = Math::RotateVector(column, rotation);
 			const Vector3 center = transform.translate + arm;
 			const auto water = ocean.SampleSurface({center.x, center.z});
 			if (!water) continue;
 
+			// 水面と箱の高低差から、その点が水に浸かっている割合を求める。
 			const float surfaceOffset = water->height - center.y;
-			const float submerged = std::clamp((surfaceOffset + verticalHalfHeight) / (2.0f * verticalHalfHeight), 0.0f, 1.0f);
+			const float submerged = std::clamp(
+				(surfaceOffset + verticalHalfHeight) / (2.0f * verticalHalfHeight), 0.0f, 1.0f);
 			if (submerged == 0.0f) continue;
+
+			// 並進と回転による上下速度から水の抵抗を求め、浮力と合わせて加速度に反映する。
 			const float pointSpeed = velocity_.y + Math::Cross(angularVelocity_, arm).y;
 			const float lift = columnLift * submerged;
 			const float drag = 2.3f * submerged * pointSpeed;
 			acceleration.y += lift - drag;
-			// 物体と水の流速差に応じて水平抵抗を加える。
+
+			// 水深に応じて流れの影響を弱め、物体との流速差から水平抵抗を求める。
 			const float depth = (std::max)(surfaceOffset - verticalHalfHeight, 0.0f);
 			const float flowFade = std::exp(-0.55f * depth);
 			const float lateralDrag = 0.45f * submerged;
 			acceleration.x += lateralDrag * (water->horizontalVelocity.x * flowFade - velocity_.x);
 			acceleration.z += lateralDrag * (water->horizontalVelocity.y * flowFade - velocity_.z);
-			// 浮心を重心より上に置き、沈んだ箱が反転したままになりにくくする。
+
+			// 浮心を重心より上に置き、浮力と上下抵抗が物体を回す力を求める。
 			torque += Math::Cross(arm + up * (halfSize_.y * 0.25f), {0.0f, lift, 0.0f});
 			torque += Math::Cross(arm, {0.0f, -drag, 0.0f});
 			wetFraction += 0.25f * submerged;
 		}
 
+		// 加速度で並進速度を更新し、その速度で物体の位置を進める。
 		velocity_ += acceleration * step;
 		transform.translate += velocity_ * step;
 
+		// トルクを箱のローカル軸に変換し、慣性と水中での減衰を角速度に反映する。
 		const Quaternion inverseRotation{-rotation.x, -rotation.y, -rotation.z, rotation.w};
 		const Vector3 localTorque = Math::RotateVector(torque, inverseRotation);
 		angularVelocity_ += Math::RotateVector(localTorque * inverseInertia, rotation) * step;
 		angularVelocity_ *= std::exp(-2.0f * wetFraction * step);
+
+		// 更新した角速度から、この時間刻みでの姿勢変化を求める。
 		const float angularSpeed = Length(angularVelocity_);
 		if (angularSpeed > 1e-5f) {
-			const Quaternion delta = Math::MakeRotateAxisAngle(angularVelocity_ * (1.0f / angularSpeed), angularSpeed * step);
+			const Quaternion delta = Math::MakeRotateAxisAngle(
+				angularVelocity_ * (1.0f / angularSpeed), angularSpeed * step);
 			transform.rotate = Normalize(delta * rotation);
 		}
 	}
@@ -50741,13 +50829,26 @@ class GroundOcean;
 // 中心を原点とする箱で浮力を近似する。寸法はスケール適用後のワールド単位。
 class OceanBuoyancy {
 public:
+	/// <summary>
+	/// 箱の半サイズと水に対する密度を検証し、浮力計算に使う形状を設定する。
+	/// </summary>
 	bool SetShape(const Vector3& halfSize, float relativeDensity);
+
+	/// <summary>
+	/// 並進速度を指定値に設定し、角速度をゼロに戻す。
+	/// </summary>
 	void ResetVelocity(const Vector3& linearVelocity = {});
+
+	/// <summary>
+	/// 箱の各点で水面を調べ、浮力と水の抵抗で位置・回転を更新する。
+	/// </summary>
 	void Update(MiiEngine::QuaternionTransform& transform, const GroundOcean& ocean, float deltaTime);
 
 private:
 	Vector3 halfSize_{1.0f, 0.5f, 1.0f};
 	float relativeDensity_ = 0.55f; // 水を 1 とする物体の密度
+
+	// ワールド座標で積分する並進速度と角速度
 	Vector3 velocity_{};
 	Vector3 angularVelocity_{};
 };
@@ -51084,23 +51185,9 @@ File Path: Project/application/Game/Object/MovementArea.cpp
 #include <cmath>
 #include <numbers>
 
-namespace {
-	constexpr char kBoundaryParticle[] = "MovementBoundary";
-	constexpr float kBoundaryBaseOffset = 0.15f;
-	constexpr float kBoundaryHeight = 14.0f;
-	constexpr float kHighlightDistance = 30.0f;
-	constexpr float kFarAlpha = 0.24f;
-	constexpr float kNearAlpha = 0.82f;
-
-	void ConstrainAxis(float minimum, float maximum, float& position, float& velocity) {
-		position = std::clamp(position, minimum, maximum);
-		if ((position <= minimum && velocity < 0.0f) ||
-			(position >= maximum && velocity > 0.0f)) {
-			velocity = 0.0f;
-		}
-	}
-}
-
+///-------------------------------------------///
+/// 四辺の境界パーティクルを停止する
+///-------------------------------------------///
 MovementArea::~MovementArea() {
 	for (auto& side : sides_) {
 		if (auto particle = side.particle.lock()) {
@@ -51109,40 +51196,65 @@ MovementArea::~MovementArea() {
 	}
 }
 
+///-------------------------------------------///
+/// 指定した地面の高さに合わせて移動エリアの四辺に境界パーティクルを発生させる
+///-------------------------------------------///
 void MovementArea::InitializeBoundary(float groundHeight) {
+	// エリアの端の座標と、地面から見た境界パーティクルの中心高さを求める。
 	const Vector3 minimum = center_ - halfSize_;
 	const Vector3 maximum = center_ + halfSize_;
-	const float height = groundHeight + kBoundaryBaseOffset + kBoundaryHeight * 0.5f;
+	const float height = groundHeight + kBoundaryBaseOffset_ + kBoundaryHeight_ * 0.5f;
 	constexpr float halfPi = std::numbers::pi_v<float> * 0.5f;
 
-	// パーティクルの平面は中心から各軸に1単位ずつ伸びる。
+	// 辺の長さに合わせて平面を拡大し、X 座標の上下限に置く境界を90度回す。
 	for (size_t i = 0; i < 2; ++i) {
 		const float z = i == 0 ? minimum.z : maximum.z;
 		const float x = i == 0 ? minimum.x : maximum.x;
-		sides_[i] = { z, true, Service::Particle::Emit(kBoundaryParticle,
-			{ center_.x, height, z }, { halfSize_.x, kBoundaryHeight * 0.5f, 1.0f }, Vector3{}) };
-		sides_[i + 2] = { x, false, Service::Particle::Emit(kBoundaryParticle,
-			{ x, height, center_.z }, { halfSize_.z, kBoundaryHeight * 0.5f, 1.0f }, Vector3{ 0.0f, halfPi, 0.0f }) };
+		sides_[i] = { z, true, Service::Particle::Emit(kBoundaryParticle_,
+			{ center_.x, height, z }, { halfSize_.x, kBoundaryHeight_ * 0.5f, 1.0f }, Vector3{}) };
+		sides_[i + 2] = { x, false, Service::Particle::Emit(kBoundaryParticle_,
+			{ x, height, center_.z }, { halfSize_.z, kBoundaryHeight_ * 0.5f, 1.0f }, Vector3{ 0.0f, halfPi, 0.0f }) };
 	}
 }
 
+///-------------------------------------------///
+/// プレイヤーとの距離に応じて各辺の境界パーティクルの透明度を更新する
+///-------------------------------------------///
 void MovementArea::UpdateBoundary(const Vector3& playerPosition) {
 	for (auto& side : sides_) {
 		if (auto particle = side.particle.lock()) {
+			// 辺に垂直な距離を求め、近いほど境界の不透明度を上げる。
 			const float axis = side.alongX ? playerPosition.z : playerPosition.x;
 			const float distance = std::abs(axis - side.coordinate);
-			const float proximity = 1.0f - std::clamp(distance / kHighlightDistance, 0.0f, 1.0f);
-			particle->SetParameter(MiiEngine::ParticleParameter::StartColorA, std::lerp(kFarAlpha, kNearAlpha, proximity));
+			const float proximity = 1.0f - std::clamp(distance / kHighlightDistance_, 0.0f, 1.0f);
+			particle->SetParameter(MiiEngine::ParticleParameter::StartColorA,
+				std::lerp(kFarAlpha_, kNearAlpha_, proximity));
 		}
 	}
 }
 
+///-------------------------------------------///
+/// 位置を移動エリア内に収め、境界から外へ向かう速度成分を止める
+///-------------------------------------------///
 void MovementArea::Constrain(Vector3& position, Vector3& velocity) const {
+	// エリアの最小・最大座標を求め、X・Y・Z 軸を個別に制限する。
 	const Vector3 minimum = center_ - halfSize_;
 	const Vector3 maximum = center_ + halfSize_;
 	ConstrainAxis(minimum.x, maximum.x, position.x, velocity.x);
 	ConstrainAxis(minimum.y, maximum.y, position.y, velocity.y);
 	ConstrainAxis(minimum.z, maximum.z, position.z, velocity.z);
+}
+
+///-------------------------------------------///
+/// 指定された軸の位置を上下限に収め、境界から外向きの速度をゼロにする
+///-------------------------------------------///
+void MovementArea::ConstrainAxis(float minimum, float maximum, float& position, float& velocity) {
+	// 位置を軸の範囲内に収め、境界を越える向きの速度だけを止める。
+	position = std::clamp(position, minimum, maximum);
+	if ((position <= minimum && velocity < 0.0f) ||
+		(position >= maximum && velocity > 0.0f)) {
+		velocity = 0.0f;
+	}
 }
 
 
@@ -51160,22 +51272,56 @@ namespace MiiEngine {
 
 class MovementArea {
 public:
+	/// <summary>
+	/// 四辺の境界パーティクルを停止する。
+	/// </summary>
 	~MovementArea();
 
+	/// <summary>
+	/// 指定した地面の高さに合わせて移動エリアの四辺に境界パーティクルを発生させる。
+	/// </summary>
 	void InitializeBoundary(float groundHeight);
+
+	/// <summary>
+	/// プレイヤーとの距離に応じて各辺の境界パーティクルの透明度を更新する。
+	/// </summary>
 	void UpdateBoundary(const Vector3& playerPosition);
+
+	/// <summary>
+	/// 位置を移動エリア内に収め、境界から外へ向かう速度成分を止める。
+	/// </summary>
 	void Constrain(Vector3& position, Vector3& velocity) const;
 
 private:
+	// 境界パーティクルのアセットと表示高さ
+	static constexpr char kBoundaryParticle_[] = "MovementBoundary";
+	static constexpr float kBoundaryBaseOffset_ = 0.15f;
+	static constexpr float kBoundaryHeight_ = 14.0f;
+
+	// プレイヤーとの距離に応じた境界の強調表示
+	static constexpr float kHighlightDistance_ = 30.0f;
+	static constexpr float kFarAlpha_ = 0.24f;
+	static constexpr float kNearAlpha_ = 0.82f;
+
 	struct BoundarySide {
 		float coordinate = 0.0f;
 		bool alongX = false;
 		std::weak_ptr<MiiEngine::ParticleGroup> particle;
 	};
 
+	// 移動範囲を表す直方体
 	Vector3 center_{ 0.0f, 0.0f, 0.0f };
 	Vector3 halfSize_{ 200.0f, 100.0f, 200.0f };
+
+	// XZ 平面上の四辺に配置する境界パーティクル
 	std::array<BoundarySide, 4> sides_;
+
+private:
+
+	/// <summary>
+	/// 指定された軸の位置を上下限に収め、境界から外向きの速度をゼロにする。
+	/// </summary>
+	static void ConstrainAxis(float minimum, float maximum, float& position, float& velocity);
 };
 
 
