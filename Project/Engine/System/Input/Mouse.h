@@ -100,6 +100,7 @@ namespace MiiEngine {
 
 	private:
 
+		WinApp* winApp_ = nullptr;
 		// マウス用のDirectInputデバイス
 		ComPtr<IDirectInputDevice8> mouse_;
 		// 現在のマウスの状態
@@ -111,19 +112,21 @@ namespace MiiEngine {
 		// 感度
 		float sensitivity_ = 0.005f / 0.1f;
 
-	private:
+
+#ifdef NDEBUG
+		bool cursorClipped_ = false;
+
 		/// <summary>
 		/// ゲームウィンドウのクライアント領域にカーソルを制限
 		/// </summary>
 		void UpdateCursorClip();
 
 		/// <summary>
-		/// マウスのリリースチェック
+		/// カーソルの移動制限を解除
 		/// </summary>
 		void ReleaseCursorClip();
-
-		WinApp* winApp_ = nullptr;
-		bool cursorClipped_ = false;
+		
+#endif // NDEBUG
 
 		
 	};

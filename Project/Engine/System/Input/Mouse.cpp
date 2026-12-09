@@ -13,7 +13,9 @@ namespace MiiEngine {
 	/// デストラクタ
 	///-------------------------------------------///
 	Mouse::~Mouse() {
+#ifdef NDEBUG
 		ReleaseCursorClip();
+#endif // NDEBUG
 		if (mouse_) {
 			mouse_->Unacquire();
 		}
@@ -48,7 +50,9 @@ namespace MiiEngine {
 	/// 更新
 	///-------------------------------------------///
 	void Mouse::Update() {
+#ifdef NDEBUG
 		UpdateCursorClip();
+#endif // NDEBUG
 
 		// 前回の入力を保持
 		preMouseState_ = mouseState_;
@@ -59,6 +63,7 @@ namespace MiiEngine {
 		}
 	}
 
+#ifdef NDEBUG
 	///-------------------------------------------///
 	/// ゲームウィンドウのクライアント領域にカーソルを制限
 	///-------------------------------------------///
@@ -89,6 +94,7 @@ namespace MiiEngine {
 			cursorClipped_ = false;
 		}
 	}
+#endif // NDEBUG
 
 	///-------------------------------------------/// 
 	/// マウスの押下チェック
