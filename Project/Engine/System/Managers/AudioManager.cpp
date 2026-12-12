@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "AudioManager.h"
 // C++
 #include <cassert>
@@ -26,7 +28,53 @@ namespace MiiEngine {
 	};
 
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// 音量の設定
+	///-------------------------------------------///
+	void AudioManager::SetVolume(const std::string& key, float volume) {
+		const auto it = sourceVoices_.find(key);
+		if (it == sourceVoices_.end()) {
+			return;
+		}
+		for (auto* voice : it->second) {
+			if (voice) {
+				voice->SetVolume(volume);
+			}
+		}
+	}
+
+	///-------------------------------------------///
+	/// 全ての音量の設定
+	///-------------------------------------------///
+	void AudioManager::SetVolumeAll(float volume) {
+		masterVoice_->SetVolume(volume);
+	}
+
+	///-------------------------------------------///
+	/// 再生速度の設定
+	///-------------------------------------------///
+	void AudioManager::SetPitch(const std::string& key, float pitch) {
+		const auto it = sourceVoices_.find(key);
+		if (it == sourceVoices_.end()) {
+			return;
+		}
+		for (auto* voice : it->second) {
+			if (voice) {
+				voice->SetFrequencyRatio(pitch);
+			}
+		}
+	}
+
+	///-------------------------------------------///
+	/// マスターボイスの全体音量を返す。
+	///-------------------------------------------///
+	float AudioManager::GetVolumeAll() const {
+		float volume = 1.0f;
+		masterVoice_->GetVolume(&volume);
+		return volume;
+	}
+
+	///-------------------------------------------///
 	///
 	///-------------------------------------------///
 	AudioManager::~AudioManager() {
@@ -38,7 +86,7 @@ namespace MiiEngine {
 		xAudio2_.Reset();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	///
 	///-------------------------------------------///
 	void AudioManager::Initialize() {
@@ -53,7 +101,7 @@ namespace MiiEngine {
 		assert(SUCCEEDED(result));
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 音声データの読み込み
 	///-------------------------------------------///
 	void AudioManager::Load(const std::string& key, const std::string& filename, bool isMP3) {
@@ -67,7 +115,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 音声データの解放
 	///-------------------------------------------///
 	void AudioManager::Unload(const std::string& key) {
@@ -79,7 +127,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 音声データの一括開放
 	///-------------------------------------------///
 	void AudioManager::UnloadAll() {
@@ -90,15 +138,17 @@ namespace MiiEngine {
 		soundDates_.clear(); // コンテナをクリア
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// サウンドの再生
 	///-------------------------------------------///
 	void AudioManager::Play(const std::string& key, bool loop) {
+		// 登録済みの音声データを探す。
 		const auto it = soundDates_.find(key);
 		if (it == soundDates_.end()) {
 			return; // BGMは曲ファイルがあるときだけ再生する。
 		}
 
+		// ループ再生と効果音で使うボイスの数を決め、空きボイスを探す。
 		auto& voices = sourceVoices_[key];
 		const size_t voiceCount = loop ? 1 : voices.size();
 		for (size_t i = 0; i < voiceCount; ++i) {
@@ -116,6 +166,7 @@ namespace MiiEngine {
 				return;
 			}
 
+			// 音声データとループ設定をボイスに渡して再生する。
 			XAUDIO2_BUFFER buffer{};
 			buffer.pAudioData = it->second.pBuffer.get();
 			buffer.AudioBytes = it->second.bufferSize;
@@ -129,10 +180,11 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// サウンドの停止
 	///-------------------------------------------///
 	void AudioManager::Stop(const std::string& key) {
+		// 再生中の音声から対象キーを探して停止する。
 		const auto it = sourceVoices_.find(key);
 		if (it == sourceVoices_.end()) {
 			return;
@@ -145,7 +197,7 @@ namespace MiiEngine {
 		sourceVoices_.erase(it);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 全てのサウンドを停止
 	///-------------------------------------------///
 	void AudioManager::StopAll() {
@@ -154,54 +206,11 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
-	/// 音量の設定
 	///-------------------------------------------///
-	void AudioManager::SetVolume(const std::string& key, float volume) {
-		const auto it = sourceVoices_.find(key);
-		if (it == sourceVoices_.end()) {
-			return;
-		}
-		for (auto* voice : it->second) {
-			if (voice) {
-				voice->SetVolume(volume);
-			}
-		}
-	}
-
-	///-------------------------------------------/// 
-	/// 全ての音量の設定
-	///-------------------------------------------///
-	void AudioManager::SetVolumeAll(float volume) {
-		masterVoice_->SetVolume(volume);
-	}
-
-	float AudioManager::GetVolumeAll() const {
-		float volume = 1.0f;
-		masterVoice_->GetVolume(&volume);
-		return volume;
-	}
-
-	///-------------------------------------------/// 
-	/// 再生速度の設定
-	///-------------------------------------------///
-	void AudioManager::SetPitch(const std::string& key, float pitch) {
-		const auto it = sourceVoices_.find(key);
-		if (it == sourceVoices_.end()) {
-			return;
-		}
-		for (auto* voice : it->second) {
-			if (voice) {
-				voice->SetFrequencyRatio(pitch);
-			}
-		}
-	}
-
-
-	///-------------------------------------------/// 
 	/// 音声データの読み込み(Wave)
 	///-------------------------------------------///
 	SoundData AudioManager::LoadWave(const std::string& filename) {
+		// WAV ファイルを開き、読み取れる範囲を確定する。
 		std::ifstream file(filename, std::ios::binary | std::ios::ate);
 		const auto fileSize = static_cast<std::streamoff>(file.tellg());
 		file.seekg(0);
@@ -265,7 +274,7 @@ namespace MiiEngine {
 		return {};
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 音声データの読み込み(MP3)
 	///-------------------------------------------///
 	SoundData AudioManager::LoadMP3(const std::string& filename) {
@@ -365,7 +374,7 @@ namespace MiiEngine {
 		return soundData;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 音声データの解放
 	///-------------------------------------------///
 	void AudioManager::UnloadSoundData(SoundData& soundData) {

@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Graphics/OffScreen/RenderPass.h"
 // BufferBase
 #include "Engine/Graphics/Base/BufferBase.h"
@@ -15,12 +16,19 @@ namespace MiiEngine {
 		float padding;   // floatの倍数にするためのパディング
 	};
 
-	///=====================================================/// 
+	///=====================================================///
 	/// RadiusBlurEffect
 	///=====================================================///
 	class RadiusBlurEffect : public RenderPass {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		RadiusBlurEffect() = default;
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~RadiusBlurEffect() = default;
 
 		/// <summary>
@@ -48,11 +56,11 @@ namespace MiiEngine {
 		/// </summary>
 		void ImGuiInfo() override;
 
-	public: /// ===Setter=== ///
+	public: ///===Setter===///
 		// データ
 		void SetData(RadiusBlurData data);
 
-	private:
+	private: ///===メンバ変数===///
 
 		// Buffer
 		std::unique_ptr<BufferBase> buffer_;

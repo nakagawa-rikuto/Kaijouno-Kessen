@@ -1,9 +1,10 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Bullet
 #include "BossEnemyBullet.h"
 // Calculator
 #include "Calculator/BossOrbitingOrbsCalculator.h"
+// ゲーム
 #include "application/Game/Entity/Enemy/BossEnemy/Range/BossDangerArea.h"
 // C++
 #include <memory>
@@ -103,7 +104,7 @@ public:/// ===OrbitBullet=== ///
 	/// </summary>
 	void StopOrbitingBullets();
 
-private:
+private: ///===メンバ変数===///
 	/// ===OrbitBullet=== ///
 	std::vector<std::unique_ptr<BossEnemyBullet>> orbitingBullets_{};
 	struct ParabolicBullet {
@@ -130,7 +131,7 @@ private:
 	std::vector<Missile> missiles_;
 	std::mt19937 missileRandom_{ std::random_device{}() };
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// 周回位置を弾へ反映し、周回時間が終わったら弾を解放する。
 	/// </summary>

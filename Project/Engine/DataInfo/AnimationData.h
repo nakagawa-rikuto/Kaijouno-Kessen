@@ -1,7 +1,8 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Engine
 #include "Engine/Core/ComPtr.h"
+// 関連ヘッダー
 #include "CData.h"
 // Math
 #include "Math/Quaternion.h"

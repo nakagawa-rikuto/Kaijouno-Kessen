@@ -1,9 +1,13 @@
+///===Include===///
+// 対応するヘッダー
 #include "DXCommon.h"
+// エンジン
 #include "Engine/Core/Logger.h"
 #include "Engine/Core/WinApp.h"
 #include "Engine/System/Managers/RTVManager.h"
 #include "Engine/System/Managers/DSVManager.h"
 
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cassert>
 #include <thread>
@@ -12,6 +16,7 @@
 #include <format>
 
 #ifdef USE_IMGUI
+// 関連ヘッダー
 #include "imgui.h"
 #include "imgui_impl_dx12.h"
 #include "imgui_impl_win32.h"
@@ -23,7 +28,119 @@
 #pragma comment(lib, "Winmm.lib")
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+
+	///-------------------------------------------///
+	/// PostDraw waits for the fence before the next frame starts.
+	///-------------------------------------------///
+	uint64_t DXCommon::GetCompletedFrame() const {
+		return fenceValue_;
+	}
+
+	///-------------------------------------------///
+	/// DescriptorSizeの取得
+	///-------------------------------------------///
+	const uint32_t DXCommon::GetRTVDescriptorSize() { return device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV); }
+
+	///-------------------------------------------///
+	/// DSV のディスクリプター間隔を返す。
+	///-------------------------------------------///
+	const uint32_t DXCommon::GetDSVDescriptorSize() { return device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV); }
+
+	///-------------------------------------------///
+	/// CBV・SRV・UAV のディスクリプター間隔を返す。
+	///-------------------------------------------///
+	const uint32_t DXCommon::GetSRVDescriptorSize() { return device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV); }
+
+	///-------------------------------------------///
+	/// バックバッファの横幅を返す。
+	///-------------------------------------------///
+	int32_t DXCommon::GetBackBufferWidth() const { return backBufferWidth_; }
+
+	///-------------------------------------------///
+	/// バックバッファの縦幅の取得
+	///-------------------------------------------///
+	int32_t DXCommon::GetBackBufferHeight() const { return backBufferHeight_; }
+
+	///-------------------------------------------///
+	/// バックバッファの数を取得
+	///-------------------------------------------///
+	size_t DXCommon::GetBackBufferCount() const { return swapChainDesc_.BufferCount; }
+
+	///-------------------------------------------///
+	/// FPSの取得
+	///-------------------------------------------///
+	float DXCommon::GetFPS() const { return fps_; }
+
+	///-------------------------------------------///
+	/// DXGFactoryの取得
+	///-------------------------------------------///
+	IDXGIFactory7* DXCommon::GetDXGFactory() const { return dxgiFactory_.Get(); }
+
+	///-------------------------------------------///
+	/// デバイスの取得
+	///-------------------------------------------///
+	ID3D12Device* DXCommon::GetDevice() const { return device_.Get(); }
+
+	///-------------------------------------------///
+	/// dxcUtilsの取得
+	///-------------------------------------------///
+	IDxcUtils* DXCommon::GetDxcUtils() const { return dxcUtils_.Get(); }
+
+	///-------------------------------------------///
+	/// dxcCompilerの取得
+	///-------------------------------------------///
+	IDxcCompiler3* DXCommon::GetDxcCompiler() const { return dxcCompiler_.Get(); }
+
+	///-------------------------------------------///
+	/// IncludeHandlerの取得
+	///-------------------------------------------///
+	IDxcIncludeHandler* DXCommon::GetIncludeHandler() const { return includeHandler_.Get(); }
+
+	///-------------------------------------------///
+	/// 描画コマンドリストの取得
+	///-------------------------------------------///
+	ID3D12GraphicsCommandList* DXCommon::GetCommandList() const { return commandList_.Get(); }
+
+	///-------------------------------------------///
+	/// SwapChainの取得
+	///-------------------------------------------///
+	UINT DXCommon::GetBackBufferIndex() const { return swapChain_->GetCurrentBackBufferIndex(); }
+
+	///-------------------------------------------///
+	/// SwapChainResourceの取得
+	///-------------------------------------------///
+	ID3D12Resource* DXCommon::GetSwapChainResource(uint32_t index) const {
+		assert(index < 2);
+		return swapChainResource_[index].Get();
+	}
+
+	///-------------------------------------------///
+	/// CPUのディスクリプターハンドルの取得
+	///-------------------------------------------///
+	D3D12_CPU_DESCRIPTOR_HANDLE DXCommon::GetCPUDescriptorHandle(
+		const ComPtr<ID3D12DescriptorHeap> descriptorHeap, uint32_t descriptorSize, uint32_t index) {
+
+		// ディスクリプタの先頭を取得
+		D3D12_CPU_DESCRIPTOR_HANDLE handleCPU = descriptorHeap->GetCPUDescriptorHandleForHeapStart();
+		handleCPU.ptr += (descriptorSize * index);
+
+		return handleCPU;
+	}
+
+	///-------------------------------------------///
+	/// GPUのディスクリプターハンドルの取得
+	///-------------------------------------------///
+	D3D12_GPU_DESCRIPTOR_HANDLE DXCommon::GetGPUDescriptorHandle(
+		const ComPtr<ID3D12DescriptorHeap> descriptorHeap, uint32_t descriptorSize, uint32_t index) {
+
+		// ディスクリプタの先頭を取得
+		D3D12_GPU_DESCRIPTOR_HANDLE handleGPU = descriptorHeap->GetGPUDescriptorHandleForHeapStart();
+		handleGPU.ptr += (descriptorSize * index);
+
+		return handleGPU;
+	}
+
+	///-------------------------------------------///
 	/// デストラクタ
 	///-------------------------------------------///
 	DXCommon::~DXCommon() {
@@ -37,7 +154,7 @@ namespace MiiEngine {
 		device_.Reset();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 初期化
 	///-------------------------------------------///
 	void DXCommon::Initialize(
@@ -84,10 +201,13 @@ namespace MiiEngine {
 		InitializeCompiler();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画前処理
 	///-------------------------------------------///
 	/// ===RenderTexture=== ///
+	///-------------------------------------------///
+	/// RenderTextureへの描画前処理
+	///-------------------------------------------///
 	void DXCommon::PreDrawRenderTexture(ID3D12Resource* resource) {
 		// バリアの設定
 		barrierRenderTexture_.Transition.pResource = resource;
@@ -96,6 +216,9 @@ namespace MiiEngine {
 		barrierRenderTexture_.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
 	}
 	/// ===EffectTexture=== ///
+	///-------------------------------------------///
+	/// EffectTextureへの描画前処理
+	///-------------------------------------------///
 	void DXCommon::PreDrawEffectTexture(ID3D12Resource* resource) {
 		// バリアの設定
 		barrierEffectTexture_.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -104,6 +227,9 @@ namespace MiiEngine {
 		barrierEffectTexture_.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
 	}
 	/// ===ImGui=== ///
+	///-------------------------------------------///
+	/// SwapChainへの描画前処理
+	///-------------------------------------------///
 	void DXCommon::PreDrawImGui(RTVManager* rtv) {
 		// これから書き込むバックバッファのインデックスを取得
 		UINT backBufferIndex = swapChain_->GetCurrentBackBufferIndex();
@@ -133,12 +259,13 @@ namespace MiiEngine {
 		// RTVの設定
 		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandel = rtv->GetCPUDescriptorHandle(backBufferIndex);
 		commandList_->OMSetRenderTargets(1, &rtvHandel, false, nullptr);
+
 		// RTVのクリア
 		const float clearColor[] = { 0.1f, 0.25f, 0.5f, 1.0f }; // 青色っっぽい色、RGBAの順
 		rtv->ClearRenderTargetView(commandList_.Get(), backBufferIndex, clearColor);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// コマンドを積む
 	///-------------------------------------------///
 	void DXCommon::BeginCommand() {
@@ -148,36 +275,48 @@ namespace MiiEngine {
 	}
 
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// バリアの状態遷移
 	///-------------------------------------------///
 	/// ===RenderTexture=== ///
+	///-------------------------------------------///
+	/// バリアの状態遷移
+	///-------------------------------------------///
 	void DXCommon::TransitionRenderTarget() {
 		// リソースが正しく設定されているか確認
 		assert(barrierRenderTexture_.Transition.pResource != nullptr);
 
 		// 遷移前(現在)のResourceState
 		barrierRenderTexture_.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
+
 		// 遷移後のResourceState
 		barrierRenderTexture_.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+
 		// SubResourceを明示的に設定
 		barrierRenderTexture_.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+
 		// TransitionBarrierを張る
 		commandList_->ResourceBarrier(1, &barrierRenderTexture_);
 	}
 	/// ===EffectTexture=== ///
+	///-------------------------------------------///
+	/// EffectTextureのバリア状態遷移
+	///-------------------------------------------///
 	void DXCommon::TransitionEffectTexture() {
 		// 遷移前(現在)のResourceState
 		barrierEffectTexture_.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
+
 		// 遷移後のResourceState
 		barrierEffectTexture_.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+
 		// SubResourceを明示的に設定
 		barrierEffectTexture_.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+
 		// TransitionBarrierを張る
 		commandList_->ResourceBarrier(1, &barrierEffectTexture_);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画後処理
 	///-------------------------------------------///
 	void DXCommon::PostDraw() {
@@ -249,7 +388,7 @@ namespace MiiEngine {
 		assert(SUCCEEDED(hr)); // リセットが成功したか確認
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// DescriptorHeapの生成
 	///-------------------------------------------///
 	ComPtr<ID3D12DescriptorHeap> DXCommon::CreateDescriptorHeap(
@@ -264,14 +403,8 @@ namespace MiiEngine {
 		hr;
 		return descriptorHeap;
 	}
-	///-------------------------------------------/// 
-	/// DescriptorSizeの取得
-	///-------------------------------------------///
-	const uint32_t DXCommon::GetRTVDescriptorSize() { return device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV); }
-	const uint32_t DXCommon::GetDSVDescriptorSize() { return device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV); }
-	const uint32_t DXCommon::GetSRVDescriptorSize() { return device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV); }
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// デバッグレイヤー
 	///-------------------------------------------///
 	void DXCommon::DebugLayer() {
@@ -290,7 +423,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// エラー・警告
 	///-------------------------------------------///
 	void DXCommon::DebugInfo() {
@@ -332,7 +465,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// DXGIデバイス初期化
 	///-------------------------------------------///
 	void DXCommon::InitializeDXGIDevice() {
@@ -389,7 +522,7 @@ namespace MiiEngine {
 			//採用したアダプターでデバイスを生成
 			hr = D3D12CreateDevice(useAdapter.Get(), levels[i], IID_PPV_ARGS(&device_));
 
-			// 指定した機能レベルでデバイスが生成できたかを確認	
+			// 指定した機能レベルでデバイスが生成できたかを確認
 			if (SUCCEEDED(hr)) {
 				//
 				Log(std::format("FeatureLevel : {}\n", featureLevelStrings[i]));
@@ -441,7 +574,7 @@ namespace MiiEngine {
 	#endif
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// コマンド関連の初期化
 	///-------------------------------------------///
 	void DXCommon::InitializeCommand() {
@@ -464,7 +597,7 @@ namespace MiiEngine {
 		assert(SUCCEEDED(hr));
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// スワップチェーンの生成
 	///-------------------------------------------///
 	void DXCommon::CreateSwapChain() {
@@ -495,7 +628,7 @@ namespace MiiEngine {
 		assert(SUCCEEDED(hr));
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// フェンスの生成
 	///-------------------------------------------///
 	void DXCommon::CreateFence() {
@@ -506,7 +639,7 @@ namespace MiiEngine {
 		assert(SUCCEEDED(hr));
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// DXCの初期化
 	///-------------------------------------------///
 	void DXCommon::InitializeCompiler() {
@@ -525,7 +658,7 @@ namespace MiiEngine {
 		assert(SUCCEEDED(hr));
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ビューポート
 	///-------------------------------------------///
 	void DXCommon::CreateViewport(const int32_t kClientWindth, const int32_t kClientHeight) {
@@ -539,7 +672,7 @@ namespace MiiEngine {
 		viewPort_.MaxDepth = 1.0f;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// シザー矩形
 	///-------------------------------------------///
 	void DXCommon::CreateScissor(const int32_t kClientWindth, const int32_t kClientHeight) {
@@ -551,7 +684,7 @@ namespace MiiEngine {
 		scissorRect_.bottom = kClientHeight;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// FPS固定の初期化
 	///-------------------------------------------///
 	void DXCommon::InitializeFixFPS() {
@@ -560,7 +693,7 @@ namespace MiiEngine {
 		reference_ = std::chrono::steady_clock::now();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// FPS固定の更新
 	///-------------------------------------------///
 	void DXCommon::UpdateFixFPS() {
@@ -596,56 +729,5 @@ namespace MiiEngine {
 
 		// 現在の時間を記録する
 		reference_ = actualNow;
-	}
-
-	///-------------------------------------------/// 
-	/// Getter
-	///-------------------------------------------///
-	// バックバッファの横幅の取得
-	int32_t DXCommon::GetBackBufferWidth() const { return backBufferWidth_; }
-	// バックバッファの縦幅の取得
-	int32_t DXCommon::GetBackBufferHeight() const { return backBufferHeight_; }
-	// バックバッファの数を取得
-	size_t DXCommon::GetBackBufferCount() const { return swapChainDesc_.BufferCount; }
-	// FPSの取得
-	float DXCommon::GetFPS() const { return fps_; }
-	// DXGFactoryの取得
-	IDXGIFactory7* DXCommon::GetDXGFactory() const { return dxgiFactory_.Get(); }
-	// デバイスの取得
-	ID3D12Device* DXCommon::GetDevice() const { return device_.Get(); }
-	// dxcUtilsの取得
-	IDxcUtils* DXCommon::GetDxcUtils() const { return dxcUtils_.Get(); }
-	//  dxcCompilerの取得
-	IDxcCompiler3* DXCommon::GetDxcCompiler() const { return dxcCompiler_.Get(); }
-	// IncludeHandlerの取得
-	IDxcIncludeHandler* DXCommon::GetIncludeHandler() const { return includeHandler_.Get(); }
-	// 描画コマンドリストの取得
-	ID3D12GraphicsCommandList* DXCommon::GetCommandList() const { return commandList_.Get(); }
-	// SwapChainの取得
-	UINT DXCommon::GetBackBufferIndex() const { return swapChain_->GetCurrentBackBufferIndex(); }
-	// SwapChainResourceの取得
-	ID3D12Resource* DXCommon::GetSwapChainResource(uint32_t index) const {
-		assert(index < 2);
-		return swapChainResource_[index].Get();
-	}
-	// CPUのディスクリプターハンドルの取得 
-	D3D12_CPU_DESCRIPTOR_HANDLE DXCommon::GetCPUDescriptorHandle(
-		const ComPtr<ID3D12DescriptorHeap> descriptorHeap, uint32_t descriptorSize, uint32_t index) {
-
-		// ディスクリプタの先頭を取得
-		D3D12_CPU_DESCRIPTOR_HANDLE handleCPU = descriptorHeap->GetCPUDescriptorHandleForHeapStart();
-		handleCPU.ptr += (descriptorSize * index);
-
-		return handleCPU;
-	}
-	// GPUのディスクリプターハンドルの取得
-	D3D12_GPU_DESCRIPTOR_HANDLE DXCommon::GetGPUDescriptorHandle(
-		const ComPtr<ID3D12DescriptorHeap> descriptorHeap, uint32_t descriptorSize, uint32_t index) {
-
-		// ディスクリプタの先頭を取得
-		D3D12_GPU_DESCRIPTOR_HANDLE handleGPU = descriptorHeap->GetGPUDescriptorHandleForHeapStart();
-		handleGPU.ptr += (descriptorSize * index);
-
-		return handleGPU;
 	}
 }

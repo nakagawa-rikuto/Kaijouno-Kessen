@@ -8,12 +8,14 @@ namespace MiiEngine {
 		FadeOut,
 	};
 
-	///=====================================================/// 
+	///=====================================================///
 	/// シーントランジション基底クラス
 	///=====================================================///
 	class SceneTransitionBase {
 	public:
-
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		virtual ~SceneTransitionBase() = default;
 
 		/// <summary>
@@ -43,8 +45,10 @@ namespace MiiEngine {
 		/// </summary>
 		virtual void Draw();
 
-	public: /// ===Getter=== ///
+		// リセット
+		void Reset();
 
+	public: ///===Getter===///
 		// フェード中か
 		bool IsFading() const;
 		// 完了したか
@@ -52,11 +56,7 @@ namespace MiiEngine {
 		// 現在の状態
 		FadeState GetState() const;
 
-	public:
-		// リセット
-		void Reset();
-
-	protected:
+	protected: ///===メンバ変数===///
 
 		// アニメーション制御用構造体
 		struct TransitionData {
@@ -70,16 +70,16 @@ namespace MiiEngine {
 		// フェード
 		FadeState currentState_ = FadeState::None;
 
-	protected:
+	protected: ///===メンバ関数===///
 
 		/// <summary>
 		/// フェードインの更新時に呼び出される処理を行う関数。
 		/// </summary>
-		virtual void OnFadeInUpdate() {};
+		virtual void OnFadeInUpdate();
 
 		/// <summary>
 		/// フェードアウトの進行に応じた更新処理を行います。
 		/// </summary>
-		virtual void OnFadeOutUpdate() {};
+		virtual void OnFadeOutUpdate();
 	};
 }

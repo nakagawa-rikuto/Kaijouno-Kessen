@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossEnemyBullet.h"
 // Service
 #include "Service/Particle.h"
@@ -36,7 +38,7 @@ void BossEnemyBullet::Initialize(bool enableContactCollision) {
 	// SphereColliderの初期化
 	SphereCollider::Initialize();
 	name_ = MiiEngine::ColliderName::EnemyBullet;
-	SphereCollider::SetRadius(2.0f);
+	SphereCollider::SetRadius(kCollisionRadius);
 
 	// コライダーに登録
 	if (enableContactCollision) {

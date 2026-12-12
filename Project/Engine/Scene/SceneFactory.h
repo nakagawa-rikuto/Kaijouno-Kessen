@@ -1,9 +1,10 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Scene/AbstractSceneFactory.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// シーン工場
 	///=====================================================///
 	class SceneFactory : public AbstractSceneFactory {

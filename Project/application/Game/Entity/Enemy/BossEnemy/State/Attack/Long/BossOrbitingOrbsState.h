@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// ゲーム
 #include <application/Game/Entity/Enemy/BossEnemy/State/Base/BossState.h>
 // Math
 #include <Math/Vector3.h>
@@ -36,7 +37,7 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ変数===///
 	/// ===フェーズ=== ///
 	enum class Phase {
 		Anticipation, // 予備動作

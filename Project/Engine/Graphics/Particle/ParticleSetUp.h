@@ -1,8 +1,9 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Buffer
 #include "Engine/Graphics/3d/Base/VertexBuffer3D.h"
 #include "Engine/Graphics/3d/Base/IndexBuffer3D.h"
+// 関連ヘッダー
 #include "ParticleCommon.h"
 // Pipeline
 #include "Engine/DataInfo/PipelineStateObjectType.h"
@@ -18,6 +19,7 @@ namespace MiiEngine {
 		// 形状生成と呼び出し元の長さ換算で共有する円柱の高さ
 		static constexpr float kCylinderHeight = 3.0f;
 
+	public:
 		/// <summary>
 		/// パーティクル描画リソースを初期化前の状態にする。
 		/// </summary>
@@ -48,13 +50,11 @@ namespace MiiEngine {
 		/// </summary>
 		void Simulate(const ParticleStep& step);
 
-	public: /// ===Setter=== ///
-		/// <summary>
-		/// 描画時に参照するテクスチャの名前を設定する。
-		/// </summary>
+	public: ///===Setter===///
+		// 描画時に参照するテクスチャの名前を設定する。
 		void SetTexture(const std::string& fileName);
 
-	private:
+	private: ///===メンバ変数===///
 		// バッファの確保と形状生成で同じ分割数を使う。
 		static constexpr uint32_t kRingDivide_ = 32;
 		static constexpr uint32_t kCylinderDivide_ = 32;
@@ -75,15 +75,11 @@ namespace MiiEngine {
 		/// ===モデルデータ=== ///
 		ModelData modelData_;
 
-	private:
-		/// <summary>
-		/// リングを分割し、各区画の頂点と三角形を書き込む。
-		/// </summary>
+	private: ///===メンバ関数===///
+		// リングを分割し、各区画の頂点と三角形を書き込む。
 		void SetVertexBufferCircle();
 
-		/// <summary>
-		/// 円柱の側面を分割し、各区画の頂点と三角形を書き込む。
-		/// </summary>
+		// 円柱の側面を分割し、各区画の頂点と三角形を書き込む。
 		void SetVertexBufferCylinder();
 	};
 }

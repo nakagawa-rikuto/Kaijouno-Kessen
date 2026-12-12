@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 // ComPtr
 #include "Engine/Core/ComPtr.h"
 // Vector4
@@ -13,13 +14,19 @@ namespace MiiEngine {
 	class SRVManager;
 	class RTVManager;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// RenderTexture
 	///=====================================================///
 	class RenderTexture {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		RenderTexture() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~RenderTexture();
 
 		/// <summary>
@@ -45,8 +52,7 @@ namespace MiiEngine {
 		/// <param name="commandList">クリア操作を記録するための ID3D12GraphicsCommandList へのポインター。有効な（nullptr でない）コマンドリストを渡してください。</param>
 		void Clear(ID3D12GraphicsCommandList* commandList);
 
-	public: /// ===Getter=== ///
-
+	public: ///===Getter===///
 		// RenderTextureの取得
 		ID3D12Resource* GetBuffer();
 		// RTVManagerの取得
@@ -63,9 +69,10 @@ namespace MiiEngine {
 		uint32_t GetSRVHandleIndex() const;
 		// サイズ
 		uint32_t GetWidth() const;
+		// テクスチャの高さを返す。
 		uint32_t GetHeight() const;
 
-	private:
+	private: ///===メンバ変数===///
 		// Manager
 		RTVManager* rtvManager_ = nullptr;
 		SRVManager* srvManager_ = nullptr;

@@ -1,6 +1,7 @@
 
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Graphics/OffScreen/RenderPass.h"
 // BufferBase
 #include "Engine/Graphics/Base/BufferBase.h"
@@ -13,12 +14,19 @@ namespace MiiEngine {
 		Vector2 padding; // floatの倍数にするためのパディング
 	};
 
-	///=====================================================/// 
+	///=====================================================///
 	/// VignetteEffect
 	///=====================================================///
 	class VignetteEffect : public RenderPass {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		VignetteEffect() = default;
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~VignetteEffect() = default;
 
 		/// <summary>
@@ -46,11 +54,11 @@ namespace MiiEngine {
 		/// </summary>
 		void ImGuiInfo() override;
 
-	public: /// ===Setter=== ///
+	public: ///===Setter===///
 		// データ
 		void SetData(VignetteData data);
 
-	private:
+	private: ///===メンバ変数===///
 
 		// Buffer
 		std::unique_ptr<BufferBase> buffer_;

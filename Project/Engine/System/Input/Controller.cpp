@@ -1,59 +1,20 @@
+///===Include===///
+// 対応するヘッダー
 #include "Controller.h"
 // c++
 #include <cassert>
 #include <algorithm>
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
-	/// デストラクタ
-	///-------------------------------------------///
-	Controller::~Controller() {}
 
-	///-------------------------------------------/// 
-	/// 初期化　対応済み
 	///-------------------------------------------///
-	void Controller::Initialize() {
-		ZeroMemory(currentState_, sizeof(currentState_));
-		ZeroMemory(previousState_, sizeof(previousState_));
-		ZeroMemory(currentDIState_, sizeof(currentDIState_));
-		ZeroMemory(previousDIState_, sizeof(previousDIState_));
-
-		// XInput / DirectInput のボタンマッピング
-		buttonMapping_ = {
-			{ControllerButtonType::A, {static_cast<WORD>(XINPUT_GAMEPAD_A), 0}},  // Aボタン
-			{ControllerButtonType::B, {static_cast<WORD>(XINPUT_GAMEPAD_B), 1}},  // Bボタン
-			{ControllerButtonType::X, {static_cast<WORD>(XINPUT_GAMEPAD_X), 2}},  // Xボタン
-			{ControllerButtonType::Y, {static_cast<WORD>(XINPUT_GAMEPAD_Y), 3}},  // Yボタン
-			{ControllerButtonType::RB, {static_cast<WORD>(XINPUT_GAMEPAD_RIGHT_SHOULDER), 5}},  // RB
-			{ControllerButtonType::LB, {static_cast<WORD>(XINPUT_GAMEPAD_LEFT_SHOULDER), 4}},   // LB
-			{ControllerButtonType::DPadUP, {static_cast<WORD>(XINPUT_GAMEPAD_DPAD_UP), 10}},    // DPad ↑
-			{ControllerButtonType::DPadDOWN, {static_cast<WORD>(XINPUT_GAMEPAD_DPAD_DOWN), 12}}, // DPad ↓
-			{ControllerButtonType::DPadLEFT, {static_cast<WORD>(XINPUT_GAMEPAD_DPAD_LEFT), 13}}, // DPad ←
-			{ControllerButtonType::DPadRIGHT, {static_cast<WORD>(XINPUT_GAMEPAD_DPAD_RIGHT), 11}}, // DPad →
-			{ControllerButtonType::LeftStick, {static_cast<WORD>(XINPUT_GAMEPAD_LEFT_THUMB), 6}},   // Lスティック押し込み
-			{ControllerButtonType::RightStick, {static_cast<WORD>(XINPUT_GAMEPAD_RIGHT_THUMB), 7}}, // Rスティック押し込み
-			{ControllerButtonType::Select, {static_cast<WORD>(XINPUT_GAMEPAD_BACK), 8}},    // セレクトボタン
-			{ControllerButtonType::Start, {static_cast<WORD>(XINPUT_GAMEPAD_START), 9}},    // スタートボタン
-		};
+	/// デッドゾーンの変更
+	///-------------------------------------------///
+	void Controller::SetStickDeadzone(float deadzone) {
+		DEADZONE = deadzone;
 	}
 
-
-	///-------------------------------------------/// 
-	/// 更新 対応済み
 	///-------------------------------------------///
-	void Controller::Update() {
-		for (int i = 0; i < XUSER_MAX_COUNT; ++i) {
-			previousState_[i] = currentState_[i];
-			ZeroMemory(&currentState_[i], sizeof(XINPUT_STATE));
-			XInputGetState(i, &currentState_[i]);
-
-			previousDIState_[i] = currentDIState_[i];
-			ZeroMemory(&currentDIState_[i], sizeof(DIJOYSTATE2));
-		}
-	}
-
-
-	///-------------------------------------------/// 
 	/// コントローラースティックの取得
 	///-------------------------------------------///
 	// XInput
@@ -62,143 +23,35 @@ namespace MiiEngine {
 		out = currentState_[stickNo];
 		return true;
 	}
+
+	///-------------------------------------------///
+	/// 指定したコントローラーの前フレームの入力状態を取得する。
+	///-------------------------------------------///
 	bool Controller::GetJoystickStatePrevious(int stickNo, XINPUT_STATE& out) const {
 		if (stickNo < 0 || stickNo >= XUSER_MAX_COUNT) return false;
 		out = previousState_[stickNo];
 		return true;
 	}
-	// DirectInput
+
+	///-------------------------------------------///
+	/// DirectInput
+	///-------------------------------------------///
 	bool Controller::GetJoystickState(int stickNo, DIJOYSTATE2& out) const {
 		if (stickNo < 0 || stickNo >= XUSER_MAX_COUNT) return false;
 		out = currentDIState_[stickNo];
 		return true;
 	}
+
+	///-------------------------------------------///
+	/// 指定したコントローラーの前フレームの入力状態を取得する。
+	///-------------------------------------------///
 	bool Controller::GetJoystickStatePrevious(int stickNo, DIJOYSTATE2& out) const {
 		if (stickNo < 0 || stickNo >= XUSER_MAX_COUNT) return false;
 		out = previousDIState_[stickNo];
 		return true;
 	}
 
-
-	///-------------------------------------------/// 
-	/// 指定したボタンの XInput / DirectInput マッピングを取得
 	///-------------------------------------------///
-	std::pair<WORD, int> Controller::ConvertToButton(ControllerButtonType button) const {
-		auto it = buttonMapping_.find(button);
-		if (it != buttonMapping_.end()) {
-			return it->second;
-		}
-		return std::make_pair(static_cast<WORD>(0), -1); // 無効なボタン
-	}
-
-
-	///-------------------------------------------/// 
-	/// ボタンを押している間　対応済み
-	///-------------------------------------------///
-	bool Controller::PushButton(int stickNo, ControllerButtonType button) const {
-		auto [xInputButton, dInputButton] = ConvertToButton(button);
-
-		// XInput の通常ボタン
-		if ((currentState_[stickNo].Gamepad.wButtons & xInputButton)) {
-			return true;
-		}
-
-		// DirectInput のボタン処理
-		if (dInputButton >= 0 && (currentDIState_[stickNo].rgbButtons[dInputButton] & 0x80)) {
-			return true;
-		}
-
-		// LT（左トリガー） DirectInput 追加
-		if (button == ControllerButtonType::LT) {
-			return (currentState_[stickNo].Gamepad.bLeftTrigger > TRIGGER_THRESHOLD ||
-				currentDIState_[stickNo].lZ > 32767); // DirectInput のトリガー処理
-		}
-
-		// RT（右トリガー） DirectInput 追加
-		if (button == ControllerButtonType::RT) {
-			return (currentState_[stickNo].Gamepad.bRightTrigger > TRIGGER_THRESHOLD ||
-				currentDIState_[stickNo].lRz > 32767);
-		}
-
-		return false;
-	}
-
-
-	///-------------------------------------------/// 
-	/// ボタンを押した瞬間　対応済み
-	///-------------------------------------------///
-	bool Controller::TriggerButton(int stickNo, ControllerButtonType button) const {
-		auto [xInputButton, dInputButton] = ConvertToButton(button);
-
-		// XInput の通常ボタン
-		if ((currentState_[stickNo].Gamepad.wButtons & xInputButton) &&
-			!(previousState_[stickNo].Gamepad.wButtons & xInputButton)) {
-			return true;
-		}
-
-		// DirectInput のボタン処理
-		if (dInputButton >= 0 &&
-			(currentDIState_[stickNo].rgbButtons[dInputButton] & 0x80) &&
-			!(previousDIState_[stickNo].rgbButtons[dInputButton] & 0x80)) {
-			return true;
-		}
-
-		// LT（左トリガー
-		if (button == ControllerButtonType::LT) {
-			return (currentState_[stickNo].Gamepad.bLeftTrigger > TRIGGER_THRESHOLD &&
-				previousState_[stickNo].Gamepad.bLeftTrigger <= TRIGGER_THRESHOLD) ||
-				(currentDIState_[stickNo].lZ > 32767 && previousDIState_[stickNo].lZ <= 32767);
-		}
-
-		// RT（右トリガー）
-		if (button == ControllerButtonType::RT) {
-			return (currentState_[stickNo].Gamepad.bRightTrigger > TRIGGER_THRESHOLD &&
-				previousState_[stickNo].Gamepad.bRightTrigger <= TRIGGER_THRESHOLD) ||
-				(currentDIState_[stickNo].lRz > 32767 && previousDIState_[stickNo].lRz <= 32767);
-		}
-
-		return false;
-	}
-
-
-	///-------------------------------------------/// 
-	/// ボタンを離した瞬間 対応済み
-	///-------------------------------------------///
-	bool Controller::ReleaseButton(int stickNo, ControllerButtonType button) const {
-		auto [xInputButton, dInputButton] = ConvertToButton(button);
-
-		// XInput の通常ボタン
-		if (!(currentState_[stickNo].Gamepad.wButtons & xInputButton) &&
-			(previousState_[stickNo].Gamepad.wButtons & xInputButton)) {
-			return true;
-		}
-
-		// DirectInput のボタン処理
-		if (dInputButton >= 0 &&
-			!(currentDIState_[stickNo].rgbButtons[dInputButton] & 0x80) &&
-			(previousDIState_[stickNo].rgbButtons[dInputButton] & 0x80)) {
-			return true;
-		}
-
-		// LT（左トリガー） DirectInput 追加
-		if (button == ControllerButtonType::LT) {
-			return (currentState_[stickNo].Gamepad.bLeftTrigger <= TRIGGER_THRESHOLD &&
-				previousState_[stickNo].Gamepad.bLeftTrigger > TRIGGER_THRESHOLD) ||
-				(currentDIState_[stickNo].lZ <= 32767 && previousDIState_[stickNo].lZ > 32767);
-		}
-
-		// RT（右トリガー） DirectInput 追加
-		if (button == ControllerButtonType::RT) {
-			return (currentState_[stickNo].Gamepad.bRightTrigger <= TRIGGER_THRESHOLD &&
-				previousState_[stickNo].Gamepad.bRightTrigger > TRIGGER_THRESHOLD) ||
-				(currentDIState_[stickNo].lRz <= 32767 && previousDIState_[stickNo].lRz > 32767);
-		}
-
-		return false;
-	}
-
-
-	///-------------------------------------------/// 
 	/// スティックの状況を取得 対応済み
 	///-------------------------------------------///
 	// 左スティックの状況を取得
@@ -226,7 +79,10 @@ namespace MiiEngine {
 
 		return state;
 	}
-	// 右スティックの状況を取得
+
+	///-------------------------------------------///
+	/// 右スティックの状況を取得
+	///-------------------------------------------///
 	Vector2 Controller::GetRightStickState(int stickNo) const {
 		Vector2 state = { 0.0f, 0.0f };
 		if (stickNo < 0 || stickNo >= XUSER_MAX_COUNT) return state;
@@ -252,8 +108,7 @@ namespace MiiEngine {
 		return state;
 	}
 
-
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 指定スティックの値を取得 対応済み
 	///-------------------------------------------///
 	float Controller::GetStickValue(int stickNo, ControllerValueType valueType) const {
@@ -292,12 +147,12 @@ namespace MiiEngine {
 		return std::max<float>(xInputValue, std::clamp<float>(dInputValue, -1.0f, 1.0f));
 	}
 
-
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// スティックの前フレーム状態を取得する関数
 	///-------------------------------------------///
 	// 左スティック
 	Vector2 Controller::GetLeftStickStatePrevious(int stickNo) const {
+		// コントローラー番号を検証し、以前の左スティック入力を取得する。
 		Vector2 state = { 0.0f, 0.0f };
 		if (stickNo < 0 || stickNo >= XUSER_MAX_COUNT) return state;
 
@@ -317,8 +172,12 @@ namespace MiiEngine {
 
 		return state;
 	}
-	// 右スティック
+
+	///-------------------------------------------///
+	/// 右スティック
+	///-------------------------------------------///
 	Vector2 Controller::GetRightStickStatePrevious(int stickNo) const {
+		// コントローラー番号を検証し、以前の右スティック入力を取得する。
 		Vector2 state = { 0.0f, 0.0f };
 		if (stickNo < 0 || stickNo >= XUSER_MAX_COUNT) return state;
 
@@ -339,33 +198,7 @@ namespace MiiEngine {
 		return state;
 	}
 
-
-	///-------------------------------------------/// 
-	/// スティックのはじき（ Flick ）を検出する関数
 	///-------------------------------------------///
-	// 左スティック
-	bool Controller::FlickLeftStick(int stickNo, float threshold) const {
-		Vector2 prev = GetLeftStickStatePrevious(stickNo);
-		Vector2 curr = GetLeftStickState(stickNo);
-
-		float prevLen = std::sqrt(prev.x * prev.x + prev.y * prev.y);
-		float currLen = std::sqrt(curr.x * curr.x + curr.y * curr.y);
-
-		return (prevLen < DEADZONE && currLen >= threshold);
-	}
-	// 右スティック
-	bool Controller::FlickRightStick(int stickNo, float threshold) const {
-		Vector2 prev = GetRightStickStatePrevious(stickNo);
-		Vector2 curr = GetRightStickState(stickNo);
-
-		float prevLen = std::sqrt(prev.x * prev.x + prev.y * prev.y);
-		float currLen = std::sqrt(curr.x * curr.x + curr.y * curr.y);
-
-		return (prevLen < DEADZONE && currLen >= threshold);
-	}
-
-
-	///-------------------------------------------/// 
 	/// ボタンの押し込み量を取得　対応済み
 	///-------------------------------------------///
 	float Controller::GetTriggerValue(int stickNo, ControllerButtonType button) const {
@@ -401,5 +234,193 @@ namespace MiiEngine {
 		default:
 			return 0.0f;
 		}
+	}
+
+	///-------------------------------------------///
+	/// デストラクタ
+	///-------------------------------------------///
+	Controller::~Controller() {}
+
+	///-------------------------------------------///
+	/// 初期化　対応済み
+	///-------------------------------------------///
+	void Controller::Initialize() {
+		ZeroMemory(currentState_, sizeof(currentState_));
+		ZeroMemory(previousState_, sizeof(previousState_));
+		ZeroMemory(currentDIState_, sizeof(currentDIState_));
+		ZeroMemory(previousDIState_, sizeof(previousDIState_));
+
+		// XInput / DirectInput のボタンマッピング
+		buttonMapping_ = {
+			{ControllerButtonType::A, {static_cast<WORD>(XINPUT_GAMEPAD_A), 0}},  // Aボタン
+			{ControllerButtonType::B, {static_cast<WORD>(XINPUT_GAMEPAD_B), 1}},  // Bボタン
+			{ControllerButtonType::X, {static_cast<WORD>(XINPUT_GAMEPAD_X), 2}},  // Xボタン
+			{ControllerButtonType::Y, {static_cast<WORD>(XINPUT_GAMEPAD_Y), 3}},  // Yボタン
+			{ControllerButtonType::RB, {static_cast<WORD>(XINPUT_GAMEPAD_RIGHT_SHOULDER), 5}},  // RB
+			{ControllerButtonType::LB, {static_cast<WORD>(XINPUT_GAMEPAD_LEFT_SHOULDER), 4}},   // LB
+			{ControllerButtonType::DPadUP, {static_cast<WORD>(XINPUT_GAMEPAD_DPAD_UP), 10}},    // DPad ↑
+			{ControllerButtonType::DPadDOWN, {static_cast<WORD>(XINPUT_GAMEPAD_DPAD_DOWN), 12}}, // DPad ↓
+			{ControllerButtonType::DPadLEFT, {static_cast<WORD>(XINPUT_GAMEPAD_DPAD_LEFT), 13}}, // DPad ←
+			{ControllerButtonType::DPadRIGHT, {static_cast<WORD>(XINPUT_GAMEPAD_DPAD_RIGHT), 11}}, // DPad →
+			{ControllerButtonType::LeftStick, {static_cast<WORD>(XINPUT_GAMEPAD_LEFT_THUMB), 6}},   // Lスティック押し込み
+			{ControllerButtonType::RightStick, {static_cast<WORD>(XINPUT_GAMEPAD_RIGHT_THUMB), 7}}, // Rスティック押し込み
+			{ControllerButtonType::Select, {static_cast<WORD>(XINPUT_GAMEPAD_BACK), 8}},    // セレクトボタン
+			{ControllerButtonType::Start, {static_cast<WORD>(XINPUT_GAMEPAD_START), 9}},    // スタートボタン
+		};
+	}
+
+	///-------------------------------------------///
+	/// 更新 対応済み
+	///-------------------------------------------///
+	void Controller::Update() {
+		for (int i = 0; i < XUSER_MAX_COUNT; ++i) {
+			previousState_[i] = currentState_[i];
+			ZeroMemory(&currentState_[i], sizeof(XINPUT_STATE));
+			XInputGetState(i, &currentState_[i]);
+
+			previousDIState_[i] = currentDIState_[i];
+			ZeroMemory(&currentDIState_[i], sizeof(DIJOYSTATE2));
+		}
+	}
+
+	///-------------------------------------------///
+	/// 指定したボタンの XInput / DirectInput マッピングを取得
+	///-------------------------------------------///
+	std::pair<WORD, int> Controller::ConvertToButton(ControllerButtonType button) const {
+		auto it = buttonMapping_.find(button);
+		if (it != buttonMapping_.end()) {
+			return it->second;
+		}
+		return std::make_pair(static_cast<WORD>(0), -1); // 無効なボタン
+	}
+
+	///-------------------------------------------///
+	/// ボタンを押している間　対応済み
+	///-------------------------------------------///
+	bool Controller::PushButton(int stickNo, ControllerButtonType button) const {
+		auto [xInputButton, dInputButton] = ConvertToButton(button);
+
+		// XInput の通常ボタン
+		if ((currentState_[stickNo].Gamepad.wButtons & xInputButton)) {
+			return true;
+		}
+
+		// DirectInput のボタン処理
+		if (dInputButton >= 0 && (currentDIState_[stickNo].rgbButtons[dInputButton] & 0x80)) {
+			return true;
+		}
+
+		// LT（左トリガー） DirectInput 追加
+		if (button == ControllerButtonType::LT) {
+			return (currentState_[stickNo].Gamepad.bLeftTrigger > TRIGGER_THRESHOLD ||
+				currentDIState_[stickNo].lZ > 32767); // DirectInput のトリガー処理
+		}
+
+		// RT（右トリガー） DirectInput 追加
+		if (button == ControllerButtonType::RT) {
+			return (currentState_[stickNo].Gamepad.bRightTrigger > TRIGGER_THRESHOLD ||
+				currentDIState_[stickNo].lRz > 32767);
+		}
+
+		return false;
+	}
+
+	///-------------------------------------------///
+	/// ボタンを押した瞬間　対応済み
+	///-------------------------------------------///
+	bool Controller::TriggerButton(int stickNo, ControllerButtonType button) const {
+		auto [xInputButton, dInputButton] = ConvertToButton(button);
+
+		// XInput の通常ボタン
+		if ((currentState_[stickNo].Gamepad.wButtons & xInputButton) &&
+			!(previousState_[stickNo].Gamepad.wButtons & xInputButton)) {
+			return true;
+		}
+
+		// DirectInput のボタン処理
+		if (dInputButton >= 0 &&
+			(currentDIState_[stickNo].rgbButtons[dInputButton] & 0x80) &&
+			!(previousDIState_[stickNo].rgbButtons[dInputButton] & 0x80)) {
+			return true;
+		}
+
+		// LT（左トリガー
+		if (button == ControllerButtonType::LT) {
+			return (currentState_[stickNo].Gamepad.bLeftTrigger > TRIGGER_THRESHOLD &&
+				previousState_[stickNo].Gamepad.bLeftTrigger <= TRIGGER_THRESHOLD) ||
+				(currentDIState_[stickNo].lZ > 32767 && previousDIState_[stickNo].lZ <= 32767);
+		}
+
+		// RT（右トリガー）
+		if (button == ControllerButtonType::RT) {
+			return (currentState_[stickNo].Gamepad.bRightTrigger > TRIGGER_THRESHOLD &&
+				previousState_[stickNo].Gamepad.bRightTrigger <= TRIGGER_THRESHOLD) ||
+				(currentDIState_[stickNo].lRz > 32767 && previousDIState_[stickNo].lRz <= 32767);
+		}
+
+		return false;
+	}
+
+	///-------------------------------------------///
+	/// ボタンを離した瞬間 対応済み
+	///-------------------------------------------///
+	bool Controller::ReleaseButton(int stickNo, ControllerButtonType button) const {
+		auto [xInputButton, dInputButton] = ConvertToButton(button);
+
+		// XInput の通常ボタン
+		if (!(currentState_[stickNo].Gamepad.wButtons & xInputButton) &&
+			(previousState_[stickNo].Gamepad.wButtons & xInputButton)) {
+			return true;
+		}
+
+		// DirectInput のボタン処理
+		if (dInputButton >= 0 &&
+			!(currentDIState_[stickNo].rgbButtons[dInputButton] & 0x80) &&
+			(previousDIState_[stickNo].rgbButtons[dInputButton] & 0x80)) {
+			return true;
+		}
+
+		// LT（左トリガー） DirectInput 追加
+		if (button == ControllerButtonType::LT) {
+			return (currentState_[stickNo].Gamepad.bLeftTrigger <= TRIGGER_THRESHOLD &&
+				previousState_[stickNo].Gamepad.bLeftTrigger > TRIGGER_THRESHOLD) ||
+				(currentDIState_[stickNo].lZ <= 32767 && previousDIState_[stickNo].lZ > 32767);
+		}
+
+		// RT（右トリガー） DirectInput 追加
+		if (button == ControllerButtonType::RT) {
+			return (currentState_[stickNo].Gamepad.bRightTrigger <= TRIGGER_THRESHOLD &&
+				previousState_[stickNo].Gamepad.bRightTrigger > TRIGGER_THRESHOLD) ||
+				(currentDIState_[stickNo].lRz <= 32767 && previousDIState_[stickNo].lRz > 32767);
+		}
+
+		return false;
+	}
+
+	///-------------------------------------------///
+	/// スティックのはじき（ Flick ）を検出する関数
+	///-------------------------------------------///
+	// 左スティック
+	bool Controller::FlickLeftStick(int stickNo, float threshold) const {
+		Vector2 prev = GetLeftStickStatePrevious(stickNo);
+		Vector2 curr = GetLeftStickState(stickNo);
+
+		float prevLen = std::sqrt(prev.x * prev.x + prev.y * prev.y);
+		float currLen = std::sqrt(curr.x * curr.x + curr.y * curr.y);
+
+		return (prevLen < DEADZONE && currLen >= threshold);
+	}
+
+	///-------------------------------------------///
+	/// 右スティック
+	///-------------------------------------------///
+	bool Controller::FlickRightStick(int stickNo, float threshold) const {
+		Vector2 prev = GetRightStickStatePrevious(stickNo);
+		Vector2 curr = GetRightStickState(stickNo);
+
+		float prevLen = std::sqrt(prev.x * prev.x + prev.y * prev.y);
+		float currLen = std::sqrt(curr.x * curr.x + curr.y * curr.y);
+
+		return (prevLen < DEADZONE && currLen >= threshold);
 	}
 }

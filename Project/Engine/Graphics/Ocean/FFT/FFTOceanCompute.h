@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 #include "Engine/Graphics/Base/BufferBase.h"
 #include "Engine/Graphics/Base/UAV.h"
@@ -54,49 +55,27 @@ namespace MiiEngine {
 		/// <param name="commandList">リソース状態の遷移を記録するために使用されるDirect3D 12グラフィックスコマンドリスト。</param>
 		void ResetResourceStatesForNextFrame(ID3D12GraphicsCommandList* commandList);
 
-	public: /// ===Getter=== ///
-		/// <summary>
-		/// 海面の変位マップを返す。
-		/// </summary>
-		ID3D12Resource* GetDisplacementMap() const;
-
-		/// <summary>
-		/// 法線と泡を格納したマップを返す。
-		/// </summary>
-		ID3D12Resource* GetNormalFoamMap() const;
-
-		/// <summary>
-		/// FFT 計算パラメータへの参照を返す。
-		/// </summary>
-		OceanParams& GetOceanParams();
-
-		/// <summary>
-		/// 変位マップの SRV インデックスを返す。
-		/// </summary>
-		uint32_t GetSRVDisplaceIndex() const;
-
-		/// <summary>
-		/// 法線と泡のマップの SRV インデックスを返す。
-		/// </summary>
-		uint32_t GetSRVNormalFoamIndex() const;
-
-		/// <summary>
-		/// 波紋シミュレーターを返す。
-		/// </summary>
-		RippleSimulator* GetRippleSimulator() const;
-
-	public: /// ===Setter=== ///
-		/// <summary>
-		/// FFT 計算パラメータを設定し、グリッド幅を波紋側と同期する。
-		/// </summary>
+	public: ///===Setter===///
+		// FFT 計算パラメータを設定し、グリッド幅を波紋側と同期する。
 		void SetOceanParams(const OceanParams& params);
-
-		/// <summary>
-		/// FFT 計算パラメータのグリッドサイズを設定する。
-		/// </summary>
+		// FFT 計算パラメータのグリッドサイズを設定する。
 		void SetGridSize(uint32_t gridSize);
 
-	private:
+	public: ///===Getter===///
+		// 海面の変位マップを返す。
+		ID3D12Resource* GetDisplacementMap() const;
+		// 法線と泡を格納したマップを返す。
+		ID3D12Resource* GetNormalFoamMap() const;
+		// FFT 計算パラメータへの参照を返す。
+		OceanParams& GetOceanParams();
+		// 変位マップの SRV インデックスを返す。
+		uint32_t GetSRVDisplaceIndex() const;
+		// 法線と泡のマップの SRV インデックスを返す。
+		uint32_t GetSRVNormalFoamIndex() const;
+		// 波紋シミュレーターを返す。
+		RippleSimulator* GetRippleSimulator() const;
+
+	private: ///===メンバ変数===///
 
 		/// ===定数=== ///
 		static constexpr uint32_t kDefaultGridSize_ = 256;
@@ -168,7 +147,7 @@ namespace MiiEngine {
 		};
 		OceanParams preParams_;
 
-	private:
+	private: ///===メンバ関数===///
 		/// <summary>
 		/// FFT 計算用の 2D テクスチャを作り、指定スロットに UAV を登録する。
 		/// </summary>

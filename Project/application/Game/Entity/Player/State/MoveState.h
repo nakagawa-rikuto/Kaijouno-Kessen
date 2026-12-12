@@ -1,10 +1,12 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// 関連ヘッダー
 #include "Base/PlayerState.h"
 // Math
 #include "Math/Vector2.h"
 #include "Math/Vector3.h"
 #include "Math/Quaternion.h"
+// C++ 標準ライブラリ
 #include <memory>
 
 namespace MiiEngine {
@@ -43,7 +45,7 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ変数===///
 	/// ===状態=== ///
 	struct State {
 		Vector3 direction;	  // 移動方向
@@ -56,7 +58,7 @@ private:
 	float rippleCooldown_ = 0.0f;
 	float footstepCooldown_ = 0.0f;
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// 移動中の水しぶきを停止し、発生の間隔をリセットする。
 	/// </summary>

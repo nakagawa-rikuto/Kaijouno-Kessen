@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "StartAnimation.h"
 // Player
 #include "application/Game/Entity/Player/Player.h"
@@ -12,7 +14,7 @@
 #include <algorithm>
 #include <functional>
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// デストラクタ
 ///-------------------------------------------///
 StartAnimation::~StartAnimation() {
@@ -20,7 +22,7 @@ StartAnimation::~StartAnimation() {
 	camera_ = nullptr;
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化
 ///-------------------------------------------///
 void StartAnimation::Initialize(Player* player, MiiEngine::FollowCamera* camera) {
@@ -43,7 +45,7 @@ void StartAnimation::Initialize(Player* player, MiiEngine::FollowCamera* camera)
 	camera_->SetFollowEnabled(false);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新
 ///-------------------------------------------///
 void StartAnimation::Update() {
@@ -59,6 +61,7 @@ void StartAnimation::Update() {
 	/// ===フェーズ管理=== ///
 	if (timer_ < cameraRotInfo_.rotationStartTime) {
 		currentPhase_ = AnimationPhase::Falling;
+
 		//UpdateFalling();
 	} else if (timer_ < cameraRotInfo_.rotationStartTime + cameraRotInfo_.rotationDuration) {
 		currentPhase_ = AnimationPhase::CameraRotation;
@@ -74,12 +77,12 @@ void StartAnimation::Update() {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 描画
 ///-------------------------------------------///
 void StartAnimation::Draw() {}
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// プレイヤー降下アニメーション
 ///-------------------------------------------///
 void StartAnimation::UpdateFalling() {
@@ -96,7 +99,7 @@ void StartAnimation::UpdateFalling() {
 	player_->SetTranslate(currentPos);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// カメラ回転アニメーション
 ///-------------------------------------------///
 void StartAnimation::UpdateCameraRotation() {

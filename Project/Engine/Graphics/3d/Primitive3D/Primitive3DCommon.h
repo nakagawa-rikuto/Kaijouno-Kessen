@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 // Buffer
 #include "Engine/Graphics/3d/Base/VertexBuffer3D.h"
@@ -14,12 +15,19 @@ namespace MiiEngine {
 	/// ===前方宣言=== ///
 	class CameraCommon;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// プリミティブコモン
 	///=====================================================///
 	class Primitive3DCommon {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		Primitive3DCommon() = default;
+
+		/// <summary>
+		/// コンストラクタ・デストラクタ
+		/// </summary>
 		~Primitive3DCommon();
 
 		/// <summary>
@@ -53,11 +61,11 @@ namespace MiiEngine {
 		/// <param name="commandList">バインド操作を実行する Direct3D 12 のグラフィックスコマンドリストへのポインター。</param>
 		void Bind(ID3D12GraphicsCommandList* commandList);
 
-	public:/// ===Setter=== ///
+	public: ///===Setter===///
 		// Light
 		void SetLightType(LightType type);
 
-	protected: /// ===継承先で使用する変数=== ///
+	protected: ///===メンバ変数===///
 
 		// バッファリソース
 		std::shared_ptr<VertexBuffer3D> vertex_;
@@ -88,12 +96,12 @@ namespace MiiEngine {
 		/// ===環境マップ=== ///
 		EnvironmentMapInfo environmentMapInfo_;
 
-	private:/// ===Variables(変数)=== ///
+	private: ///===メンバ変数===///
 
 		// Common
 		std::shared_ptr<ObjectCommon> common_;
 
-	private:
+	private: ///===メンバ関数===///
 		/// <summary>
 		/// MaterialDataの書き込み処理
 		/// </summary>

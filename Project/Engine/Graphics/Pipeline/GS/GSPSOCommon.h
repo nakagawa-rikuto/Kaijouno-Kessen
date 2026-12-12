@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Engine
 #include "GSRootSignature.h"
 #include "InputLayout.h"
@@ -23,13 +23,19 @@ namespace MiiEngine {
 	class DXCommon;
 	class Compiler;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// GraphicsPipelineStateObjectCommon
 	///=====================================================///
 	class GSPSOCommon {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		GSPSOCommon() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~GSPSOCommon();
 
 		/// <summary>
@@ -41,13 +47,11 @@ namespace MiiEngine {
 		/// <param name="Mode">使用するブレンド動作を指定する列挙型（BlendMode）の値。</param>
 		void Create(DXCommon* dxcommon, Compiler* compiler, PipelineType Type, BlendMode Mode);
 
-		/// <summary>
-		/// PSOの設定処理
-		/// </summary>
-		/// <param name="commandList">PSO を設定する対象の ID3D12GraphicsCommandList へのポインタ。有効なコマンドリストを渡してください。</param>
+	public: ///===Setter===///
+		// PSOの設定処理
 		void SetPSO(ID3D12GraphicsCommandList* commandList);
 
-	private:/// ===変数=== ///
+	private: ///===メンバ変数===///
 
 		/// ===PSOに必要な情報=== ///
 		std::unique_ptr<GSRootSignature> rootSignature_;     // RootSignature
@@ -60,7 +64,7 @@ namespace MiiEngine {
 		ComPtr<ID3D12PipelineState> graphicsPipelineState_;
 		D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsPipelineStateDesc_{};
 
-	private:/// ===関数=== ///
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// PipelineStateの生成処理

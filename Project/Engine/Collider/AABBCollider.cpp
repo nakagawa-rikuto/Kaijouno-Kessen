@@ -1,10 +1,28 @@
+///===Include===///
+// 対応するヘッダー
 #include "AABBCollider.h"
 #ifdef USE_IMGUI
+// 関連ヘッダー
 #include "imgui.h"
 #endif // USE_IMGUI
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Setter
+	///-------------------------------------------///
+	void AABBCollider::SetAABB(const AABB& aabb) {
+		// translateとrotateの情報を元にAABBを設定
+		AdjustmentAABB(aabb, transform_.translate, transform_.rotate);
+	}
+
+	///-------------------------------------------///
+	/// Getter
+	///-------------------------------------------///
+	AABB AABBCollider::GetAABB() const {
+		return aabb_;
+	}
+
+	///-------------------------------------------///
 	/// 初期化
 	///-------------------------------------------///
 	void AABBCollider::Initialize() {
@@ -14,7 +32,7 @@ namespace MiiEngine {
 		Collider::Initialize();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 更新
 	///-------------------------------------------///
 	void AABBCollider::Update() {
@@ -29,7 +47,7 @@ namespace MiiEngine {
 		Collider::Update();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画
 	///-------------------------------------------///
 	void AABBCollider::Draw(BlendMode mode) {
@@ -45,7 +63,7 @@ namespace MiiEngine {
 		Collider::Draw(mode);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 情報
 	///-------------------------------------------///
 	void AABBCollider::Information() {
@@ -57,28 +75,13 @@ namespace MiiEngine {
 	#endif // USE_IMGUI
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 衝突処理
 	///-------------------------------------------///
 	void AABBCollider::OnCollision(Collider* collider) { collider; }
 
-	///-------------------------------------------/// 
-	/// Setter
 	///-------------------------------------------///
-	void AABBCollider::SetAABB(const AABB& aabb) {
-		// translateとrotateの情報を元にAABBを設定
-		AdjustmentAABB(aabb, transform_.translate, transform_.rotate);
-	}
-
-	///-------------------------------------------/// 
-	/// Getter
-	///-------------------------------------------///
-	AABB AABBCollider::GetAABB() const {
-		return aabb_;
-	}
-
-	///-------------------------------------------/// 
-	/// 現在の位置と回転に合わせてAABBを調整調整する 
+	/// 現在の位置と回転に合わせてAABBを調整調整する
 	///-------------------------------------------///
 	void AABBCollider::AdjustmentAABB(const AABB& aabb, const Vector3& translate, const Quaternion& rotate) {
 		// ローカルAABBの8頂点を列挙

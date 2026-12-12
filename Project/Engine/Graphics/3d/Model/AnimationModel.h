@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 // Common
 #include "Engine/Graphics/3d/Model/ModelCommon.h"
 // Data
@@ -6,13 +7,19 @@
 #include "Engine/DataInfo/PipelineStateObjectType.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// アニメーションモデル
 	///=====================================================///
 	class AnimationModel : public ModelCommon {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		AnimationModel() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~AnimationModel();
 
 		/// <summary>
@@ -33,7 +40,11 @@ namespace MiiEngine {
 		/// <param name="mode">描画に使用する合成（ブレンド）モードを指定します。</param>
 		void Draw(BlendMode mode) override;
 
-	public: /// ===Joint=== ///
+	public: ///===Setter===///
+		// Animation
+		void SetAnimation(const std::string& animationName, bool isLoop);
+
+	public: ///===Getter===///
 		// ジョイントのワールド行列を取得
 		Matrix4x4 GetJointWorldMatrix(const std::string& jointName) const override;
 		// 現在のアニメーションの時間
@@ -47,11 +58,7 @@ namespace MiiEngine {
 		// 現在再生中のアニメーションの名前
 		const std::string& GetAnimationName() const;
 
-	public: /// ===Setter=== ///
-		// Animation
-		void SetAnimation(const std::string& animationName, bool isLoop);
-
-	private: /// ===Variables(変数)=== ///
+	private: ///===メンバ変数===///
 
 		// AllocateしたSRVのIndex
 		uint32_t paletteSrvIndex_ = 0;
@@ -64,7 +71,7 @@ namespace MiiEngine {
 		SkinCluster skinCluster_;
 		bool isLoop_;
 
-	private: /// ===Functions(関数)=== ///
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// 任意の時刻を取得する関数(Vector3)

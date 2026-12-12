@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "CSPSOCommon.h"
 // Compiler
 #include "Engine/Graphics/Pipeline/CS/CSCompiler.h"
@@ -7,27 +9,7 @@
 #include <cassert>
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
-	/// デストラクタ
 	///-------------------------------------------///
-	CSPSOCommon::~CSPSOCommon() {
-		rootSignature_.reset();
-		computePipelineState_.Reset();
-	}
-
-	///-------------------------------------------/// 
-	/// PSOの作成
-	///-------------------------------------------///
-	void CSPSOCommon::Create(DXCommon* dxCommon, CSCompiler* compiler, CSPipelineType Type, const std::wstring& kernelName) {
-		// RootSignatureの生成
-		rootSignature_ = std::make_unique<CSRootSignature>();
-		rootSignature_->Create(dxCommon, Type);
-		compiler_ = compiler;
-		// PipelineState
-		CreatePipelineState(dxCommon, kernelName);
-	}
-
-	///-------------------------------------------/// 
 	/// パイプラインの設定
 	///-------------------------------------------///
 	void CSPSOCommon::SetPSO(ID3D12GraphicsCommandList* commandList) {
@@ -37,11 +19,33 @@ namespace MiiEngine {
 
 		// RootSignatureの設定
 		commandList->SetComputeRootSignature(rootSignature_->GetRootSignature());
+
 		// PSOの設定
 		commandList->SetPipelineState(computePipelineState_.Get());
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// デストラクタ
+	///-------------------------------------------///
+	CSPSOCommon::~CSPSOCommon() {
+		rootSignature_.reset();
+		computePipelineState_.Reset();
+	}
+
+	///-------------------------------------------///
+	/// PSOの作成
+	///-------------------------------------------///
+	void CSPSOCommon::Create(DXCommon* dxCommon, CSCompiler* compiler, CSPipelineType Type, const std::wstring& kernelName) {
+		// RootSignatureの生成
+		rootSignature_ = std::make_unique<CSRootSignature>();
+		rootSignature_->Create(dxCommon, Type);
+		compiler_ = compiler;
+
+		// PipelineState
+		CreatePipelineState(dxCommon, kernelName);
+	}
+
+	///-------------------------------------------///
 	/// パイプラインステートの作成
 	///-------------------------------------------///
 	void CSPSOCommon::CreatePipelineState(DXCommon* dxCommon, const std::wstring& kernelName) {

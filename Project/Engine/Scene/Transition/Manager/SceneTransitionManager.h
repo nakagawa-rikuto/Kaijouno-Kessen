@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Scene/Transition/Base/SceneTransitionBase.h"
 // C++
 #include <memory>
@@ -13,13 +14,19 @@ enum class TransitionType {
 };
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// シーントランジションマネージャ
 	///=====================================================///
 	class SceneTransitionManager {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		SceneTransitionManager() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~SceneTransitionManager();
 
 		/// <summary>
@@ -50,8 +57,13 @@ namespace MiiEngine {
 		/// <param name="duration">フェードアウトにかける時間（秒）</param>
 		void StartFadeOut(TransitionType type, const float duration);
 
-	public: /// ===Getter=== ///
+	public: ///===Setter===///
+		// リセット
+		void Reset();
+		// NewMake
+		void NewMake();
 
+	public: ///===Getter===///
 		// フェード中か
 		bool IsFading() const;
 		// 完了したか
@@ -61,13 +73,7 @@ namespace MiiEngine {
 		// 現在の状態
 		FadeState GetState() const;
 
-	public: /// ===Setter=== ///
-		// リセット
-		void Reset();
-		// NewMake
-		void NewMake();
-
-	private:
+	private: ///===メンバ変数===///
 
 		// 現在のトランジションタイプ
 		TransitionType currentType_ = TransitionType::None;
@@ -75,7 +81,7 @@ namespace MiiEngine {
 		// トランジション
 		std::unique_ptr<SceneTransitionBase> currentTransition_;
 
-	private:
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// 指定した種類のシーン遷移（SceneTransitionBase 派生）を生成し、その所有権を持つ std::unique_ptr を返します。

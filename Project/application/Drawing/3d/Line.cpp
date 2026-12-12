@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "Line.h"
 // LineObject3D
 #include "Engine/Graphics/3d/Line/LineObject3D.h"
@@ -8,14 +10,14 @@
 #include "Math/EasingMath.h"
 #include "Math/sMath.h"
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// Line
 ///-------------------------------------------///
 void Line::DrawLine(const Vector3& start, const Vector3& end, const Vector4& color) {
 	Service::Locator::GetLineObject3D()->CreateLine(start, end, color);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// OBB
 ///-------------------------------------------///
 void Line::DrawOBB(const MiiEngine::OBB& obb, const Vector4& color) {
@@ -49,7 +51,7 @@ void Line::DrawOBB(const MiiEngine::OBB& obb, const Vector4& color) {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// AABB
 ///-------------------------------------------///
 void Line::DrawAABB(const MiiEngine::AABB & aabb, const Vector4& color) {
@@ -110,12 +112,13 @@ void Line::DrawAABB(const MiiEngine::AABB & aabb, const Vector4& color) {
 		Vector3(halfSize.x * 2, 0.0f, 0.0f), division, color);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// Sphere
 ///-------------------------------------------///
 void Line::DrawSphere(const MiiEngine::Sphere& sphere, const Vector4 & color) {
 	// 分割数
 	const uint32_t div = 8;
+
 	// 緯度・経度のステップ角度
 	const float lonStep = 2.0f * Math::Pi() / float(div);
 	const float latStep = Math::Pi() / float(div);
@@ -155,12 +158,13 @@ void Line::DrawSphere(const MiiEngine::Sphere& sphere, const Vector4 & color) {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// Torus
 ///-------------------------------------------///
 void Line::DrawTorus(const Vector3& center, const Quaternion& rotate, float holeRadius, const Vector4& color) {
 	// 固定値
 	const uint32_t kSubdivision = 16;
+
 	//const float kMajorRadius = 20.0f;
 	const float radius = 2.0f;
 
@@ -220,7 +224,7 @@ void Line::DrawTorus(const Vector3& center, const Quaternion& rotate, float hole
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// Grid
 ///-------------------------------------------///
 void Line::DrawGrid(const Vector3 & center, const Vector3 & size, uint32_t division, const Vector4& color) {
@@ -237,6 +241,7 @@ void Line::DrawGrid(const Vector3 & center, const Vector3 & size, uint32_t divis
 	}
 	start = center + Vector3(-halfSize.x, 0.0f, -halfSize.z);
 	end = center + Vector3(-halfSize.x, 0.0f, halfSize.z);
+
 	// 縦線
 	for (uint32_t i = 0; i <= division; i++) {
 		float t = float(i) / float(division);
@@ -246,7 +251,7 @@ void Line::DrawGrid(const Vector3 & center, const Vector3 & size, uint32_t divis
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// GridBox
 ///-------------------------------------------///
 void Line::DrawGirdBox(const MiiEngine::AABB& aabb, uint32_t division, const Vector3& center, const Vector4& color) {
@@ -306,7 +311,7 @@ void Line::DrawGirdBox(const MiiEngine::AABB& aabb, uint32_t division, const Vec
 		Vector3(halfSize.x * 2, 0.0f, 0.0f), division, color);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// GridLine
 ///-------------------------------------------///
 void Line::DrawGridLines(const Vector3 & start, const Vector3 & end, const Vector3 & offset, uint32_t division, const Vector4 & color) {
@@ -320,7 +325,7 @@ void Line::DrawGridLines(const Vector3 & start, const Vector3 & end, const Vecto
 }
 
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 2次ベジェ曲線の作成
 ///-------------------------------------------///
 void Line::CreateQuadraticBezier(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector4& color, int segments) {
@@ -345,7 +350,7 @@ void Line::CreateQuadraticBezier(const Vector3& p0, const Vector3& p1, const Vec
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 3次ベジェ曲線の作成
 ///-------------------------------------------///
 void Line::CreateCubicBezier(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3, const Vector4& color, int segments) {
@@ -370,7 +375,7 @@ void Line::CreateCubicBezier(const Vector3& p0, const Vector3& p1, const Vector3
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 滑らかな曲線の作成
 ///-------------------------------------------///
 void Line::CreateSmoothCurve(const std::vector<MiiEngine::BezierControlPointData>& controlPoints, const Vector4& color, int segments) {
@@ -426,7 +431,7 @@ void Line::CreateSmoothCurve(const std::vector<MiiEngine::BezierControlPointData
 	}
 }
 
-///-------------------------------------------///  
+///-------------------------------------------///
 /// ベジェ曲線の計算
 ///-------------------------------------------///
 Vector3 Line::CalculateQuadraticBezier(const Vector3& p0, const Vector3& p1, const Vector3& p2, float t) {
@@ -443,7 +448,7 @@ Vector3 Line::CalculateQuadraticBezier(const Vector3& p0, const Vector3& p1, con
 	return point;
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// ベジェ曲線の計算
 ///-------------------------------------------///
 Vector3 Line::CalculateCubicBezier(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3, float t) {
@@ -462,7 +467,7 @@ Vector3 Line::CalculateCubicBezier(const Vector3& p0, const Vector3& p1, const V
 	return point;
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// ベジェ曲線の計算（De Casteljauのアルゴリズム）
 ///-------------------------------------------///
 Vector3 Line::CalculateBezierPointDeCasteljau(const std::vector<MiiEngine::BezierControlPointData>& controlPoints, float t) {

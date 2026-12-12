@@ -1,7 +1,10 @@
 #pragma once
+///===Include===///
+// C++ 標準ライブラリ
 #include <string>
 #include <vector>
 
+// 数学
 #include "Math/Vector3.h"
 
 /// ===LevelData=== ///

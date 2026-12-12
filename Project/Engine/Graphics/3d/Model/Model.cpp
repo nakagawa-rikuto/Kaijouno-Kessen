@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "Model.h"
 // c++
 #include <cassert>
@@ -10,13 +12,21 @@
 #include "Math/MatrixMath.h"
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// コンストラクタ、デストラクタ
 	///-------------------------------------------///
 	Model::Model() = default;
+	///-------------------------------------------///
+	/// デストラクタ。
+	///-------------------------------------------///
 	Model::~Model() = default;
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// ジョイントのワールド行列を取得
+	///-------------------------------------------///
+	Matrix4x4 Model::GetJointWorldMatrix(const std::string& jointName) const { return ModelCommon::GetJointWorldMatrix(jointName); }
+
+	///-------------------------------------------///
 	/// 初期化
 	///-------------------------------------------///
 	// オブジェクトを読み込む場合
@@ -32,7 +42,7 @@ namespace MiiEngine {
 		ModelCommon::Create(device, type);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 更新
 	///-------------------------------------------///
 	void Model::Update() {
@@ -41,7 +51,7 @@ namespace MiiEngine {
 		ModelCommon::Update();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画
 	///-------------------------------------------///
 	void Model::Draw(BlendMode mode) {
@@ -52,18 +62,15 @@ namespace MiiEngine {
 		/// ===コマンドリストに設定=== ///
 		// PSOの設定
 		Service::Render::SetPSO(commandList, PipelineType::Obj3D, mode);
+
 		// Viewの設定
 		commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
 		commandList->IASetIndexBuffer(&indexBufferView_);
+
 		// ModelCommonの設定
 		ModelCommon::Bind(commandList);
 
 		// 描画（Drawコール）
 		commandList->DrawIndexedInstanced(UINT(modelData_.indices.size()), 1, 0, 0, 0);
 	}
-
-	///-------------------------------------------/// 
-	/// ジョイントのワールド行列を取得
-	///-------------------------------------------///
-	Matrix4x4 Model::GetJointWorldMatrix(const std::string& jointName) const { return ModelCommon::GetJointWorldMatrix(jointName); }
 }

@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "Compiler.h"
 // Engine
 #include "Engine/Core/Logger.h"
@@ -6,7 +8,18 @@
 #include <cassert>
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Getter
+	///-------------------------------------------///
+	// ObjectVertexShaderBlobの取得
+	IDxcBlob* Compiler::GetObjVS() { return objVSBlob_.Get(); }
+
+	///-------------------------------------------///
+	/// ObjectPixelShaderBlobの取得
+	///-------------------------------------------///
+	IDxcBlob* Compiler::GetObjPS() { return objPSBlob_.Get(); }
+
+	///-------------------------------------------///
 	/// デストラクタ
 	///-------------------------------------------///
 	Compiler::~Compiler() {
@@ -14,7 +27,7 @@ namespace MiiEngine {
 		objPSBlob_.Reset();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// Shaderデーブルの定義
 	///-------------------------------------------///
 	namespace {
@@ -51,7 +64,7 @@ namespace MiiEngine {
 		};
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// shaderをコンパイルする
 	///-------------------------------------------///
 	void Compiler::Initialize(DXCommon* dxCommon, PipelineType type) {
@@ -68,6 +81,7 @@ namespace MiiEngine {
 				dxCommon->GetDxcUtils(), dxCommon->GetDxcCompiler(), dxCommon->GetIncludeHandler());
 			assert(objVSBlob_ && "Vertex Shader Compile Failed");
 		}
+
 		// PSシェーダのコンパイル
 		if (!info.psPath.empty()) {
 			objPSBlob_ = CompileShader(info.psPath, L"ps_6_0",
@@ -76,15 +90,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
-	/// Getter
 	///-------------------------------------------///
-	// ObjectVertexShaderBlobの取得
-	IDxcBlob* Compiler::GetObjVS() { return objVSBlob_.Get(); }
-	// ObjectPixelShaderBlobの取得
-	IDxcBlob* Compiler::GetObjPS() { return objPSBlob_.Get(); }
-
-	///-------------------------------------------/// 
 	/// CompileShader関数
 	///-------------------------------------------///
 	ComPtr<IDxcBlob> Compiler::CompileShader(

@@ -1,4 +1,7 @@
+///===Include===///
+// 対応するヘッダー
 #include "FFTOceanPreset.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cctype>
 #include <cmath>

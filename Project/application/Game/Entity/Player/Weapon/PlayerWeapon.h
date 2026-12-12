@@ -1,9 +1,10 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // OBB
 #include "Engine/Collider/OBBCollider.h"
 // AttackData
 #include <Engine/System/Editor/Attack/Data/AttackData.h>
+// エンジン
 #include "Engine/DataInfo/LineObjectData.h"
 
 /// ===前方宣言=== ///
@@ -79,30 +80,23 @@ public:
 		float duration
 	);
 
-public: /// ===衝突=== ///
 	/// <summary>
 	/// 有効な武器が敵に接触したときに命中フラグを立てる。
 	/// </summary>
 	/// <param name="collider">衝突した相手の Collider オブジェクトを指すポインター。</param>
 	void OnCollision(MiiEngine::Collider* collider) override;
 
-public: /// ===Getter=== ///
-	/// <summary>
-	/// 武器の攻撃が進行中かを返す。
-	/// </summary>
+public: ///===Getter===///
+	// 武器の攻撃が進行中かを返す。
 	bool GetIsAttack() const { return attackInfo_.isAttacking; }
-
-	/// <summary>
-	/// 武器の攻撃進行率を返す。
-	/// </summary>
+	// 武器の攻撃進行率を返す。
 	float GetAttackProgress() const { return attackInfo_.progress; }
 
-private:
-	/// <summary>
-	/// 武器の有効状態に合わせてコライダーの登録を切り替える。
-	/// </summary>
+private: ///===メンバ関数===///
+	// 武器の有効状態に合わせてコライダーの登録を切り替える。
 	void SetActive(bool flag);
 
+private: ///===メンバ変数===///
 	// Player
 	Player* player_ = nullptr;
 
@@ -130,7 +124,7 @@ private:
 	};
 	AttackInfo attackInfo_;
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// 制御点の数に応じてベジェ曲線上の位置を計算する。
 	/// </summary>

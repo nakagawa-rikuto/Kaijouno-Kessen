@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// ゲーム
 #include <application/Game/Entity/Enemy/BossEnemy/State/Base/BossState.h>
 // Math
 #include <Math/Vector3.h>
@@ -37,7 +38,7 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ変数===///
 	/// ===状態=== ///
 	struct State {
 		float slowdownTimer = 0.0f;	     // 減速用タイマー
@@ -58,7 +59,7 @@ private:
 	// 色変化中かのフラグ
 	bool isColorChange_ = false;
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// 減速と点滅の残り時間を更新し、それぞれの終了を判定する。
 	/// </summary>

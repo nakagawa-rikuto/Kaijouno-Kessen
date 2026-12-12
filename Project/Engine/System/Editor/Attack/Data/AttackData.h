@@ -1,14 +1,15 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Math
 #include "Math/Vector3.h"
 #include "Math/Quaternion.h"
+// エンジン
 #include "Engine/DataInfo/LineObjectData.h"
 // C++
 #include <vector>
 #include <string>
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 軌道のチャンネルデータ構造体
 ///-------------------------------------------///
 struct TrajectoryChannel {
@@ -17,14 +18,17 @@ struct TrajectoryChannel {
     bool enabled = true;     // チャンネルが有効かどうか
     std::vector<MiiEngine::BezierControlPointData> points; // ベジェ曲線の制御点リスト
 
+    /// <summary>
+    /// コンストラクタ。
+    /// </summary>
     TrajectoryChannel() = default;
-    TrajectoryChannel(const std::string& channelName, const Vector3& channelColor) : name(channelName), color(channelColor), enabled(true) {
-        // デフォルトで3点の制御点を設定
-        points.push_back({ Vector3{-8.0f, 0.0f, 0.0f}, Quaternion{0.0f, 0.0f, 0.0f, 1.0f}, 0.0f });
-    }
+    /// <summary>
+    /// コンストラクタ。
+    /// </summary>
+    TrajectoryChannel(const std::string& channelName, const Vector3& channelColor);
 };
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 攻撃データ構造体
 ///-------------------------------------------///
 struct AttackData {
@@ -60,50 +64,20 @@ struct AttackData {
     // ===デバッグ/プレビュー用=== //
     bool showTrajectory;                 // 軌道を表示するか
 
+public:
     /// <summary>
-    /// インデックスで軌道チャンネルを取得
+    /// 名前で軌道チャンネルを検索する。
     /// </summary>
-    TrajectoryChannel* GetChannel(int index) {
-        if (index < 0 || index >= static_cast<int>(trajectories.size())) return nullptr;
-        return &trajectories[index];
-    }
-    const TrajectoryChannel* GetChannel(int index) const {
-        if (index < 0 || index >= static_cast<int>(trajectories.size())) return nullptr;
-        return &trajectories[index];
-    }
+    TrajectoryChannel* FindChannel(const std::string& channelName);
 
     /// <summary>
-    /// 名前デ軌道チャンネルを検索
+    /// 既定の攻撃設定と武器軌道を用意する。
     /// </summary>
-    TrajectoryChannel* FindChannel(const std::string& channelName) {
-        for (auto& ch : trajectories) {
-            if (ch.name == channelName) return &ch;
-        }
-        return nullptr;
-    }
+    AttackData();
 
-    /// ===デフォルトコンストラクタ=== ///
-    AttackData()
-        : attackName("NewAttack")
-        , description("")
-        , attackID(0)
-        , activeDuration(0.4f)
-        , comboWindowTime(1.0f)
-        , cooldownTime(0.3f)
-        , curveSegments(kDefaultBezierSegments)
-        , weaponLength(kDefaultWeaponLength)
-        , canComboToNext(false)
-        , nextComboID(-1)
-        , moveSpeedMultiplier(0.4f)
-        , rootMotion(Vector3{ 0.0f, 0.0f, 0.0f })
-        , showTrajectory(true) {
-
-        // デフォルト軌道チャンネルを作成
-        TrajectoryChannel weapon("Weapon", Vector3{ 1.0f, 0.0f, 0.0f });
-        weapon.points.clear();
-        weapon.points.push_back({ Vector3{-8.0f, 0.0f, 0.0f}, Quaternion{0.0f, 0.0f, 0.0f, 1.0f}, 0.0f });
-        weapon.points.push_back({ Vector3{ 0.0f, 0.0f, 8.0f}, Quaternion{0.0f, 0.0f, 0.0f, 1.0f}, 0.5f });
-        weapon.points.push_back({ Vector3{ 8.0f, 0.0f, 0.0f}, Quaternion{0.0f, 0.0f, 0.0f, 1.0f}, 1.0f });
-        trajectories.push_back(weapon);
-    }
+public: ///===Getter===///
+    // インデックスで軌道チャンネルを取得
+    TrajectoryChannel* GetChannel(int index);
+    // インデックスで軌道チャンネルを取得
+    const TrajectoryChannel* GetChannel(int index) const;
 };

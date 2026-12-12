@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "GroundOcean.h"
 // Service
 #include "Service/Camera.h"
@@ -13,14 +15,24 @@ namespace {
 	};
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
+///	位置の設定
+///-------------------------------------------///
+void GroundOcean::SetTranslate(const Vector3& translate) {
+	MiiEngine::Collider::SetTranslate(translate);
+	SetAABB(kOceanBounds);
+	fftOcean_->SetTranslate(translate);
+	seabed_.SetTranslate({translate.x, translate.y - kSeabedDepth, translate.z});
+}
+
+///-------------------------------------------///
 /// デストラクタ
 ///-------------------------------------------///
 GroundOcean::~GroundOcean() {
 	fftOcean_.reset();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化
 ///-------------------------------------------///
 void GroundOcean::Initialize() {
@@ -52,7 +64,7 @@ void GroundOcean::Initialize() {
 	fftOcean_->Update();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新
 ///-------------------------------------------///
 void GroundOcean::Update() {
@@ -62,7 +74,7 @@ void GroundOcean::Update() {
 	fftOcean_->Update();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 描画
 ///-------------------------------------------///
 void GroundOcean::Draw(MiiEngine::BlendMode mode) {
@@ -72,7 +84,7 @@ void GroundOcean::Draw(MiiEngine::BlendMode mode) {
 	fftOcean_->Draw(mode);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// ImGui情報の表示
 ///-------------------------------------------///
 void GroundOcean::ShowImGui() {
@@ -82,7 +94,7 @@ void GroundOcean::ShowImGui() {
 #endif // USE_IMGUI
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 波紋の追加
 ///-------------------------------------------///
 void GroundOcean::AddRipple(const Vector3& pos, float radius, float strength) {
@@ -90,38 +102,28 @@ void GroundOcean::AddRipple(const Vector3& pos, float radius, float strength) {
 	fftOcean_->AddRipple(pos, radius, strength);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 波の発生
 ///-------------------------------------------///
 void GroundOcean::EmitWave(const Vector3& pos, float wavelength, float amplitude, float speed, float lifetime) {
 	fftOcean_->EmitWave(pos, wavelength, amplitude, speed, lifetime);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 方向性のある波の発生
 ///-------------------------------------------///
 void GroundOcean::EmitDirectionalWave(const Vector3& pos, const MiiEngine::DirectionalOceanWaveSettings& settings) {
 	fftOcean_->EmitDirectionalWave(pos, settings);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 水面のサンプルを取得する。
 ///-------------------------------------------///
 std::optional<MiiEngine::OceanSurfaceSample> GroundOcean::SampleSurface(const Vector2& worldXZ) const {
 	return fftOcean_->SampleSurface(worldXZ);
 }
 
-///-------------------------------------------/// 
-///	位置の設定
 ///-------------------------------------------///
-void GroundOcean::SetTranslate(const Vector3& translate) {
-	MiiEngine::Collider::SetTranslate(translate);
-	SetAABB(kOceanBounds);
-	fftOcean_->SetTranslate(translate);
-	seabed_.SetTranslate({translate.x, translate.y - kSeabedDepth, translate.z});
-}
-
-///-------------------------------------------/// 
 /// 衝突時のスプラッシュを追加
 ///-------------------------------------------///
 void GroundOcean::AddImpactSplash(const Vector3& pos, float radius, float strength) {
@@ -131,7 +133,7 @@ void GroundOcean::AddImpactSplash(const Vector3& pos, float radius, float streng
 	Service::Particle::Emit("EnemyGroundSplash", surfacePosition);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 衝突判定
 ///-------------------------------------------///
 void GroundOcean::OnCollision(MiiEngine::Collider* collider) {

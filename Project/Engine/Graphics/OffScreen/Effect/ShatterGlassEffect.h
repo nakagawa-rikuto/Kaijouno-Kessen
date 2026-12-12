@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // BufferBase
 #include "Engine/Graphics/Base/BufferBase.h"
 // RenderPass
@@ -19,12 +19,19 @@ namespace MiiEngine {
 		float padding;       // パディング
 	};
 
-	///=====================================================/// 
+	///=====================================================///
 	/// ShatterGlassEffect
 	///=====================================================///
 	class ShatterGlassEffect : public RenderPass {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		ShatterGlassEffect() = default;
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~ShatterGlassEffect() = default;
 
 		/// <summary>
@@ -52,17 +59,15 @@ namespace MiiEngine {
 		/// </summary>
 		void ImGuiInfo() override;
 
-	public: /// ===Setter=== ///
+	public: ///===Setter===///
 		// データ
 		void SetData(ShatterGlassData data);
-
 		// 新しいランダムパターンを生成
 		void GenerateNewPattern();
-
 		// テクスチャの設定
 		void SetGlassTexture(const std::string& textureName);
 
-	private:
+	private: ///===メンバ変数===///
 		// Buffer
 		std::unique_ptr<BufferBase> buffer_;
 

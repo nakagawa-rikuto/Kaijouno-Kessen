@@ -1,7 +1,59 @@
+///===Include===///
+// 対応するヘッダー
 #include "ParticleParameter.h"
+// C++ 標準ライブラリ
 #include <unordered_map>
 
 namespace MiiEngine {
+    ///-------------------------------------------///
+    /// パラメータの説明を表示用の文字列として返す
+    ///-------------------------------------------///
+    std::string ParticleParameterUtils::GetDescription(ParticleParameter param) {
+        switch (param) {
+            // 物理パラメータ
+        case ParticleParameter::Gravity:           return "重力加速度";
+        case ParticleParameter::ExplosionRadiusX:  return "X軸の発生半径";
+        case ParticleParameter::ExplosionRadiusY:  return "Y軸の発生半径";
+        case ParticleParameter::ExplosionRadiusZ:  return "Z軸の発生半径";
+        case ParticleParameter::UpwardForce:       return "上方向の初期加速";
+        case ParticleParameter::AccelerationX:     return "X軸加速度";
+        case ParticleParameter::AccelerationY:     return "Y軸加速度";
+        case ParticleParameter::AccelerationZ:     return "Z軸加速度";
+
+            // 発生パラメータ
+        case ParticleParameter::EmissionRate:      return "発生レート（個/秒）";
+        case ParticleParameter::Frequency:         return "発生頻度（秒）";
+        case ParticleParameter::LifetimeMin:       return "最小寿命（秒）";
+        case ParticleParameter::LifetimeMax:       return "最大寿命（秒）";
+        case ParticleParameter::BurstCount:        return "バースト数";
+
+            // 見た目パラメータ
+        case ParticleParameter::StartColorR:       return "開始色（赤）";
+        case ParticleParameter::StartColorG:       return "開始色（緑）";
+        case ParticleParameter::StartColorB:       return "開始色（青）";
+        case ParticleParameter::StartColorA:       return "開始色（透明度）";
+        case ParticleParameter::EndColorR:         return "終了色（赤）";
+        case ParticleParameter::EndColorG:         return "終了色（緑）";
+        case ParticleParameter::EndColorB:         return "終了色（青）";
+        case ParticleParameter::EndColorA:         return "終了色（透明度）";
+
+            // 回転パラメータ
+        case ParticleParameter::RotationSpeedX:    return "X軸回転速度";
+        case ParticleParameter::RotationSpeedY:    return "Y軸回転速度";
+        case ParticleParameter::RotationSpeedZ:    return "Z軸回転速度";
+
+            // 速度パラメータ
+        case ParticleParameter::VelocityMinX:      return "最小速度X";
+        case ParticleParameter::VelocityMinY:      return "最小速度Y";
+        case ParticleParameter::VelocityMinZ:      return "最小速度Z";
+        case ParticleParameter::VelocityMaxX:      return "最大速度X";
+        case ParticleParameter::VelocityMaxY:      return "最大速度Y";
+        case ParticleParameter::VelocityMaxZ:      return "最大速度Z";
+
+        default: return "不明なパラメータ";
+        }
+    }
+
     ///-------------------------------------------///
     /// パラメータ識別子を対応する文字列に変換する
     ///-------------------------------------------///
@@ -103,54 +155,5 @@ namespace MiiEngine {
             return true;
         }
         return false;
-    }
-
-    ///-------------------------------------------///
-    /// パラメータの説明を表示用の文字列として返す
-    ///-------------------------------------------///
-    std::string ParticleParameterUtils::GetDescription(ParticleParameter param) {
-        switch (param) {
-            // 物理パラメータ
-        case ParticleParameter::Gravity:           return "重力加速度";
-        case ParticleParameter::ExplosionRadiusX:  return "X軸の発生半径";
-        case ParticleParameter::ExplosionRadiusY:  return "Y軸の発生半径";
-        case ParticleParameter::ExplosionRadiusZ:  return "Z軸の発生半径";
-        case ParticleParameter::UpwardForce:       return "上方向の初期加速";
-        case ParticleParameter::AccelerationX:     return "X軸加速度";
-        case ParticleParameter::AccelerationY:     return "Y軸加速度";
-        case ParticleParameter::AccelerationZ:     return "Z軸加速度";
-
-            // 発生パラメータ
-        case ParticleParameter::EmissionRate:      return "発生レート（個/秒）";
-        case ParticleParameter::Frequency:         return "発生頻度（秒）";
-        case ParticleParameter::LifetimeMin:       return "最小寿命（秒）";
-        case ParticleParameter::LifetimeMax:       return "最大寿命（秒）";
-        case ParticleParameter::BurstCount:        return "バースト数";
-
-            // 見た目パラメータ
-        case ParticleParameter::StartColorR:       return "開始色（赤）";
-        case ParticleParameter::StartColorG:       return "開始色（緑）";
-        case ParticleParameter::StartColorB:       return "開始色（青）";
-        case ParticleParameter::StartColorA:       return "開始色（透明度）";
-        case ParticleParameter::EndColorR:         return "終了色（赤）";
-        case ParticleParameter::EndColorG:         return "終了色（緑）";
-        case ParticleParameter::EndColorB:         return "終了色（青）";
-        case ParticleParameter::EndColorA:         return "終了色（透明度）";
-
-            // 回転パラメータ
-        case ParticleParameter::RotationSpeedX:    return "X軸回転速度";
-        case ParticleParameter::RotationSpeedY:    return "Y軸回転速度";
-        case ParticleParameter::RotationSpeedZ:    return "Z軸回転速度";
-
-            // 速度パラメータ
-        case ParticleParameter::VelocityMinX:      return "最小速度X";
-        case ParticleParameter::VelocityMinY:      return "最小速度Y";
-        case ParticleParameter::VelocityMinZ:      return "最小速度Z";
-        case ParticleParameter::VelocityMaxX:      return "最大速度X";
-        case ParticleParameter::VelocityMaxY:      return "最大速度Y";
-        case ParticleParameter::VelocityMaxZ:      return "最大速度Z";
-
-        default: return "不明なパラメータ";
-        }
     }
 }

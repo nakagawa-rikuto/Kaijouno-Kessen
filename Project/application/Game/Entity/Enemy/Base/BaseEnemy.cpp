@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "BaseEnemy.h"
 // Player
 #include "application/Game/Entity/Player/Player.h"
@@ -7,15 +9,6 @@
 // Math
 #include "Math/sMath.h"
 #include "Math/EasingMath.h"
-
-///-------------------------------------------///
-/// コライダーの登録を解除し、描画オブジェクトを解放する
-///-------------------------------------------///
-BaseEnemy::~BaseEnemy() {
-	// シーンの衝突判定から敵を外し、モデルを解放する。
-	Service::Collision::RemoveCollider(this);
-	object3d_.reset();
-}
 
 ///-------------------------------------------///
 /// 無敵タイマーを設定し、無敵状態を開始する
@@ -34,6 +27,15 @@ void BaseEnemy::SetColliderActive(bool isActive) {
 	} else {
 		Service::Collision::RemoveCollider(this);
 	}
+}
+
+///-------------------------------------------///
+/// コライダーの登録を解除し、描画オブジェクトを解放する
+///-------------------------------------------///
+BaseEnemy::~BaseEnemy() {
+	// シーンの衝突判定から敵を外し、モデルを解放する。
+	Service::Collision::RemoveCollider(this);
+	object3d_.reset();
 }
 
 ///-------------------------------------------///

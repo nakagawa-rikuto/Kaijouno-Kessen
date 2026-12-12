@@ -1,4 +1,7 @@
+///===Include===///
+// 対応するヘッダー
 #include "GameSceneGameClearState.h"
+// サービス
 #include "Service/Audio.h"
 // GameScene
 #include "application/Scene/Game/GameScene.h"
@@ -8,7 +11,7 @@
 #include "Service/Camera.h"
 #include "Service/Collision.h"
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化処理
 ///-------------------------------------------///
 void GameSceneGameClearState::Enter(GameScene* gameScene) {
@@ -24,7 +27,7 @@ void GameSceneGameClearState::Enter(GameScene* gameScene) {
 	gameClearAnimation_.Initialize(*player, *gameScene_->GetCamera());
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新処理
 ///-------------------------------------------///
 void GameSceneGameClearState::Update() {
@@ -32,12 +35,14 @@ void GameSceneGameClearState::Update() {
 		Service::Camera::SetActiveCamera("Game");
 	}
 	gameClearAnimation_.Update();
+
 	// EnemyManagerの更新
 	gameScene_->GetEnemy()->UpdateAnimation();
 	gameScene_->GetPlayer()->UpdateClearPose();
 	if (gameClearAnimation_.IsCompleted() && !isTransitionStarted_) {
 		// 正面での停止時間が終わってからフェードアウトする。
-		sceneManager_->StartFadeOut(TransitionType::BlackOut, 1.0f);
+		constexpr float kFadeOutDuration = 1.0f;
+		sceneManager_->StartFadeOut(TransitionType::BlackOut, kFadeOutDuration);
 		isTransitionStarted_ = true;
 	}
 
@@ -48,7 +53,7 @@ void GameSceneGameClearState::Update() {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 描画処理
 ///-------------------------------------------///
 void GameSceneGameClearState::Draw() {}

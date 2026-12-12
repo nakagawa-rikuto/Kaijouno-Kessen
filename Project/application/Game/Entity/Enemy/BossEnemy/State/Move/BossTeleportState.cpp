@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossTeleportState.h"
 // Boss
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
@@ -9,6 +11,31 @@
 #include <application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossJumpSmashAttackState.h>
 // Math
 #include <Math/sMath.h>
+
+///-------------------------------------------///
+/// 現在位置を基準に、指定距離の範囲内から移動先を抽選する
+///-------------------------------------------///
+Vector3 BossTeleportState::SetNextPosition(float minRange, float maxRange, const Vector3& currentPosition) {
+	// 計算
+	if (minRange > maxRange) {
+		std::swap(minRange, maxRange);
+	}
+
+	// ランダムな角度と距離を生成
+	std::uniform_real_distribution<float> angleDist(0.0f, 2.0f * Math::Pi());
+	std::uniform_real_distribution<float> distanceDist(minRange, maxRange);
+
+	// ランダムな値の設定
+	float angle = angleDist(randomEngine_);
+	float distance = distanceDist(randomEngine_);
+
+	// 移動先の設定
+	return Vector3{
+		std::cos(angle) * distance,
+		currentPosition.y,
+		std::sin(angle) * distance
+	};
+}
 
 ///-------------------------------------------///
 /// テレポートの距離範囲を保存し、行き先抽選用の乱数を初期化する
@@ -100,31 +127,6 @@ void BossTeleportState::StartTeleport() {
 	Vector3 offset = SetNextPosition(minRange_, maxRange_, startPosition_);
 	nextPosition_ = offset + boss_->GetPlayer()->GetTransform().translate; // 現在位置からのオフセットとして計算
 	nextPosition_.y = state_.rotate.y; // Y座標は変えない
-}
-
-///-------------------------------------------///
-/// 現在位置を基準に、指定距離の範囲内から移動先を抽選する
-///-------------------------------------------///
-Vector3 BossTeleportState::SetNextPosition(float minRange, float maxRange, const Vector3& currentPosition) {
-	// 計算
-	if (minRange > maxRange) {
-		std::swap(minRange, maxRange);
-	}
-
-	// ランダムな角度と距離を生成
-	std::uniform_real_distribution<float> angleDist(0.0f, 2.0f * Math::Pi());
-	std::uniform_real_distribution<float> distanceDist(minRange, maxRange);
-
-	// ランダムな値の設定
-	float angle = angleDist(randomEngine_);
-	float distance = distanceDist(randomEngine_);
-
-	// 移動先の設定
-	return Vector3{
-		std::cos(angle) * distance,
-		currentPosition.y,
-		std::sin(angle) * distance
-	};
 }
 
 ///-------------------------------------------///

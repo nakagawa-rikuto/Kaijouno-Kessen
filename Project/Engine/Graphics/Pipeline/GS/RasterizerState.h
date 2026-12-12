@@ -1,19 +1,26 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // PipelineType
 #include "Engine/DataInfo/PipelineStateObjectType.h"
 // directX
 #include <d3d12.h>
+// C++ 標準ライブラリ
 #include <unordered_map>
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// RasterizerState
 	///=====================================================///
 	class RasterizerState {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		RasterizerState() = default;
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~RasterizerState() = default;
 
 		/// <summary>
@@ -22,13 +29,11 @@ namespace MiiEngine {
 		/// <param name="Type">作成するパイプラインの種類を指定します。</param>
 		void Create(PipelineType Type);
 
-		/// <summary>
-		/// ラスタライザステートの取得
-		/// </summary>
-		/// <returns></returns>
+	public: ///===Getter===///
+		// ラスタライザステートの取得
 		D3D12_RASTERIZER_DESC GetRasterizerState()const;
 
-	private:
+	private: ///===メンバ変数===///
 		// RasterizerState
 		D3D12_RASTERIZER_DESC rasterizerDesc_{};
 	};

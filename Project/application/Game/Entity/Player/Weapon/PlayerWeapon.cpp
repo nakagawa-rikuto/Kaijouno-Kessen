@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "PlayerWeapon.h"
 // Player
 #include "application/Game/Entity/Player/Player.h"
@@ -12,8 +14,28 @@
 #include "Service/Particle.h"
 // ImGui
 #ifdef USE_IMGUI
+// 関連ヘッダー
 #include "imgui.h"
 #endif // USE_IMGUI
+
+///-------------------------------------------///
+/// 武器の有効状態に合わせてコライダーの登録を切り替える
+///-------------------------------------------///
+void PlayerWeapon::SetActive(bool flag) {
+	if (baseInfo_.isActive == flag) {
+		return;
+	}
+
+	baseInfo_.isActive = flag;
+
+	// 武器の有効状態に合わせて衝突判定に登録または登録解除する。
+	if (flag) {
+		Service::Collision::AddCollider(this);
+	} else {
+		Service::Collision::RemoveCollider(this);
+		SetIsCollision(false);
+	}
+}
 
 ///-------------------------------------------///
 /// 武器のモデルと保持しているリソースを解放する
@@ -99,6 +121,7 @@ void PlayerWeapon::Draw(MiiEngine::BlendMode mode) {
 ///-------------------------------------------///
 void PlayerWeapon::Information() {
 #ifdef USE_IMGUI
+	// 武器の状態と調整項目をデバッグ UI に表示する。
 	ImGui::Begin("PlayerWeapon");
 
 	ImGui::SeparatorText("攻撃情報");
@@ -203,25 +226,6 @@ void PlayerWeapon::EndAttack() {
 	if (attackParticle_) {
 		attackParticle_->Stop();
 		attackParticle_ = nullptr;
-	}
-}
-
-///-------------------------------------------///
-/// 武器の有効状態に合わせてコライダーの登録を切り替える
-///-------------------------------------------///
-void PlayerWeapon::SetActive(bool flag) {
-	if (baseInfo_.isActive == flag) {
-		return;
-	}
-
-	baseInfo_.isActive = flag;
-
-	// 武器の有効状態に合わせて衝突判定に登録または登録解除する。
-	if (flag) {
-		Service::Collision::AddCollider(this);
-	} else {
-		Service::Collision::RemoveCollider(this);
-		SetIsCollision(false);
 	}
 }
 

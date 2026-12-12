@@ -1,15 +1,22 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Collider/Base/Collider.h"
 
 namespace MiiEngine {
-    ///-------------------------------------------/// 
+    ///-------------------------------------------///
     /// OBBCollider
     ///-------------------------------------------///
     class OBBCollider : public Collider {
     public:
-
+        /// <summary>
+        /// コンストラクタ。
+        /// </summary>
         OBBCollider() = default;
+
+        /// <summary>
+        /// デストラクタ。
+        /// </summary>
         ~OBBCollider() = default;
 
         /// <summary>
@@ -33,30 +40,25 @@ namespace MiiEngine {
         /// </summary>
         virtual void Information()override;
 
-    public: /// ===衝突=== ///
         /// <summary>
         /// 衝突処理
         /// </summary>
         /// <param name="collider">衝突した相手の Collider へのポインタ。衝突対象に関する情報を表します。</param>
         virtual void OnCollision(Collider* collider) override;
 
-    public: /// ===Setter=== ///
+    public: ///===Setter===///
         // OBBの設定
         void SetHalfSize(const Vector3& halfSize);
 
-    public: /// ===Getter=== ///
+    public: ///===Getter===///
         // OBBの取得
         OBB GetOBB() const;
 
-    protected:
+    protected: ///===メンバ変数===///
         OBB obb_;
 
-    private:
-        /// <summary>
-        /// OBBのAxisをQuaternionから設定
-        /// </summary>
-        /// <param name="obb">軸を設定する OBB への参照。関数内でこの OBB の軸が更新されます。</param>
-        /// <param name="rotate">適用する回転を表すクォータニオン。OBB の軸計算に使用されます。</param>
+    private: ///===メンバ関数===///
+        // OBBのAxisをQuaternionから設定
         void SetOBBAxisFromQuaternion(OBB& obb, const Quaternion& rotate);
     };
 }

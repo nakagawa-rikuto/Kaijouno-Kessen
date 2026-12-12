@@ -1,7 +1,8 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Math
 #include "Math/Vector3.h"
+// 関連ヘッダー
 #include "../../Component/BossComponent.h"
 // C++
 #include <vector>
@@ -45,18 +46,13 @@ public:
 	/// </summary>
 	void StartAttack(const Vector3& centerPosition);
 
-public: /// ===Getter=== ///
-	/// <summary>
-	/// 弾が周回中かを返す。
-	/// </summary>
+public: ///===Getter===///
+	// 弾が周回中かを返す。
 	bool IsActive() const { return phase_ == Phase::Orbiting; }
-
-	/// <summary>
-	/// 各周回弾の位置情報への参照を返す。
-	/// </summary>
+	// 各周回弾の位置情報への参照を返す。
 	const std::vector<BulletInfo>& GetBulletInfo() const { return state_.bullets; }
 
-private:
+private: ///===メンバ変数===///
 	/// ===フェーズ=== ///
 	enum class Phase {
 		Idle,       // 非アクティブ（待機）
@@ -79,7 +75,7 @@ private:
 	// 角度計算用
 	float kDegToRad = 0.0f;
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// 経過時間と弾の間隔から、指定した弾の周回角をラジアンで求める。
 	/// </summary>

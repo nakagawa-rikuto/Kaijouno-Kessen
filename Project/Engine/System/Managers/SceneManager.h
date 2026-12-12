@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // c++
 #include <memory>
 #include <string>
@@ -12,6 +12,7 @@
 
 // ImGui
 #ifdef USE_IMGUI
+// 外部ライブラリ・Windows SDK
 #include <imgui.h>
 #endif // USE_IMGUI
 
@@ -19,13 +20,19 @@ namespace MiiEngine {
 
 	class SpriteManager;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// シーンマネージャー
 	///=====================================================///
 	class SceneManager {
-	public:/// ===基本的な関数=== ///
-
+	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		SceneManager() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~SceneManager();
 
 		/// <summary>
@@ -42,8 +49,6 @@ namespace MiiEngine {
 		/// 現在のシーンの描画処理
 		/// </summary>
 		void Draw();
-
-	public:/// ===シーン処理=== ///
 
 		/// <summary>
 		/// シーンの切り替え処理
@@ -70,26 +75,21 @@ namespace MiiEngine {
 		/// <param name="duration">フェードアウトの継続時間（秒単位）。</param>
 		void StartFadeOut(TransitionType type, const float duration);
 
-	public: /// ===Getter=== ///
+	public: ///===Setter===///
+		// レベルの設定
+		void SetSelectedLevel(int level);
+		// シーンファクトリーのSetter
+		void SetSceneFactory(AbstractSceneFactory* sceneFactory);
 
+	public: ///===Getter===///
 		// 選択されたレベル番号の取得
 		int GetSelectedLevel() const;
-
 		// トランジションが完了したか
 		bool GetTransitionFinished() const;
 		// フェードの状態を取得
 		FadeState GetFadeState() const;
 
-
-	public: /// ===Setter=== ///
-
-		// レベルの設定
-		void SetSelectedLevel(int level);
-
-		// シーンファクトリーのSetter
-		void SetSceneFactory(AbstractSceneFactory* sceneFactory);
-
-	private:
+	private: ///===メンバ変数===///
 		// シーンファクトリー
 		AbstractSceneFactory* sceneFactory_ = nullptr;
 
@@ -106,7 +106,7 @@ namespace MiiEngine {
 		// 選択されたレベル番号を保持する
 		int selectLevel_ = 1;
 
-	private:
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// 指定した持続時間でシーンを初期化

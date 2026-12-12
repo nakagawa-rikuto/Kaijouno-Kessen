@@ -1,14 +1,19 @@
+///===Include===///
+// 対応するヘッダー
 #include "ColliderCollision.h"
+// エンジン
 #include "Engine/Collider/Base/Collider.h"
 #include "Engine/Collider/AABBCollider.h"
 #include "Engine/Collider/SphereCollider.h"
 #include "Engine/Collider/OBBCollider.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
+// 数学
 #include "Math/sMath.h"
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 汎用衝突処理
 	///-------------------------------------------///
 	void ColliderCollision::ProcessCollision(Collider* colliderA, Collider* colliderB, float pushBackRatio) {
@@ -39,7 +44,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 異なるタイプ同士の衝突処理
 	///-------------------------------------------///
 	void ColliderCollision::ProcessMixedTypeCollision(Collider* colliderA, Collider* colliderB, ColliderType typeA, ColliderType typeB, float pushBackRationA) {
@@ -54,6 +59,7 @@ namespace MiiEngine {
 				? dynamic_cast<AABBCollider*>(colliderA)
 				: dynamic_cast<AABBCollider*>(colliderB);
 			float ration = (typeA == ColliderType::Sphere) ? pushBackRationA : (1.0f - pushBackRationA);
+
 			// 衝突判定による押し戻し処理
 			SphereToAABBCollision(sphere, aabb, ration);
 
@@ -67,6 +73,7 @@ namespace MiiEngine {
 				? dynamic_cast<OBBCollider*>(colliderA)
 				: dynamic_cast<OBBCollider*>(colliderB);
 			float ration = (typeA == ColliderType::Sphere) ? pushBackRationA : (1.0f - pushBackRationA);
+
 			// 衝突判定による押し戻し処理
 			SphereToOBBCollision(sphere, obb, ration);
 
@@ -80,12 +87,13 @@ namespace MiiEngine {
 				? dynamic_cast<OBBCollider*>(colliderA)
 				: dynamic_cast<OBBCollider*>(colliderB);
 			float ration = (typeA == ColliderType::AABB) ? pushBackRationA : (1.0f - pushBackRationA);
+
 			// 衝突判定による押し戻し処理
 			AABBToOBBCollision(aabb, obb, ration);
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 球と球との衝突処理
 	///-------------------------------------------///
 	void ColliderCollision::SphereToSphereCollision(SphereCollider* sphereA, SphereCollider* sphereB, float pushBackRatio) {
@@ -123,7 +131,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// OBBとOBBとの衝突処理
 	///-------------------------------------------///
 	void ColliderCollision::OBBToOBBCollision(OBBCollider* obbA, OBBCollider* obbB, float pushBackRatio) {
@@ -152,7 +160,7 @@ namespace MiiEngine {
 		// マージン
 		const float PushMargin = 0.5f;
 
-		// めり込んでいる場合のみ押し戻し 
+		// めり込んでいる場合のみ押し戻し
 		if (result.depth > 0.0f) {
 			// マージンを考慮した調整深度
 			float adjustDepth = result.depth * PushMargin;
@@ -168,7 +176,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 球とOBBとの衝突処理
 	///-------------------------------------------///
 	void ColliderCollision::SphereToOBBCollision(SphereCollider* sphere, OBBCollider* obb, float pushBackRatio) {
@@ -216,7 +224,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 球とAABBとの衝突処理
 	///-------------------------------------------///
 	void ColliderCollision::SphereToAABBCollision(SphereCollider* sphere, AABBCollider* aabb, float pushBackRatio) {
@@ -270,7 +278,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// AABBとOBBとの衝突処理
 	///-------------------------------------------///
 	void ColliderCollision::AABBToOBBCollision(AABBCollider* aabb, OBBCollider* obb, float pushBackRatio) {
@@ -301,7 +309,7 @@ namespace MiiEngine {
 		// マージン
 		const float PushMargin = 0.5f;
 
-		// めり込んでいる場合のみ押し戻し 
+		// めり込んでいる場合のみ押し戻し
 		if (result.depth > 0.0f) {
 			// マージンを考慮した調整深度
 			float adjustDepth = result.depth * PushMargin;
@@ -317,7 +325,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 分離軸判定(SAT)の実装
 	///-------------------------------------------///
 	ColliderCollision::SATResult ColliderCollision::PerformSAT(const OBB& obbA, const OBB& obbB) {
@@ -374,7 +382,7 @@ namespace MiiEngine {
 		return result;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 軸への投影
 	///-------------------------------------------///
 	float ColliderCollision::ProjectOBBOntoAxis(const OBB& obb, const Vector3& axis) {
@@ -387,7 +395,7 @@ namespace MiiEngine {
 		return projection;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 軸上での重なりテスト
 	///-------------------------------------------///
 	bool ColliderCollision::TestAxisOverlap(const OBB& obbA, const OBB& obbB, const Vector3& axis, float& outOverlap) {
@@ -423,7 +431,7 @@ namespace MiiEngine {
 		return true;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// OBB上の最近点計算
 	///-------------------------------------------///
 	Vector3 ColliderCollision::CalculateClosestPointOnOBB(const Vector3& point, const OBB& obb) {

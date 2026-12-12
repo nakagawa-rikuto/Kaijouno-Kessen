@@ -1,19 +1,25 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Collider
 #include "Engine/Collider/OBBCollider.h"
 #include "Engine/Collider/AABBCollider.h"
 #include "Engine/Collider/SphereCollider.h"
 #include "Engine/Collider/ColliderConcept.h"
 
-///=====================================================/// 
+///=====================================================///
 /// GameObject
 ///=====================================================///
 template<typename TCollider> requires MiiEngine::IsCollider<TCollider>
 class GameObject : public TCollider {
 public:
 
+	/// <summary>
+	/// コンストラクタ。
+	/// </summary>
 	GameObject() = default;
+	/// <summary>
+	/// デストラクタ
+	/// </summary>
 	virtual ~GameObject();
 
 	/// <summary>

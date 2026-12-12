@@ -1,16 +1,24 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Scene/Transition/Base/SceneTransitionBase.h"
+// ゲーム
 #include "application/Drawing/2d/Object2d.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// BlackOutTransition
 	///=====================================================///
 	class BlackOutTransition : public SceneTransitionBase {
 	public:
 
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		BlackOutTransition() = default;
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~BlackOutTransition();
 
 		/// <summary>
@@ -30,11 +38,12 @@ namespace MiiEngine {
         /// </summary>
         void Draw() override;
 
-    private:
+    private: ///===メンバ変数===///
 
         // Sprite
 		std::unique_ptr<Object2d> sprite_;
 
+	private: ///===メンバ関数===///
         /// <summary>
         /// フェードイン固有の更新処理
         /// </summary>

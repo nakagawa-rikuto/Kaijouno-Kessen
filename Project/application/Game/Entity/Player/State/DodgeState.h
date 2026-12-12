@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// 関連ヘッダー
 #include "Base/PlayerState.h"
 // Math
 #include "Math/Vector3.h"
@@ -36,7 +37,7 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ変数===///
 	/// ===状態=== ///
 	struct State {
 		float timer = 0.0f;		// タイマー
@@ -46,7 +47,7 @@ private:
 	};
 	State state_{};
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// 回避開始時の加速係数と継続時間を設定する。
 	/// </summary>

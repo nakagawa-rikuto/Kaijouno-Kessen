@@ -1,14 +1,21 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Graphics/OffScreen/RenderPass.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	///	BoxFilter5x5Effect
 	///=====================================================///
 	class BoxFilter5x5Effect : public RenderPass {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		BoxFilter5x5Effect() = default;
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~BoxFilter5x5Effect() = default;
 
 		/// <summary>

@@ -1,14 +1,21 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Scene/IScene.h"
 
-///=====================================================/// 
+///=====================================================///
 /// クリアシーン
 ///=====================================================///
 class ClearScene : public MiiEngine::IScene {
 public:/// ===メンバ関数=== ///
 
+	/// <summary>
+	/// コンストラクタ。
+	/// </summary>
 	ClearScene() = default;
+	/// <summary>
+	/// デストラクタ
+	/// </summary>
 	~ClearScene();
 
 	/// <summary>

@@ -1,8 +1,11 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// ゲーム
 #include <application/Game/Entity/Enemy/BossEnemy/State/Base/BossState.h>
+// 数学
 #include <Math/Vector3.h>
 #include <Math/Quaternion.h>
+// ゲーム
 #include <application/Game/Entity/Enemy/BossEnemy/Range/BossDangerArea.h>
 
 ///=====================================================///
@@ -40,7 +43,7 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ変数===///
 	Landing landing_;
 
 	/// ===フェーズ=== ///
@@ -76,7 +79,7 @@ private:
 	bool isFinished_ = false;
 	BossDangerArea impactArea_;
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// ダイブ開始時の位置と姿勢を保存し、上昇フェーズに入る。
 	/// </summary>

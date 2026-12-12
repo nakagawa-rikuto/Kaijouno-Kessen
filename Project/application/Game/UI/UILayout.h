@@ -1,7 +1,10 @@
 #pragma once
 
+///===Include===///
+// 数学
 #include "Math/Vector2.h"
 #include "Math/Vector4.h"
+// C++ 標準ライブラリ
 #include <memory>
 #include <string>
 #include <string_view>
@@ -40,9 +43,7 @@ namespace UILayout {
 
 	using Layout = std::vector<Sprite>;
 
-	/// <summary>
-	/// エディターで追加した項目の ID かどうかを判定する。
-	/// </summary>
+	// エディターで追加した項目の ID かどうかを判定する。
 	bool IsCustom(std::string_view id);
 
 	/// <summary>

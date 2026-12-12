@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // SpriteCommon
 #include "Engine/Graphics/2d/Sprite/SpriteCommon.h"
 // C++
@@ -7,13 +7,19 @@
 #include <vector>
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// スプライトマネージャ
 	///=====================================================///
 	class SpriteManager {
 	public:
 
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		SpriteManager() = default;
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~SpriteManager() = default;
 
 		/// <summary>
@@ -48,7 +54,7 @@ namespace MiiEngine {
 		/// <param name="sprite">削除するスプライトへのポインタ。</param>
 		void RemoveSprite(SpriteCommon* sprite);
 
-	private: /// ===メンバ変数=== ///
+	private: ///===メンバ変数===///
 		// スプライトの配列
 		std::vector<MiiEngine::SpriteCommon*> sprites_;
 	};

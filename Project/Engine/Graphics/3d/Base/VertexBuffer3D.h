@@ -1,15 +1,22 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/DataInfo/FunctionData.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// VertexBuffer3D
 	///=====================================================///
 	class VertexBuffer3D {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		VertexBuffer3D() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~VertexBuffer3D();
 
 		// Resourceの生成
@@ -17,19 +24,13 @@ namespace MiiEngine {
 		// <param name="sizeInBytes">作成するリソースのサイズ (バイト単位)。</param>
 		void Create(ID3D12Device* device, size_t sizeInBytes);
 
-		/// <summary>
-		/// リソースの取得
-		/// </summary>
-		/// <returns></returns>
+	public: ///===Getter===///
+		// リソースの取得
 		ID3D12Resource* GetBuffer();
-
-		/// <summary>
-		/// データの取得
-		/// </summary>
-		/// <returns></returns>
+		// データの取得
 		VertexData3D* GetData();
 
-	private:
+	private: ///===メンバ変数===///
 
 		ComPtr<ID3D12Resource> buffer_;
 

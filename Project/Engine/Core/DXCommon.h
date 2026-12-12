@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 /// ====Include== ///
 // Engine
 #include "Engine/Core/ComPtr.h"
@@ -19,13 +20,19 @@ namespace MiiEngine {
 	class WinApp;
 	class RTVManager;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// DirectX汎用
 	///=====================================================///
 	class DXCommon {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		DXCommon() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~DXCommon();
 
 		/// <summary>
@@ -69,15 +76,10 @@ namespace MiiEngine {
 		/// </summary>
 		void BeginCommand();
 
-
-
 		/// <summary>
 		/// 描画前処理
 		/// </summary>
 		void PostDraw();
-
-		// PostDraw waits for the fence before the next frame starts.
-		uint64_t GetCompletedFrame() const { return fenceValue_; }
 
 		/// <summary>
 		/// ディスクリプタヒープの生成
@@ -88,12 +90,17 @@ namespace MiiEngine {
 		/// <returns>作成されたID3D12DescriptorHeapへのComPtr。作成に失敗した場合は空のComPtrが返される可能性があります。</returns>
 		ComPtr<ID3D12DescriptorHeap> CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE heapType, UINT numDescriptors, bool shaderVisible);
 
+	public: ///===Getter===///
+		// PostDraw waits for the fence before the next frame starts.
+		uint64_t GetCompletedFrame() const;
 		/// ===DescriptorSizeの取得=== ///
+	public: ///===Getter===///
+		// DescriptorSizeの取得
 		const uint32_t GetRTVDescriptorSize(); // RTV
+		// DSV のディスクリプター間隔を返す。
 		const uint32_t GetDSVDescriptorSize(); // DSV
+		// CBV・SRV・UAV のディスクリプター間隔を返す。
 		const uint32_t GetSRVDescriptorSize(); // SRV
-
-	public:/// ===Getter=== ///
 		// DXGFactoryの取得
 		IDXGIFactory7* GetDXGFactory()const;
 		// デバイスの取得
@@ -119,17 +126,9 @@ namespace MiiEngine {
 		// FPSの取得
 		float GetFPS()const;
 		// CPUのディスクリプターハンドルの取得
-		// <param name="descriptorHeap">ディスクリプタヒープへの参照。ID3D12DescriptorHeap の ComPtr。</param>
-		// <param name="descriptorSize">ディスクリプタ 1 つ分のサイズ (バイト単位)。</param>
-		// <param name="index">取得するディスクリプタのインデックス。</param>
-		// <returns>指定したインデックスに対応する D3D12_CPU_DESCRIPTOR_HANDLE を返します。</returns>
 		D3D12_CPU_DESCRIPTOR_HANDLE GetCPUDescriptorHandle(
 			const ComPtr<ID3D12DescriptorHeap> descriptorHeap, uint32_t descriptorSize, uint32_t index);
 		// GPUのディスクリプターハンドルの取得
-		// <param name="descriptorHeap">ディスクリプタヒープへの参照。ID3D12DescriptorHeap の ComPtr。</param>
-		// <param name="descriptorSize">ディスクリプタ 1 つ分のサイズ (バイト単位)。</param>
-		// <param name="index">取得するディスクリプタのインデックス。</param>
-		// <returns>指定したインデックスに対応する D3D12_GPU_DESCRIPTOR_HANDLE を返します。</returns>
 		D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDescriptorHandle(
 			const ComPtr<ID3D12DescriptorHeap> descriptorHeap, uint32_t descriptorSize, uint32_t index);
 
@@ -183,7 +182,7 @@ namespace MiiEngine {
 		int32_t backBufferWidth_ = 0;
 		int32_t backBufferHeight_ = 0;
 
-	private:/// ===関数=== ///
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// デバッグレイヤー

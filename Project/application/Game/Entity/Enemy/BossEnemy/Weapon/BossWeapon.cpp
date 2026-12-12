@@ -1,9 +1,36 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossWeapon.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 // Service
 #include "Service/Collision.h"
 #include "Service/Particle.h"
+
+///-------------------------------------------///
+/// 武器の衝突判定・軌跡・表示をまとめて切り替える
+///-------------------------------------------///
+void BossWeapon::SetActive(bool flag) {
+	isActive_ = flag;
+
+	// 武器を有効にしたときはコライダーを登録し、モデルと軌跡を表示する。
+	if (isActive_) {
+		Service::Collision::AddCollider(this);
+		attackParticle_ = Service::Particle::Emit("followflame", object3d_->GetWorldTranslate());
+		attackParticle_->SetEmitterPosition(object3d_->GetWorldTranslate());
+		object3d_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+	}
+	else {
+		// 無効化したときは衝突判定から外し、軌跡と表示を終了する。
+		Service::Collision::RemoveCollider(this);
+		if (attackParticle_) {
+			// パーティクルの削除
+			attackParticle_->Stop();
+			attackParticle_ = nullptr;
+		}
+		object3d_->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
+	}
+}
 
 ///-------------------------------------------///
 /// 武器の描画オブジェクトを解放する
@@ -71,29 +98,4 @@ void BossWeapon::SetUpParent(BossEnemy* parent) {
 ///-------------------------------------------///
 void BossWeapon::OnCollision(MiiEngine::Collider* collider) {
 	collider;
-}
-
-///-------------------------------------------///
-/// 武器の衝突判定・軌跡・表示をまとめて切り替える
-///-------------------------------------------///
-void BossWeapon::SetActive(bool flag) {
-	isActive_ = flag;
-
-	// 武器を有効にしたときはコライダーを登録し、モデルと軌跡を表示する。
-	if (isActive_) {
-		Service::Collision::AddCollider(this);
-		attackParticle_ = Service::Particle::Emit("followflame", object3d_->GetWorldTranslate());
-		attackParticle_->SetEmitterPosition(object3d_->GetWorldTranslate());
-		object3d_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-	}
-	else {
-		// 無効化したときは衝突判定から外し、軌跡と表示を終了する。
-		Service::Collision::RemoveCollider(this);
-		if (attackParticle_) {
-			// パーティクルの削除
-			attackParticle_->Stop();
-			attackParticle_ = nullptr;
-		}
-		object3d_->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
-	}
 }

@@ -1,15 +1,22 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/DataInfo/FunctionData.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// Transform3D
 	///=====================================================///
 	class Transform3D {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		Transform3D() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~Transform3D();
 
 		/// <summary>
@@ -17,19 +24,13 @@ namespace MiiEngine {
 		/// </summary>
 		void Create(ID3D12Device* device, size_t sizeInBytes);
 
-		/// <summary>
-		/// リソースの取得
-		/// </summary>
-		/// <returns></returns>
+	public: ///===Getter===///
+		// リソースの取得
 		ID3D12Resource* GetBuffer();
-
-		/// <summary>
-		/// データの取得
-		/// </summary>
-		/// <returns></returns>
+		// データの取得
 		TransformationMatrix3D* GetData();
 
-	private:
+	private: ///===メンバ変数===///
 
 		ComPtr<ID3D12Resource> buffer_;
 

@@ -1,4 +1,7 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossDiveAttackState.h"
+// サービス
 #include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
@@ -193,7 +196,9 @@ void BossDiveAttackState::UpdateFall() {
 		}
 		impactArea_.Hide();
 		Service::Audio::StartSound("BossDive");
-		boss_->GetGroundOcean()->AddImpactSplash(targetPosition_, 4.0f, 1.5f);
+		constexpr float kImpactRadius = 4.0f;
+		constexpr float kImpactStrength = 1.5f;
+		boss_->GetGroundOcean()->AddImpactSplash(targetPosition_, kImpactRadius, kImpactStrength);
 		if (landing_ == Landing::GroundBattle) {
 			phase_ = Phase::Finished;
 			isFinished_ = true;

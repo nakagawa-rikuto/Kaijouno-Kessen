@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "ColliderManager.h"
 // c++
 #include <algorithm>
@@ -9,12 +11,7 @@
 #include "Math/sMath.h"
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
-	/// デストラクタ
 	///-------------------------------------------///
-	ColliderManager::~ColliderManager() { colliders_.clear(); }
-
-	///-------------------------------------------/// 
 	/// Setter
 	///-------------------------------------------///
 	// Lightの設定
@@ -23,13 +20,29 @@ namespace MiiEngine {
 			(*itA)->SetLight(type);
 		}
 	}
+
+	///-------------------------------------------///
+	/// 描画に使うライト情報を設定する。
+	///-------------------------------------------///
 	void ColliderManager::SetLightData(LightInfo light) {
 		for (auto itA = colliders_.begin(); itA != colliders_.end(); ++itA) {
 			(*itA)->SetLightData(light);
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// 削除リクエストが行われているかを確認する
+	///-------------------------------------------///
+	bool ColliderManager::IsPendingRemoval(Collider* collider) const {
+		return (collider != nullptr) && (pendingRemovals_.find(collider) != pendingRemovals_.end());
+	}
+
+	///-------------------------------------------///
+	/// デストラクタ
+	///-------------------------------------------///
+	ColliderManager::~ColliderManager() { colliders_.clear(); }
+
+	///-------------------------------------------///
 	/// 初期化
 	///-------------------------------------------///
 	void ColliderManager::Initialize() {
@@ -54,7 +67,7 @@ namespace MiiEngine {
 		collisionTable_[(int)ColliderType::OBB][(int)ColliderType::AABB] = &ColliderManager::OBB_AABB;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// リセット
 	///-------------------------------------------///
 	void ColliderManager::Reset() {
@@ -62,7 +75,7 @@ namespace MiiEngine {
 		colliders_.clear();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 削除
 	///-------------------------------------------///
 	void ColliderManager::RemoveCollider(Collider* collider) {
@@ -70,7 +83,7 @@ namespace MiiEngine {
 		colliders_.remove(collider);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 削除リクエスト
 	///-------------------------------------------///
 	void ColliderManager::RequestRemoveCollider(Collider* collider) {
@@ -78,14 +91,7 @@ namespace MiiEngine {
 		pendingRemovals_.insert(collider);
 	}
 
-	///-------------------------------------------/// 
-	/// 削除リクエストが行われているかを確認する
 	///-------------------------------------------///
-	bool ColliderManager::IsPendingRemoval(Collider* collider) const {
-		return (collider != nullptr) && (pendingRemovals_.find(collider) != pendingRemovals_.end());
-	}
-
-	///-------------------------------------------/// 
 	/// コライダーの追加
 	///-------------------------------------------///
 	void ColliderManager::AddCollider(Collider* collider) {
@@ -93,7 +99,7 @@ namespace MiiEngine {
 		colliders_.push_back(collider);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ペアの当たり判定
 	///-------------------------------------------///
 	void ColliderManager::CheckPairCollision(Collider* colliderA, Collider* colliderB) {
@@ -117,7 +123,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 全てのColliderの当たり判定
 	///-------------------------------------------///
 	void ColliderManager::CheckAllCollisions() {
@@ -128,24 +134,37 @@ namespace MiiEngine {
 				CheckPairCollision(*itA, *itB);
 			}
 		}
+
 		// 当たり判定の後で保留削除を反映
 		ProcessPendingRemovals();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 衝突判定関数
 	///-------------------------------------------///
 	bool ColliderManager::Sphere_Sphere(Collider* a, Collider* b) { return SphereToSphereCollision(static_cast<SphereCollider*>(a), static_cast<SphereCollider*>(b)); }
 	bool ColliderManager::AABB_AABB(Collider* a, Collider* b) { return AABBToAABBCollision(static_cast<AABBCollider*>(a), static_cast<AABBCollider*>(b)); }
 	bool ColliderManager::OBB_OBB(Collider* a, Collider* b) { return OBBToOBBCollision(static_cast<OBBCollider*>(a), static_cast<OBBCollider*>(b)); }
+	///-------------------------------------------///
+	/// 球と軸平行ボックスの衝突を判定する。
+	///-------------------------------------------///
 	bool ColliderManager::Sphere_AABB(Collider* a, Collider* b) { return SphereToAABBCollision(static_cast<SphereCollider*>(a), static_cast<AABBCollider*>(b)); }
+	///-------------------------------------------///
+	/// 引数を球、軸平行ボックスの順に渡して衝突を判定する。
+	///-------------------------------------------///
 	bool ColliderManager::AABB_Sphere(Collider* a, Collider* b) { return SphereToAABBCollision(static_cast<SphereCollider*>(b), static_cast<AABBCollider*>(a)); }
 	bool ColliderManager::AABB_OBB(Collider* a, Collider* b) { return AABBToOBBCollision(static_cast<AABBCollider*>(a), static_cast<OBBCollider*>(b)); }
 	bool ColliderManager::OBB_AABB(Collider* a, Collider* b) { return AABBToOBBCollision(static_cast<AABBCollider*>(b), static_cast<OBBCollider*>(a)); }
+	///-------------------------------------------///
+	/// 球と有向ボックスの衝突を判定する。
+	///-------------------------------------------///
 	bool ColliderManager::Sphere_OBB(Collider* a, Collider* b) { return SphereToOBBCollision(static_cast<SphereCollider*>(a), static_cast<OBBCollider*>(b)); }
+	///-------------------------------------------///
+	/// 引数を球、有向ボックスの順に渡して衝突を判定する。
+	///-------------------------------------------///
 	bool ColliderManager::OBB_Sphere(Collider* a, Collider* b) { return SphereToOBBCollision(static_cast<SphereCollider*>(b), static_cast<OBBCollider*>(a)); }
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 当たり判定の関数
 	///-------------------------------------------///
 	// 球と球
@@ -164,7 +183,9 @@ namespace MiiEngine {
 			return false;
 		}
 	}
-	// AABBとAABB
+	///-------------------------------------------///
+	/// AABBとAABB
+	///-------------------------------------------///
 	bool ColliderManager::AABBToAABBCollision(AABBCollider* a, AABBCollider* b) {
 		AABB aabb1 = a->GetAABB();
 		AABB aabb2 = b->GetAABB();
@@ -173,14 +194,18 @@ namespace MiiEngine {
 			(aabb1.min.y <= aabb2.max.y && aabb1.max.y >= aabb2.min.y) &&
 			(aabb1.min.z <= aabb2.max.z && aabb1.max.z >= aabb2.min.z);
 	}
-	// OBBとOBB
+	///-------------------------------------------///
+	/// OBBとOBB
+	///-------------------------------------------///
 	bool ColliderManager::OBBToOBBCollision(OBBCollider* a, OBBCollider* b) {
 		OBB aCol = a->GetOBB();
 		OBB bCol = b->GetOBB();
 
 		return OBBSATCollision(aCol, bCol);
 	}
-	// 球とAABB
+	///-------------------------------------------///
+	/// 球とAABB
+	///-------------------------------------------///
 	bool ColliderManager::SphereToAABBCollision(SphereCollider* sphere, AABBCollider* aabb) {
 		Sphere sphereCol = sphere->GetSphere();
 		AABB aabbCol = aabb->GetAABB();
@@ -200,7 +225,9 @@ namespace MiiEngine {
 			return false;
 		}
 	}
-	// AABBとOBB
+	///-------------------------------------------///
+	/// AABBとOBB
+	///-------------------------------------------///
 	bool ColliderManager::AABBToOBBCollision(AABBCollider* aabb, OBBCollider* obb) {
 		AABB aabbCol = aabb->GetAABB();
 		OBB obbCol = obb->GetOBB();
@@ -215,7 +242,9 @@ namespace MiiEngine {
 
 		return OBBSATCollision(fakeAABB, obbCol);
 	}
-	// 球とOBB
+	///-------------------------------------------///
+	/// 球とOBB
+	///-------------------------------------------///
 	bool ColliderManager::SphereToOBBCollision(SphereCollider* sphere, OBBCollider* obb) {
 		Sphere sphereCol = sphere->GetSphere();
 		OBB obbCol = obb->GetOBB();
@@ -247,7 +276,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// SATによるOBBvsOBB判定
 	///-------------------------------------------///
 	bool ColliderManager::OBBSATCollision(const OBB& a, const OBB& b) {
@@ -286,6 +315,9 @@ namespace MiiEngine {
 
 		return true; // 全軸で重なりあり → 衝突
 	}
+	///-------------------------------------------///
+	/// OBB（向き付き境界ボックス）を指定した軸に射影し、軸上の最小・最大スカラー値を計算します。
+	///-------------------------------------------///
 	void ColliderManager::ProjectOBBOntoAxis(const OBB& obb, const Vector3& axis, float& outMin, float& outMax) {
 		float centerProjection = Dot(obb.center, axis);
 
@@ -298,12 +330,13 @@ namespace MiiEngine {
 		outMax = centerProjection + extents;
 	}
 
-	///-------------------------------------------/// 
-	/// 削除リクエストの処理 
+	///-------------------------------------------///
+	/// 削除リクエストの処理
 	///-------------------------------------------///
 	void ColliderManager::ProcessPendingRemovals() {
 		for (auto c : pendingRemovals_) {
 			colliders_.remove(c);
+
 			// 所有ポリシー次第で delete する場合はここで行う
 			// delete c;
 		}

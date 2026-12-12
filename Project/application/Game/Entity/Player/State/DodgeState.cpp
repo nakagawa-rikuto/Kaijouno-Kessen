@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "DodgeState.h"
 // Player, Camera
 #include "application/Game/Entity/Player/Player.h"

@@ -1,8 +1,11 @@
 #pragma once
 
+///===Include===///
+// ゲーム
 #include "application/Game/Entity/Enemy/BossEnemy/Component/BossComponent.h"
 #include "application/Game/Entity/Enemy/BossEnemy/Range/BossDangerArea.h"
 #include "application/Game/Entity/Enemy/BossEnemy/State/Base/BossState.h"
+// C++ 標準ライブラリ
 #include <deque>
 #include <random>
 
@@ -23,7 +26,7 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ変数===///
 	// ===危険範囲=== ///
 	struct PendingArea {
 		BossDangerArea area;
@@ -37,7 +40,7 @@ private:
 	double elapsed_ = 0.0;
 	int placedCount_ = 0;
 
-private:
+private: ///===メンバ関数===///
 
 	/// <summary>
 	/// プレイヤー周辺の地点を選んで危険範囲を表示し、爆発時刻を記録する。

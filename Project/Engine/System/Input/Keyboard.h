@@ -1,8 +1,9 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Engine
 #include "Engine/Core/ComPtr.h"
 #include "Engine/DataInfo/InputData.h"
+// 数学
 #include "Math/Vector2.h"
 
 namespace MiiEngine {
@@ -14,8 +15,14 @@ namespace MiiEngine {
 	///-------------------------------------------///
 	class Keyboard {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		Keyboard() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~Keyboard();
 
 		/// <summary>
@@ -51,25 +58,15 @@ namespace MiiEngine {
 		/// <returns>フラグを返す</returns>
 		bool ReleaseKey(BYTE keyNum);
 
-		/// <summary>
-		/// いずれかのキー入力があるかどうかをチェック
-		/// </summary>
-		/// <returns>フラグを返す</returns>
+	public: ///===Getter===///
+		// いずれかのキー入力があるかどうかをチェック
 		bool HasAnyKeyInput() const;
-
-		/// <summary>
-		/// WASDキーの入力値を取得
-		/// </summary>
-		/// <returns></returns>
+		// WASDキーの入力値を取得
 		Vector2 GetKeybordWASDValue();
-
-		/// <summary>
-		/// 矢印キーの入力値を取得
-		/// </summary>
-		/// <returns></returns>
+		// 矢印キーの入力値を取得
 		Vector2 GetKeybordArrowValue();
 
-	private:
+	private: ///===メンバ変数===///
 		// キーボード用のDirectInputデバイス
 		ComPtr<IDirectInputDevice8> keyboard_;
 		// 現在の全キーの状態

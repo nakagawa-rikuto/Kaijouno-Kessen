@@ -1,9 +1,13 @@
+///===Include===///
+// 対応するヘッダー
 #include "AttackState.h"
+// サービス
 #include "Service/Audio.h"
 // Service
 #include "Service/Input.h"
 // Player
 #include "application/Game/Entity/Player/Player.h"
+// エンジン
 #include "Engine/Camera/FollowCamera.h"
 // GroundOcean
 #include <application/Game/Object/GameGround/GroundOcean.h>
@@ -65,7 +69,7 @@ void AttackState::Enter(Player* player, MiiEngine::CameraCommon* camera) {
 ///-------------------------------------------///
 void AttackState::Update() {
 	// 減速処理
-	PlayerState::ApplyDeceleration(0.4f); // 攻撃中は減速率を高めに設定
+	PlayerState::ApplyDeceleration(kAttackDeceleration);
 
 	// ビームの硬直が終了したら待機へ戻る。
 	if (type_ == Type::Beam) {

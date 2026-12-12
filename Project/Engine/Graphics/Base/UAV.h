@@ -1,17 +1,21 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Engine
 #include "Engine/Core/ComPtr.h"
 // directX
 #include <d3d12.h>
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// UAV
 	///=====================================================///
 	class UAV {
 	public:
 		UAV() = default;
+	public:
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~UAV() = default;
 
 		/// <summary>
@@ -37,19 +41,13 @@ namespace MiiEngine {
 			DXGI_FORMAT format,
 			D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle);
 
-		/// <summary>
-		/// UAVの取得
-		/// </summary>
-		/// <returns></returns>
+	public: ///===Getter===///
+		// UAVの取得
 		D3D12_UNORDERED_ACCESS_VIEW_DESC GetUAVDesc() const;
-
-		/// <summary>
-		/// 内部で保持している ID3D12Resource の生ポインタを取得します。
-		/// </summary>
-		/// <returns>管理下にある ID3D12Resource への生ポインタ。所有権は移動しません。リソースが存在しない場合は nullptr を返すことがあります。</returns>
+		// 内部で保持している ID3D12Resource の生ポインタを取得します。
 		ID3D12Resource* GetResource() const;
 
-	private:
+	private: ///===メンバ変数===///
 		// resource
 		ID3D12Resource* resource_ = nullptr;
 		// Desc

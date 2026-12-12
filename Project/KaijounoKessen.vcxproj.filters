@@ -114,6 +114,12 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Engine\System\Editor\Attack\Data\AttackData.cpp">
+      <Filter>Engine\System\Editor\Attack\Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\System\Editor\TexturePicker.cpp">
+      <Filter>Engine\System\Editor</Filter>
+    </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="application\Game\Entity\GameCharacter\GameCharacter.cpp">
       <Filter>application\Game\Entity\GameCharacter</Filter>

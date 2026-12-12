@@ -1,7 +1,14 @@
+///===Include===///
+// 対応するヘッダー
 #include "RenderPass.h"
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Setter
+	///-------------------------------------------///
+	void RenderPass::SetInputTexture(std::shared_ptr<RenderTexture> inputTexture) { inputTexture_ = inputTexture; }
+
+	///-------------------------------------------///
 	/// 描画
 	///-------------------------------------------///
 	void RenderPass::PreDraw(ID3D12GraphicsCommandList* commandList, D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle) {
@@ -12,9 +19,4 @@ namespace MiiEngine {
 		// RenderTextureのクリア
 		outputTexture_->Clear(commandList);
 	}
-
-	///-------------------------------------------/// 
-	/// Setter
-	///-------------------------------------------///
-	void RenderPass::SetInputTexture(std::shared_ptr<RenderTexture> inputTexture) { inputTexture_ = inputTexture; }
 }

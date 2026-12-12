@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "GSRootSignature.h"
 // Engine
 #include "Engine/Core/Logger.h"
@@ -11,19 +13,27 @@
 #include <format>
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// 作成済みのルートシグネチャを返す。
+	///-------------------------------------------///
+	ID3D12RootSignature* GSRootSignature::GetRootSignature() const { return rootSignature_.Get(); }
+
+	///-------------------------------------------///
 	/// デストラクタ
 	///-------------------------------------------///
 	GSRootSignature::~GSRootSignature() {
 		rootSignature_.Reset();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// パイプラインの設定
 	///-------------------------------------------///
 	namespace {
 
 		/// ===2D=== ///
+		///-------------------------------------------///
+		/// 2D 描画用のルートシグネチャを生成する。
+		///-------------------------------------------///
 		ComPtr<ID3D12RootSignature> Type2D(ID3D12Device* device) {
 			// DescriptorRangeの生成
 			D3D12_DESCRIPTOR_RANGE descriptorRange[1] = {};
@@ -91,7 +101,11 @@ namespace MiiEngine {
 		}
 
 		/// ===Line3D=== ///
+		///-------------------------------------------///
+		/// 3D ライン描画用のルートシグネチャを生成する。
+		///-------------------------------------------///
 		ComPtr<ID3D12RootSignature> TypeLine3D(ID3D12Device* device) {
+			// ライン描画で使用する定数バッファを登録する。
 			D3D12_ROOT_PARAMETER rootParameters[1] = {};
 			rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 			rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
@@ -120,14 +134,18 @@ namespace MiiEngine {
 		}
 
 		/// ===3D=== ///
+		///-------------------------------------------///
+		/// 3D モデル描画用のルートシグネチャを生成する。
+		///-------------------------------------------///
 		ComPtr<ID3D12RootSignature> Type3D(ID3D12Device* device) {
-			// DescriptorRangeの生成				
+			// DescriptorRangeの生成
 			// t0用
 			D3D12_DESCRIPTOR_RANGE descriptorRange0 = {};
 			descriptorRange0.BaseShaderRegister = 0; // t0
 			descriptorRange0.NumDescriptors = 1; // 数は1つ
 			descriptorRange0.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV; // SRVを使う
 			descriptorRange0.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND; // Offsetを自動計算
+
 			// t1用
 			D3D12_DESCRIPTOR_RANGE descriptorRange1 = {};
 			descriptorRange1.BaseShaderRegister = 1; // t0
@@ -219,6 +237,9 @@ namespace MiiEngine {
 		}
 
 		/// ===Particle=== ///
+		///-------------------------------------------///
+		/// パーティクル用のルートシグネチャを生成する。
+		///-------------------------------------------///
 		ComPtr<ID3D12RootSignature> TypeParticle(ID3D12Device* device) {
 			// DescriptorRangeの生成
 			D3D12_DESCRIPTOR_RANGE descriptorRange[1] = {};
@@ -289,6 +310,9 @@ namespace MiiEngine {
 		}
 
 		/// ===Skinning3D=== ///
+		///-------------------------------------------///
+		/// スキニング付きモデル描画用のルートシグネチャを生成する。
+		///-------------------------------------------///
 		ComPtr<ID3D12RootSignature> TypeSkinning3D(ID3D12Device* device) {
 			// DescriptorRangeの生成
 			// t0用
@@ -297,6 +321,7 @@ namespace MiiEngine {
 			descriptorRange0.NumDescriptors = 1; // 数は1つ
 			descriptorRange0.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV; // SRVを使う
 			descriptorRange0.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND; // Offsetを自動計算
+
 			// t1用
 			D3D12_DESCRIPTOR_RANGE descriptorRange1 = {};
 			descriptorRange1.BaseShaderRegister = 1; // t0
@@ -392,8 +417,11 @@ namespace MiiEngine {
 		}
 
 		/// ===SkyBox=== ///
+		///-------------------------------------------///
+		/// スカイボックス描画用のルートシグネチャを生成する。
+		///-------------------------------------------///
 		ComPtr<ID3D12RootSignature> TypeSkyBox(ID3D12Device* device) {
-			// DescriptorRangeの生成				
+			// DescriptorRangeの生成
 			// t0用
 			D3D12_DESCRIPTOR_RANGE descriptorRange0 = {};
 			descriptorRange0.BaseShaderRegister = 0; // t0
@@ -458,22 +486,28 @@ namespace MiiEngine {
 		}
 
 		/// ===FFTOcean=== ///
+		///-------------------------------------------///
+		/// FFT 海面用のルートシグネチャを生成する。
+		///-------------------------------------------///
 		ComPtr<ID3D12RootSignature> TypeFFTOcean(ID3D12Device* device) {
 			// VS用のSRV
 			D3D12_DESCRIPTOR_RANGE vsSrvRange = {};
 			vsSrvRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
 			vsSrvRange.NumDescriptors = 2;
 			vsSrvRange.BaseShaderRegister = 0; // t0, t1
+
 			// VS用のRipplenSRV
 			D3D12_DESCRIPTOR_RANGE vsRippleSrvRange = {};
 			vsRippleSrvRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
 			vsRippleSrvRange.NumDescriptors = 1;
 			vsRippleSrvRange.BaseShaderRegister = 2; // t2
+
 			// PS用のSRV
 			D3D12_DESCRIPTOR_RANGE psSrvRange = {};
 			psSrvRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
 			psSrvRange.NumDescriptors = 1;
 			psSrvRange.BaseShaderRegister = 3; // t3
+
 			// PS用の環境キューブマップ
 			D3D12_DESCRIPTOR_RANGE psEnvironmentSrvRange = {};
 			psEnvironmentSrvRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
@@ -486,29 +520,35 @@ namespace MiiEngine {
 
 			/// RootParameterの生成
 			D3D12_ROOT_PARAMETER rootParameters[7] = {};
+
 			// VS と水位線の PS で同じ波パラメータを使う（b0）
 			rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 			rootParameters[0].Descriptor.ShaderRegister = 0;
 			rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+
 			// PS（b1）
 			rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 			rootParameters[1].Descriptor.ShaderRegister = 1;
 			rootParameters[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
 			// VSのSRVテクスチャ用（t0,t1）
 			rootParameters[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
 			rootParameters[2].DescriptorTable.NumDescriptorRanges = 1;
 			rootParameters[2].DescriptorTable.pDescriptorRanges = &vsSrvRange;
 			rootParameters[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+
 			// VSのRipplenSRVテクスチャ用（t2）
 			rootParameters[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
 			rootParameters[3].DescriptorTable.NumDescriptorRanges = 1;
 			rootParameters[3].DescriptorTable.pDescriptorRanges = &vsRippleSrvRange;
 			rootParameters[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+
 			// PSのSRVテクスチャ用（t3）
 			rootParameters[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
 			rootParameters[4].DescriptorTable.NumDescriptorRanges = 1;
 			rootParameters[4].DescriptorTable.pDescriptorRanges = &psSrvRange;
 			rootParameters[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
 			// PSの環境キューブマップ用（t4）
 			rootParameters[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
 			rootParameters[5].DescriptorTable.NumDescriptorRanges = 1;
@@ -568,6 +608,9 @@ namespace MiiEngine {
 		}
 
 		/// ===OffScreen=== ///
+		///-------------------------------------------///
+		/// オフスクリーン描画用のルートシグネチャを生成する。
+		///-------------------------------------------///
 		ComPtr<ID3D12RootSignature> TypeOffScreen(ID3D12Device* device) {
 			// DescriptorRangeの生成
 			D3D12_DESCRIPTOR_RANGE descriptorRange[1] = {};
@@ -624,6 +667,9 @@ namespace MiiEngine {
 		}
 
 		/// ===OffScreen(Vignette)=== ///
+		///-------------------------------------------///
+		/// 単一バッファのオフスクリーン描画用のルートシグネチャを生成する。
+		///-------------------------------------------///
 		ComPtr<ID3D12RootSignature> TypeOffScreenOneBuffer(ID3D12Device* device) {
 			// DescriptorRangeの生成
 			D3D12_DESCRIPTOR_RANGE descriptorRange = {};
@@ -631,6 +677,7 @@ namespace MiiEngine {
 			descriptorRange.NumDescriptors = 1; // 数は1つ
 			descriptorRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV; // SRVを使う
 			descriptorRange.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND; // Offsetを自動計算
+
 			// RootParameterの生成
 			D3D12_ROOT_PARAMETER rootParameters[2]{};
 			rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE; // DescriptorTableを使う
@@ -683,6 +730,9 @@ namespace MiiEngine {
 		}
 
 		/// ===OffScreen(Dissolve)=== ///
+		///-------------------------------------------///
+		/// ディゾルブ用のルートシグネチャを生成する。
+		///-------------------------------------------///
 		ComPtr<ID3D12RootSignature> TypeOffScreenDissolve(ID3D12Device* device) {
 			// DescriptorRangeの生成
 			D3D12_DESCRIPTOR_RANGE descriptorRange0 = {};
@@ -690,6 +740,7 @@ namespace MiiEngine {
 			descriptorRange0.NumDescriptors = 1; // 数は1つ
 			descriptorRange0.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV; // SRVを使う
 			descriptorRange0.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND; // Offsetを自動計算
+
 			// t1用
 			D3D12_DESCRIPTOR_RANGE descriptorRange1 = {};
 			descriptorRange1.BaseShaderRegister = 1; // t0
@@ -755,6 +806,9 @@ namespace MiiEngine {
 		}
 
 		/// ===OffScreen(ShatterGlass)=== ///
+		///-------------------------------------------///
+		/// ガラス破砕エフェクト用のルートシグネチャを生成する。
+		///-------------------------------------------///
 		ComPtr<ID3D12RootSignature> TypeOffScreenShatterGlass(ID3D12Device* device) {
 			// DescriptorRangeの生成
 			D3D12_DESCRIPTOR_RANGE descriptorRange0 = {};
@@ -762,6 +816,7 @@ namespace MiiEngine {
 			descriptorRange0.NumDescriptors = 1; // 数は1つ
 			descriptorRange0.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV; // SRVを使う
 			descriptorRange0.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND; // Offsetを自動計算
+
 			// t1用
 			D3D12_DESCRIPTOR_RANGE descriptorRange1 = {};
 			descriptorRange1.BaseShaderRegister = 1; // t0
@@ -832,6 +887,9 @@ namespace MiiEngine {
 		}
 
 		/// ===OffScreen(HighLuminance)=== ///
+		///-------------------------------------------///
+		/// 高輝度抽出用のルートシグネチャを生成する。
+		///-------------------------------------------///
 		ComPtr<ID3D12RootSignature> TypeOffScreenHighLuminance(ID3D12Device* device) {
 			// DescriptorRangeの生成 (t0用)
 			D3D12_DESCRIPTOR_RANGE descriptorRange = {};
@@ -891,6 +949,9 @@ namespace MiiEngine {
 		}
 
 		/// ===OffScreen(BloomComposite)=== ///
+		///-------------------------------------------///
+		/// ブルーム合成用のルートシグネチャを生成する。
+		///-------------------------------------------///
 		ComPtr<ID3D12RootSignature> TypeOffScreenBloomComposite(ID3D12Device* device) {
 			// DescriptorRangeの生成 (t0：メインシーン画像用)
 			D3D12_DESCRIPTOR_RANGE descriptorRange0 = {};
@@ -990,7 +1051,7 @@ namespace MiiEngine {
 		};
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ルートシグネイチャの生成
 	///-------------------------------------------///
 	void GSRootSignature::Create(DXCommon* dxCommon, PipelineType Type) {
@@ -1002,9 +1063,4 @@ namespace MiiEngine {
 			assert(false && "Unknown PipelineType in RootSignature");
 		}
 	}
-
-	///-------------------------------------------/// 
-	/// Getter
-	///-------------------------------------------///
-	ID3D12RootSignature* GSRootSignature::GetRootSignature() const { return rootSignature_.Get(); }
 }

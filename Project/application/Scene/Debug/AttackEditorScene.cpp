@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "AttackEditorScene.h"
 // SceneManager
 #include "Engine/System/Managers/SceneManager.h"
@@ -8,10 +10,11 @@
 #include "Service/Collision.h"
 // ImGui
 #ifdef USE_IMGUI
+// 外部ライブラリ・Windows SDK
 #include <imgui.h>
 #endif // USE_IMGUI
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// デストラクタ
 ///-------------------------------------------///
 AttackEditorScene::~AttackEditorScene() {
@@ -20,14 +23,16 @@ AttackEditorScene::~AttackEditorScene() {
     attackEditor_.reset();
 	previewPlayer_.reset();
     line_.reset();
+
     // Colliderのリセット
     Service::Collision::Reset();
+
     // Camera
     Service::Camera::Remove("Editor");
     camera_.reset();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化
 ///-------------------------------------------///
 void AttackEditorScene::Initialize() {
@@ -44,6 +49,7 @@ void AttackEditorScene::Initialize() {
     camera_->SetRotate(cameraRotation_);
     camera_->SetFollowCamera(MiiEngine::FollowCameraType::Orbiting);
     camera_->SetOrbitingOffset({ 0.0f, 20.0f, -30.0f });
+
     // カメラの設定
     Service::Camera::AddCamera("Editor", camera_.get());
     Service::Camera::SetActiveCamera("Editor");
@@ -59,6 +65,7 @@ void AttackEditorScene::Initialize() {
     /// ===プレビュー用プレイヤーの初期化=== ///
     previewPlayer_ = std::make_unique<Player>();
     previewPlayer_->InitGame({0.0f, 0.0f, 0.0f}, camera_.get());
+
     // プレビュー用プレイヤーにカメラを設定
     previewPlayer_->SetCameraTargetPlayer();
 
@@ -66,7 +73,7 @@ void AttackEditorScene::Initialize() {
     attackEditor_->SetPreviewPlayer(previewPlayer_->GetWeapon());
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新
 ///-------------------------------------------///
 void AttackEditorScene::Update() {
@@ -78,6 +85,7 @@ void AttackEditorScene::Update() {
     /// ===ImGui描画=== ///
 #ifdef USE_IMGUI
     RenderMenuBar();
+
     /// ===デバッグ時のカメラ=== ///
     camera_->ImGuiUpdate();
     camera_->DebugUpdate();
@@ -95,7 +103,7 @@ void AttackEditorScene::Update() {
 #endif // USE_IMGUI
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 描画
 ///-------------------------------------------///
 void AttackEditorScene::Draw() {
@@ -112,11 +120,12 @@ void AttackEditorScene::Draw() {
     //previewPlayer_->Draw();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// メニューバーの描画
 ///-------------------------------------------///
 void AttackEditorScene::RenderMenuBar() {
 #ifdef USE_IMGUI
+    // メニューバーから各編集ウィンドウの表示を切り替える。
     if (ImGui::BeginMainMenuBar()) {
         if (ImGui::BeginMenu("表示")) {
             ImGui::Checkbox("ヘルプ", &showHelp_);
@@ -135,11 +144,12 @@ void AttackEditorScene::RenderMenuBar() {
 #endif
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// ヘルプウィンドウの描画
 ///-------------------------------------------///
 void AttackEditorScene::RenderHelpWindow() {
 #ifdef USE_IMGUI
+    // ヘルプウィンドウに操作手順を表示する。
     ImGui::Begin("ヘルプ", &showHelp_);
 
     ImGui::Text("攻撃エディターの使い方:");
@@ -159,11 +169,12 @@ void AttackEditorScene::RenderHelpWindow() {
 #endif
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 統計情報ウィンドウの描画
 ///-------------------------------------------///
 void AttackEditorScene::RenderStatsWindow() {
 #ifdef USE_IMGUI
+    // 攻撃と軌道データの件数を統計ウィンドウに表示する。
     ImGui::Begin("統計情報", &showStats_);
 
     ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);

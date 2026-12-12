@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "LevelManager.h"
 // c++
 #include <thread>
@@ -6,7 +8,15 @@
 #include "Math/sMath.h"
 
 namespace MiiEngine {
-    ///-------------------------------------------/// 
+    ///-------------------------------------------///
+    /// レベルデータの取得
+    ///-------------------------------------------///
+    LevelData* LevelManager::GetLevelData(const std::string& file_path) {
+        assert(m_objectMap.contains(file_path));
+        return m_objectMap.at(file_path).get();
+    }
+
+    ///-------------------------------------------///
     /// Jsonの読み込み関数
     ///-------------------------------------------///
     void LevelManager::LoadLevelJson(const std::string& basePath, const std::string& file_path) {
@@ -41,6 +51,7 @@ namespace MiiEngine {
         // "name"を文字列として取得
         std::string name =
             deserialized["name"].get<std::string>();
+
         // 正しいレベルデータファイルかチェック
         assert(name.compare("scene") == 0);
 
@@ -53,11 +64,11 @@ namespace MiiEngine {
             LoadObjectRecursive(deserialized["objects"], levelData.get());
         }
 
-        // レベルデータをマップに格納 
+        // レベルデータをマップに格納
         m_objectMap[file_path] = std::move(levelData);
     }
 
-    ///-------------------------------------------/// 
+    ///-------------------------------------------///
     /// 走査関数
     ///-------------------------------------------///
     void LevelManager::LoadObjectRecursive(nlohmann::json& obj, LevelData* levelData) {
@@ -83,6 +94,7 @@ namespace MiiEngine {
             if (type.compare("MESH") == 0) {
                 // 要素追加
                 levelData->objects.emplace_back(LevelData::JsonObjectData{});
+
                 // 今追加した要素の参照を得る
                 LevelData::JsonObjectData& objectData = levelData->objects.back();
 
@@ -107,20 +119,23 @@ namespace MiiEngine {
                 /// ===トランスフォームのパラメータ=== ///
                 // トランスフォームのパラメータ読み込み
                 nlohmann::json& transform = object["transform"];
+
                 // 平行移動
                 objectData.translation.x = (float)transform["translation"][0];
                 objectData.translation.y = (float)transform["translation"][2];
                 objectData.translation.z = (float)transform["translation"][1];
+
                 // 回転角
                 objectData.rotation.x = -(float)transform["rotation"][0];
                 objectData.rotation.y = -(float)transform["rotation"][2];
                 objectData.rotation.z = -(float)transform["rotation"][1];
+
                 // スケーリング
                 objectData.scaling.x = (float)transform["scaling"][0];
                 objectData.scaling.y = (float)transform["scaling"][2];
                 objectData.scaling.z = (float)transform["scaling"][1];
 
-                /// ===Collider情報=== /// 
+                /// ===Collider情報=== ///
                 if (object.contains("collider")) {
                     // コライダー情報の読み込み
                     nlohmann::json& collider = object["collider"];
@@ -159,43 +174,43 @@ namespace MiiEngine {
         }
     }
 
-    ///-------------------------------------------/// 
+    ///-------------------------------------------///
     /// 文字列からClassTypeに変換
     ///-------------------------------------------///
     LevelData::ClassTypeLevel LevelManager::StringToClassType(const std::string& str) {
         if (str == "NoClass")   return LevelData::ClassTypeLevel::None;
+
         // Player
         if (str == "Player")   return LevelData::ClassTypeLevel::Player;
+
         // Enemy
         if (str == "Enemy")    return LevelData::ClassTypeLevel::Enemy;
+
         // Object
         if (str == "Object")   return LevelData::ClassTypeLevel::Object;
+
         // Ground
         if (str == "Ground")   return LevelData::ClassTypeLevel::Ground;
+
         // デフォルトは None
         return LevelData::ClassTypeLevel::None;
     }
 
-    ///-------------------------------------------/// 
+    ///-------------------------------------------///
     /// 文字列からColliderTypeに変換
     ///-------------------------------------------///
     LevelData::ColliderTypeLevel LevelManager::StringToColliderType(const std::string& str) {
         // OBB
         if (str == "OBB")    return LevelData::ColliderTypeLevel::OBB;
+
         // AABB
         if (str == "AABB")   return LevelData::ColliderTypeLevel::AABB;
+
         // Sphere
         if (str == "SPHERE") return LevelData::ColliderTypeLevel::Sphere;
+
         // デフォルトは None
         return LevelData::ColliderTypeLevel::None;
-    }
-
-    ///-------------------------------------------/// 
-    /// レベルデータの取得
-    ///-------------------------------------------///
-    LevelData* LevelManager::GetLevelData(const std::string& file_path) {
-        assert(m_objectMap.contains(file_path));
-        return m_objectMap.at(file_path).get();
     }
 }
 

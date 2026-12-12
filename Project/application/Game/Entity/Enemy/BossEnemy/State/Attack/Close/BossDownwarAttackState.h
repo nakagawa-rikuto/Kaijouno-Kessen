@@ -1,6 +1,8 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// ゲーム
 #include <application/Game/Entity/Enemy/BossEnemy/State/Base/BossState.h>
+// 数学
 #include "Math/Vector3.h"
 #include "Math/Quaternion.h"
 
@@ -31,7 +33,7 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ変数===///
 	/// ===フェーズ=== ///
 	enum class Phase {
 		Idle,       // 非アクティブ
@@ -59,7 +61,7 @@ private:
 	bool isFinished_ = false;
 	bool strikeHitboxActive_ = false;
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// 開始時のボスの回転を保存し、振り下ろしの溜めに入る。
 	/// </summary>

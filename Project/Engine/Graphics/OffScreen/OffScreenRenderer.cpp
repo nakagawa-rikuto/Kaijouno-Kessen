@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "OffScreenRenderer.h"
 // Effect
 #include "Effect/CopyImageEffect.h"
@@ -14,14 +16,18 @@
 #include "Service/Render.h"
 // ImGui
 #ifdef USE_IMGUI
+// 外部ライブラリ・Windows SDK
 #include <imgui.h>
 #endif
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// テクスチャの状態を遷移させる関数
 	///-------------------------------------------///
 	namespace {
+		///-------------------------------------------///
+		/// 必要に応じてリソース状態を遷移させる。
+		///-------------------------------------------///
 		void TransitionResource(ID3D12GraphicsCommandList* cmdList, ID3D12Resource* resource, D3D12_RESOURCE_STATES stateBefore, D3D12_RESOURCE_STATES stateAfter) {
 			if (stateBefore == stateAfter) return;
 			D3D12_RESOURCE_BARRIER barrier{};
@@ -34,7 +40,70 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Setter
+	///-------------------------------------------///
+	// Typeの設定
+	void OffScreenRenderer::SetType(OffScreenType type) {
+		// タイプが変更された場合のみ処理
+		ClearEffects();
+
+		// タイプを設定
+		AddEffect(type);
+	}
+
+	///-------------------------------------------///
+	/// Getter
+	///-------------------------------------------///
+	// RTV
+	D3D12_CPU_DESCRIPTOR_HANDLE OffScreenRenderer::GetResultRTV() const { return GetFinalResultTexture()->GetRTVHandle(); }
+
+	///-------------------------------------------///
+	/// SRV
+	///-------------------------------------------///
+	D3D12_GPU_DESCRIPTOR_HANDLE OffScreenRenderer::GetResultSRV() const { return GetFinalResultTexture()->GetSRVHandle(); }
+
+	///-------------------------------------------///
+	/// RTVIndex
+	///-------------------------------------------///
+	uint32_t OffScreenRenderer::GetRTVHandleIndex() const { return GetFinalResultTexture()->GetRTVHandleIndex(); }
+
+	///-------------------------------------------///
+	/// SRVIndex
+	///-------------------------------------------///
+	uint32_t OffScreenRenderer::GetSRVHandleIndex() const { return GetFinalResultTexture()->GetSRVHandleIndex(); }
+
+	///-------------------------------------------///
+	/// Resource
+	///-------------------------------------------///
+	ID3D12Resource* OffScreenRenderer::GetSceneBuffer() const { return sceneTexture_->GetBuffer(); }
+
+	///-------------------------------------------///
+	/// 最終結果テクスチャのバッファを返す。
+	///-------------------------------------------///
+	ID3D12Resource* OffScreenRenderer::GetEffectBuffer() const { return GetFinalResultTexture()->GetBuffer(); }
+
+	///-------------------------------------------///
+	/// 現在のRenderPassの取得
+	///-------------------------------------------///
+	RenderPass* OffScreenRenderer::GetRenderPass(OffScreenType type) const { return renderPass_.at(type).get(); }
+
+	///-------------------------------------------///
+	/// Pipelineのタイプの取得
+	///-------------------------------------------///
+	OffScreenType OffScreenRenderer::GetType() {
+		if (activeEffects_.empty()) return OffScreenType::CopyImage; // デフォルトのエフェクト
+		return activeEffects_.back(); // 最後に追加されたエフェクトが現在のタイプ
+	}
+
+	///-------------------------------------------///
+	/// 最終結果のテクスチ
+	///-------------------------------------------///
+	std::shared_ptr<RenderTexture> OffScreenRenderer::GetFinalResultTexture() const {
+		return pingPongTextures_[0]; // 常に0番を返す
+	}
+
+	///-------------------------------------------///
 	/// デストラクタ
 	///-------------------------------------------///
 	OffScreenRenderer::~OffScreenRenderer() {
@@ -46,7 +115,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 初期化
 	///-------------------------------------------///
 	void OffScreenRenderer::Initialize(
@@ -89,18 +158,19 @@ namespace MiiEngine {
 		AddEffect(OffScreenType::CopyImage);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画前処理
 	///-------------------------------------------///
 	void OffScreenRenderer::PreDraw(ID3D12GraphicsCommandList* commandList, D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle) {
 		// シーン描画はsceneTexture_へ
 		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandel = sceneTexture_->GetRTVHandle();
 		commandList->OMSetRenderTargets(1, &rtvHandel, false, &dsvHandle);
+
 		// RenderTextureのクリア
 		sceneTexture_->Clear(commandList);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画処理
 	///-------------------------------------------///
 	void OffScreenRenderer::Draw(ID3D12GraphicsCommandList* commandList) {
@@ -170,14 +240,14 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画後処理
 	///-------------------------------------------///
 	void OffScreenRenderer::PostDraw(ID3D12GraphicsCommandList* commandList) {
 		commandList;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// effectTexture を SwapChain にコピー
 	///-------------------------------------------///
 	void OffScreenRenderer::CopyToSwapChain(ID3D12GraphicsCommandList* commandList, D3D12_CPU_DESCRIPTOR_HANDLE swapChainRTV) {
@@ -193,14 +263,14 @@ namespace MiiEngine {
 		commandList->DrawInstanced(3, 1, 0, 0);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// エフェクトリストをクリア
 	///-------------------------------------------///
 	void OffScreenRenderer::ClearEffects() {
 		activeEffects_.clear();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// エフェクトを追加
 	///-------------------------------------------///
 	void OffScreenRenderer::AddEffect(OffScreenType type) {
@@ -210,7 +280,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 特定のエフェクトをリストから削除
 	///-------------------------------------------///
 	void OffScreenRenderer::RemoveEffect(OffScreenType type) {
@@ -224,7 +294,7 @@ namespace MiiEngine {
 	}
 
 #ifdef USE_IMGUI
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ImGuiの描画
 	///-------------------------------------------///
 	void OffScreenRenderer::DrawImGui() {
@@ -288,46 +358,6 @@ namespace MiiEngine {
 	}
 #endif // USE_IMGUI
 
-	///-------------------------------------------/// 
-	/// Getter
-	///-------------------------------------------///
-	// RTV
-	D3D12_CPU_DESCRIPTOR_HANDLE OffScreenRenderer::GetResultRTV() const { return GetFinalResultTexture()->GetRTVHandle(); }
-	// SRV
-	D3D12_GPU_DESCRIPTOR_HANDLE OffScreenRenderer::GetResultSRV() const { return GetFinalResultTexture()->GetSRVHandle(); }
-	// RTVIndex
-	uint32_t OffScreenRenderer::GetRTVHandleIndex() const { return GetFinalResultTexture()->GetRTVHandleIndex(); }
-	// SRVIndex
-	uint32_t OffScreenRenderer::GetSRVHandleIndex() const { return GetFinalResultTexture()->GetSRVHandleIndex(); }
-	// Resource
-	ID3D12Resource* OffScreenRenderer::GetSceneBuffer() const { return sceneTexture_->GetBuffer(); }
-	ID3D12Resource* OffScreenRenderer::GetEffectBuffer() const { return GetFinalResultTexture()->GetBuffer(); }
-
 	/// ===Effect=== ///
-	RenderPass* OffScreenRenderer::GetRenderPass(OffScreenType type) const { return renderPass_.at(type).get(); }
-
 	/// ===Type=== ///
-	OffScreenType OffScreenRenderer::GetType() {
-		if (activeEffects_.empty()) return OffScreenType::CopyImage; // デフォルトのエフェクト
-		return activeEffects_.back(); // 最後に追加されたエフェクトが現在のタイプ
-	}
-
-	///-------------------------------------------/// 
-	/// Setter
-	///-------------------------------------------///
-	// Typeの設定
-	void OffScreenRenderer::SetType(OffScreenType type) {
-		// タイプが変更された場合のみ処理
-		ClearEffects();
-
-		// タイプを設定
-		AddEffect(type);
-	}
-
-	///-------------------------------------------/// 
-	/// 最終結果のテクスチ
-	///-------------------------------------------///
-	std::shared_ptr<RenderTexture> OffScreenRenderer::GetFinalResultTexture() const {
-		return pingPongTextures_[0]; // 常に0番を返す
-	}
 }

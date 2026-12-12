@@ -1,4 +1,6 @@
 #pragma once
+///===Include===///
+// 数学
 #include "Math/Quaternion.h"
 #include "Math/Vector3.h"
 
@@ -19,12 +21,11 @@ public:
 	/// </summary>
 	void Update();
 
-	/// <summary>
-	/// カメラの周回と正面での待機時間が終わったかを返す。
-	/// </summary>
+public: ///===Getter===///
+	// カメラの周回と正面での待機時間が終わったかを返す。
 	bool IsCompleted() const;
 
-private:
+private: ///===メンバ変数===///
 	// プレイヤーの周囲を回る速度と、正面での停止時間
 	static constexpr float kSecondsPerTurn_ = 3.0f;
 	static constexpr float kFrontHoldSeconds_ = 0.75f;

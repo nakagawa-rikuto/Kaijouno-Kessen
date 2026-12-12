@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // map
 #include <map>
 #include <string>
@@ -17,13 +17,19 @@ namespace MiiEngine {
 	/// ===前方宣言=== ///
 	class CameraCommon;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// コライダー
 	///=====================================================///
 	class Collider {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		Collider() = default;
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		virtual ~Collider() = default;
 
 		/// <summary>
@@ -47,35 +53,36 @@ namespace MiiEngine {
 		/// </summary>
 		virtual void Information();
 
-	public: /// ===衝突=== ///
 		/// <summary>
 		/// 衝突処理
 		/// </summary>
 		/// <param name="collider">衝突した相手のコライダーへのポインタ。該当するコライダー情報を示すオブジェクトへの参照。</param>
 		virtual void OnCollision(Collider* collider) = 0;
 
-	public: /// ===親子関係=== ///
-		// 親の設定
-		void SetParent(ModelCommon* parent);
 		// 親の解除
 		void ClearParent();
-		// ModelCommonの取得
-		ModelCommon* GetModelCommon();
 
-	public: /// ===Setter=== ///
+	public: ///===Setter===///
+		// 親の設定
+		void SetParent(ModelCommon* parent);
 		// Transform
 		virtual void SetTranslate(const Vector3& translate);
+		// 回転を設定する。
 		void SetRotate(const Quaternion& rotate);
+		// 拡大率を設定する。
 		void SetScale(const Vector3& scale);
 		// color
 		void SetColor(const Vector4& color);
 		// Light
 		void SetLight(LightType type);
+		// 描画に使うライト情報を設定する。
 		void SetLightData(LightInfo light);
 		// IsCollision
 		void SetIsCollision(bool flag);
 
-	public: /// ===Getter=== ///
+	public: ///===Getter===///
+		// ModelCommonの取得
+		ModelCommon* GetModelCommon();
 		// Type
 		ColliderType GetColliderType() const;
 		// CollisionName
@@ -87,7 +94,7 @@ namespace MiiEngine {
 		// IsCollision
 		bool GetIsCollision() const;
 
-	protected:
+	protected: ///===メンバ変数===///
 		/// ===Collider=== ///
 		// Type
 		ColliderType type_;

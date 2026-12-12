@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // c++
 #include <list>
 #include <unordered_set>
@@ -12,13 +12,19 @@ namespace MiiEngine {
 	class AABBCollider;
 	class OBBCollider;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// ColliderManager
 	///=====================================================///
 	class ColliderManager {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		ColliderManager() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~ColliderManager();
 
 		/// <summary>
@@ -44,13 +50,6 @@ namespace MiiEngine {
 		void RequestRemoveCollider(Collider* collider);
 
 		/// <summary>
-		/// 削除リクエストが行われているかを確認する
-		/// </summary>
-		/// <param name="collider"></param>
-		/// <returns></returns>
-		bool IsPendingRemoval(Collider* collider) const;
-
-		/// <summary>
 		/// コライダーの追加処理
 		/// </summary>
 		/// <param name="collider">追加する Collider オブジェクトへのポインタ。nullptr の扱いは実装依存です。</param>
@@ -68,12 +67,17 @@ namespace MiiEngine {
 		/// </summary>
 		void CheckAllCollisions();
 
-	public: /// ===Setter=== ///
+	public: ///===Setter===///
 		// Lightの設定
 		void SetLight(LightType type);
+		// 描画に使うライト情報を設定する。
 		void SetLightData(LightInfo light);
 
-	private: /// ===変数=== ///
+	public: ///===Getter===///
+		// 削除リクエストが行われているかを確認する
+		bool IsPendingRemoval(Collider* collider) const;
+
+	private: ///===メンバ変数===///
 
 		// コライダーのリスト
 		std::list<Collider*> colliders_;
@@ -85,17 +89,33 @@ namespace MiiEngine {
 		static constexpr int TypeCount = (int)ColliderType::Count;
 		CollisionFunc collisionTable_[TypeCount][TypeCount];
 
-	private: /// ===関数=== ///
+	private: ///===メンバ関数===///
 
 		// 各当たり判定関数（Collider*を受け取るラッパー）
 		bool Sphere_Sphere(Collider* a, Collider* b);
+	private: ///===メンバ変数===///
 		bool AABB_AABB(Collider* a, Collider* b);
 		bool OBB_OBB(Collider* a, Collider* b);
+	private: ///===メンバ関数===///
+		/// <summary>
+		/// 球と軸平行ボックスの衝突を判定する。
+		/// </summary>
 		bool Sphere_AABB(Collider* a, Collider* b);
+		/// <summary>
+		/// 引数を球、軸平行ボックスの順に渡して衝突を判定する。
+		/// </summary>
 		bool AABB_Sphere(Collider* a, Collider* b);
+	private: ///===メンバ変数===///
 		bool AABB_OBB(Collider* a, Collider* b);
 		bool OBB_AABB(Collider* a, Collider* b);
+	private: ///===メンバ関数===///
+		/// <summary>
+		/// 球と有向ボックスの衝突を判定する。
+		/// </summary>
 		bool Sphere_OBB(Collider* a, Collider* b);
+		/// <summary>
+		/// 引数を球、有向ボックスの順に渡して衝突を判定する。
+		/// </summary>
 		bool OBB_Sphere(Collider* a, Collider* b);
 
 		/// <summary>

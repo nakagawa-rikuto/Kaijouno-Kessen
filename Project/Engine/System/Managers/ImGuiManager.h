@@ -1,8 +1,10 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Core/ComPtr.h"
 // ImGui
 #ifdef USE_IMGUI
+// 外部ライブラリ・Windows SDK
 #include <imgui.h>
 #include <imgui_impl_dx12.h>
 #include <imgui_impl_win32.h>
@@ -58,19 +60,17 @@ namespace MiiEngine {
 		/// </summary>
 		void Draw();
 
-	public: /// ===Setter=== ///
-		/// <summary>
-		/// ImGui で描画するシーンビューへのポインターを設定する。
-		/// </summary>
+	public: ///===Setter===///
+		// ImGui で描画するシーンビューへのポインターを設定する。
 		void SetSceneView(SceneView* sceneView);
 
-	private:
+	private: ///===メンバ変数===///
 		WinApp* winApp_ = nullptr;
 		DXCommon* dxCommon_ = nullptr;
 		SRVManager* srvManager_ = nullptr;
 		SceneView* sceneView_ = nullptr;
 
-	private:
+	private: ///===メンバ関数===///
 		/// <summary>
 		/// ビューポート全体にメニュー付きのドッキングウィンドウを描く。
 		/// </summary>

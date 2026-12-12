@@ -1,22 +1,29 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Scene/IScene.h"
 // Editor
 #include <Engine/System/Editor/Attack/AttackEditor.h>
-// Line 
+// Line
 #include "application/Drawing/3d/Line.h"
 // Player
 #include "application/Game/Entity/Player/Player.h"
 // c++
 #include <memory>
 
-///=====================================================/// 
+///=====================================================///
 /// 攻撃エディターシーン
 ///=====================================================///
 class AttackEditorScene : public MiiEngine::IScene {
 public:
 
+    /// <summary>
+    /// コンストラクタ。
+    /// </summary>
     AttackEditorScene() = default;
+    /// <summary>
+    /// デストラクタ
+    /// </summary>
     ~AttackEditorScene();
 
     /// <summary>
@@ -34,7 +41,7 @@ public:
     /// </summary>
     void Draw() override;
 
-private:
+private: ///===メンバ変数===///
     /// ===Camera=== ///
     std::unique_ptr<MiiEngine::FollowCamera> camera_;
     /// ===Line=== ///
@@ -53,7 +60,7 @@ private:
 	Vector3 cameraPosition_{ 0.0f, 10.0f, -50.0f };   // カメラ位置
 	Quaternion cameraRotation_{ 0.0f, 0.0f, 0.0f, 1.0f }; // カメラ回転
 
-private:
+private: ///===メンバ関数===///
 
     /// <summary>
     /// メニューバーの描画

@@ -1,16 +1,23 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 // Common
 #include "Engine/Graphics/3d/Model/ModelCommon.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// モデル
 	///=====================================================///
 	class Model : public ModelCommon {
-	public: /// ===基本的な関数=== ///
-
+	public:
+		/// <summary>
+		/// コンストラクタ、デストラクタ
+		/// </summary>
 		Model();
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~Model();
 
 		/// <summary>
@@ -31,7 +38,7 @@ namespace MiiEngine {
 		/// <param name="mode">描画に使用する合成（ブレンド）モードを指定します。</param>
 		void Draw(BlendMode mode) override;
 
-	public: /// ===Joint=== ///
+	public: ///===Getter===///
 		// ジョイントのワールド行列を取得
 		Matrix4x4 GetJointWorldMatrix(const std::string& jointName) const override;
 	};

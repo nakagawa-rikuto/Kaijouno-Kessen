@@ -1,13 +1,13 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Windows
 #include <Windows.h>
 // int32_tを使うためのもの
 #include <cstdint>
 
 namespace MiiEngine {
-	///=====================================================/// 
-	/// WinApp 
+	///=====================================================///
+	/// WinApp
 	///=====================================================///
 	class WinApp {
 	public:
@@ -15,19 +15,6 @@ namespace MiiEngine {
 		static const wchar_t kWindowClassName[];
 
 	public:
-
-		/// <summary>
-		/// ウィンドウの横幅の取得
-		/// </summary>
-		/// <returns></returns>
-		const int GetWindowWidth() const;
-
-		/// <summary>
-		/// ウィンドウの縦幅の取得
-		/// </summary>
-		/// <returns></returns>
-		const int GetWindowHeight() const;
-
 		/// <summary>
 		/// ウィンドウプロージャ
 		/// </summary>
@@ -57,16 +44,14 @@ namespace MiiEngine {
 		/// <returns></returns>
 		bool ProcessMessage();
 
-		/// <summary>
-		/// ウィンドウハンドルの取得
-		/// </summary>
-		/// <returns></returns>
+	public: ///===Getter===///
+		// ウィンドウの横幅の取得
+		const int GetWindowWidth() const;
+		// ウィンドウの縦幅の取得
+		const int GetWindowHeight() const;
+		// ウィンドウハンドルの取得
 		HWND GetHwnd() const;
-
-		/// <summary>
-		/// ウィンドウclassの取得
-		/// </summary>
-		/// <returns></returns>
+		// ウィンドウclassの取得
 		WNDCLASS GetWNDClass() const;
 
 	private:// メンバ変数

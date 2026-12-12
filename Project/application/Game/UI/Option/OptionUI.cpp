@@ -1,9 +1,14 @@
+///===Include===///
+// 対応するヘッダー
 #include "OptionUI.h"
 
+// ゲーム
 #include "application/Game/UI/UILayout.h"
+// サービス
 #include "Service/Audio.h"
 #include "Service/Input.h"
 #include "Service/Sprite.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
 
@@ -13,6 +18,21 @@ namespace {
 	///-------------------------------------------///
 	Vector4 Highlight(const Vector4& color, bool selected) {
 		return selected ? Vector4{ 1.0f, 1.0f, 0.0f, color.w } : color;
+	}
+}
+
+///-------------------------------------------///
+/// オプション画面のスプライトの表示状態を切り替える
+///-------------------------------------------///
+void OptionUI::SetVisible(bool visible) {
+	dimSprite_.SetIsDraw(visible);
+	volumeLabel_.SetIsDraw(visible);
+	volumeTrack_.SetIsDraw(visible);
+	volumeFill_.SetIsDraw(visible);
+	closeLabel_.SetIsDraw(visible);
+	titleLabel_.SetIsDraw(visible && context_ == Context::Game);
+	for (const auto& sprite : customSprites_) {
+		sprite->SetIsDraw(visible);
 	}
 }
 
@@ -120,24 +140,10 @@ OptionUI::Action OptionUI::Update() {
 }
 
 ///-------------------------------------------///
-/// オプション画面のスプライトの表示状態を切り替える
-///-------------------------------------------///
-void OptionUI::SetVisible(bool visible) {
-	dimSprite_.SetIsDraw(visible);
-	volumeLabel_.SetIsDraw(visible);
-	volumeTrack_.SetIsDraw(visible);
-	volumeFill_.SetIsDraw(visible);
-	closeLabel_.SetIsDraw(visible);
-	titleLabel_.SetIsDraw(visible && context_ == Context::Game);
-	for (const auto& sprite : customSprites_) {
-		sprite->SetIsDraw(visible);
-	}
-}
-
-///-------------------------------------------///
 /// 音量バーの長さと、選択行の強調表示を更新する
 ///-------------------------------------------///
 void OptionUI::UpdateSprites() {
+	// オプションの値を表示する各スプライトに反映する。
 	volumeLabel_.SetColor(Highlight(volumeLabelColor_, selectedRow_ == Row::Volume));
 	volumeFill_.SetColor(Highlight(volumeFillColor_, selectedRow_ == Row::Volume));
 	closeLabel_.SetColor(Highlight(closeLabelColor_, selectedRow_ == Row::Close));

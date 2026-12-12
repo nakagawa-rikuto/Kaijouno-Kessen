@@ -1,7 +1,14 @@
+///===Include===///
+// 対応するヘッダー
 #include "BlendState.h"
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Getter
+	///-------------------------------------------///
+	D3D12_BLEND_DESC BlendState::GetBlendDesc() { return blendDesc_; }
+
+	///-------------------------------------------///
 	/// ブレンドステートの生成
 	///-------------------------------------------///
 	void BlendState::Create(BlendMode mode) {
@@ -71,9 +78,4 @@ namespace MiiEngine {
 			blendDesc_.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
 		}
 	}
-
-	///-------------------------------------------/// 
-	/// Getter
-	///-------------------------------------------///
-	D3D12_BLEND_DESC BlendState::GetBlendDesc() { return blendDesc_; }
 }

@@ -1,6 +1,8 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// 関連ヘッダー
 #include "ParticleDefinition.h"
+// エンジン
 #include "Engine/DataInfo/ParticleData.h"
 // c++
 #include <random>
@@ -24,7 +26,7 @@ namespace MiiEngine {
             std::mt19937& randomEngine,
             const Vector3& position);
 
-    private:
+    private: ///===メンバ関数===///
         /// <summary>
         /// 設定範囲または発生点からの放射方向で初速を決め、上向きの力を加える。
         /// </summary>

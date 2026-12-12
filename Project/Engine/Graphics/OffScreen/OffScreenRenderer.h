@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // c++
 #include <vector>
 #include <unordered_map>
@@ -11,12 +11,18 @@
 #include "Engine/DataInfo/OffScreenData.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// OffScreenRenderer
 	///=====================================================///
 	class OffScreenRenderer {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		OffScreenRenderer() = default;
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~OffScreenRenderer();
 
 		/// <summary>
@@ -74,10 +80,17 @@ namespace MiiEngine {
 		void RemoveEffect(OffScreenType type);
 
 #ifdef USE_IMGUI
+		/// <summary>
+		/// ImGuiの描画
+		/// </summary>
 		void DrawImGui();
 #endif
 
-	public: /// ===Getter=== ///
+	public: ///===Setter===///
+		// Typeの設定
+		void SetType(OffScreenType type);
+
+	public: ///===Getter===///
 		// RTVHandleの取得
 		D3D12_CPU_DESCRIPTOR_HANDLE GetResultRTV() const;
 		// SRVの取得
@@ -88,19 +101,14 @@ namespace MiiEngine {
 		uint32_t GetSRVHandleIndex() const;
 		// Resourceの取得
 		ID3D12Resource* GetSceneBuffer() const;
+		// 最終結果テクスチャのバッファを返す。
 		ID3D12Resource* GetEffectBuffer() const;
-
-	public: /// ===Getter=== ///
 		// 現在のRenderPassの取得
 		RenderPass* GetRenderPass(OffScreenType type) const;
 		// Pipelineのタイプの取得
 		OffScreenType GetType();
 
-	public: /// ===Setter=== ///
-		// Typeの設定
-		void SetType(OffScreenType type);
-
-	private:
+	private: ///===メンバ変数===///
 		// シーン描画用のRenderTexture
 		std::shared_ptr<RenderTexture> sceneTexture_;
 		// エフェクト適用後のRenderTexture
@@ -114,11 +122,8 @@ namespace MiiEngine {
 		// Pipelineのタイプ
 		std::vector<OffScreenType> activeEffects_;
 
-	private:
-		/// <summary>
-		/// 最終結果のテクスチャを取得
-		/// </summary>
-		/// <returns>最終結果のRenderTextureへの共有ポインタ</returns>
+	private: ///===メンバ関数===///
+		// 最終結果のテクスチャを取得
 		std::shared_ptr<RenderTexture> GetFinalResultTexture() const;
 	};
 }

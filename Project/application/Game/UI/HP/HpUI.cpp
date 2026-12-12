@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "HpUI.h"
 // Math
 #include <algorithm>

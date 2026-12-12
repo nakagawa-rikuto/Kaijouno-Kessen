@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 // Engine
 #include "Engine/Core/ComPtr.h"
@@ -19,13 +20,19 @@ namespace MiiEngine {
 	class DXCommon;
 	class SRVManager;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// テクスチャマネージャ
 	///=====================================================///
 	class TextureManager {
-	public:/// ===基本的な関数=== ///
-
+	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		TextureManager() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~TextureManager();
 
 		/// <summary>
@@ -35,24 +42,23 @@ namespace MiiEngine {
 		/// <param name="srvManager">シェーダーリソースビュー（SRV）を管理する SRVManager オブジェクトへのポインタ。SRV の登録や管理に使用される有効なインスタンスを渡します。</param>
 		void Initialize(DXCommon* dxCommon, SRVManager* srvManager);
 
-	public:/// ===Getter=== ///
-
+	public: ///===Getter===///
 		// テクスチャ番号からGPUハンドルを取得
 		D3D12_GPU_DESCRIPTOR_HANDLE GetSRVHandleGPU(const std::string& Key);
+		// 指定キーがスプライト向けのテクスチャを指すかを判定する。
 		bool IsSpriteTexture(const std::string& key) const;
 #ifdef USE_IMGUI
+	public: ///===Getter===///
+		// スプライト向けのテクスチャのキーを一覧で返す。
 		std::vector<std::string> GetSpriteTextureKeys() const;
 #endif
-		// メタデータ
-		const DirectX::TexMetadata& GetMetaData(const std::string& Key);
-
-	public:/// ==Setter==== ///
-
+	public: ///===Setter===///
 		// グラフィックスルートデスクリプタテーブルの設定
 		void SetGraphicsRootDescriptorTable(ID3D12GraphicsCommandList* commandList, UINT rootParameterIndex, std::string Key);
 
-	public:/// ===Variables(変数)=== ///
-
+	public: ///===Getter===///
+		// メタデータ
+		const DirectX::TexMetadata& GetMetaData(const std::string& Key);
 		/// ===ImGui対応=== ///
 		// SRVインデックスの開始番号
 		static uint32_t kSRVIndexTop_;
@@ -66,7 +72,7 @@ namespace MiiEngine {
 		/// <param name="filePath">読み込むテクスチャファイルのパス（相対パスまたは絶対パス）。</param>
 		void LoadTexture(const std::string& key, const std::string& filePath);
 
-	private:/// ===Variables(変数)=== ///
+	private: ///===メンバ変数===///
 
 		// DXCommonのポインタ
 		DXCommon* dxCommon_ = nullptr;
@@ -89,7 +95,7 @@ namespace MiiEngine {
 		// テクスチャデータ
 		std::unordered_map<std::string, TextureData> textureDates_;
 
-	private:/// ===Functions(関数)=== ///
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// 指定されたファイルからイメージを読み込み、DirectX::ScratchImage オブジェクトとして返す

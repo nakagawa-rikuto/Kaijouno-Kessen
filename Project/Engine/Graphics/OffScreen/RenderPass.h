@@ -1,14 +1,24 @@
 #pragma once
+///===Include===///
+// エンジン
 #include "Engine/Graphics/OffScreen/RenderTexture.h"
+// C++ 標準ライブラリ
 #include <memory>
 
 namespace MiiEngine {
-	///=====================================================/// 
-	/// RenderPass 
+	///=====================================================///
+	/// RenderPass
 	///=====================================================///
 	class RenderPass {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		RenderPass() = default;
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		virtual ~RenderPass() = default;
 
 		/// <summary>
@@ -36,15 +46,11 @@ namespace MiiEngine {
 		/// </summary>
 		virtual void ImGuiInfo() = 0;
 
-	public:
-
-		/// <summary>
-		/// 入力テクスチャを設定します。渡されたstd::shared_ptr<RenderTexture>を受け取り、内部の入力テクスチャを更新します。
-		/// </summary>
-		/// <param name="inputTexture">設定する入力テクスチャへのstd::shared_ptr<RenderTexture>。所有権は共有され、参照カウントが増加します。</param>
+	public: ///===Setter===///
+		// 入力テクスチャを設定します。渡されたstd::shared_ptr<RenderTexture>を受け取り、内部の入力テクスチャを更新します。
 		void SetInputTexture(std::shared_ptr<RenderTexture> inputTexture);
 
-	protected:
+	protected: ///===メンバ変数===///
 		std::shared_ptr<RenderTexture> inputTexture_;
 		std::shared_ptr<RenderTexture> outputTexture_;
 	};

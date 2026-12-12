@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossOrbitingOrbsCalculator.h"
 // C++
 #include <cassert>

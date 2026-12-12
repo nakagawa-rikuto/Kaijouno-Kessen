@@ -1,12 +1,19 @@
+///===Include===///
+// 対応するヘッダー
 #include "ParticleGroup.h"
+// 関連ヘッダー
 #include "ParticleFactory.h"
+// エンジン
 #include "Engine/Camera/Base/CameraCommon.h"
+// 数学
 #include "Math/MatrixMath.h"
 #include "Math/TransformationMath.h"
 #include "Math/sMath.h"
+// サービス
 #include "Service/Camera.h"
 #include "Service/DeltaTime.h"
 #include "Service/GraphicsResourceGetter.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -16,6 +23,143 @@ namespace MiiEngine {
     /// 描画リソースと子エミッターを解放する
     ///-------------------------------------------///
     ParticleGroup::~ParticleGroup() = default;
+
+    ///-------------------------------------------///
+    /// 描画リソースと子エミッターのテクスチャを指定名で設定する
+    ///-------------------------------------------///
+    void ParticleGroup::SetTexture(const std::string& fileName) {
+        for (const auto& emitter : emitters_) emitter->SetTexture(fileName);
+        if (renderer_) {
+            renderer_->SetTexture(fileName);
+        }
+    }
+
+    ///-------------------------------------------///
+    /// 粒子の定義を差し替え、テクスチャが指定されていれば反映する
+    ///-------------------------------------------///
+    void ParticleGroup::SetDefinition(const ParticleDefinition& definition) {
+        definition_ = definition;
+
+        // テクスチャも更新
+        if (!definition_.appearance.texturePath.empty()) {
+            SetTexture(definition_.appearance.texturePath);
+        }
+    }
+
+    ///-------------------------------------------///
+    /// パラメータの値を現在の定義、更新モジュール、子エミッターに反映する
+    ///-------------------------------------------///
+    void ParticleGroup::SetParameter(ParticleParameter param, float value) {
+        definition_.SetParameter(param, value);
+        if (emitter_) emitter_->SetParameter(param, value);
+        for (const auto& emitter : emitters_) emitter->SetParameter(param, value);
+    }
+
+    ///-------------------------------------------///
+    /// エミッターと子エミッターの発生位置を設定する
+    ///-------------------------------------------///
+    void ParticleGroup::SetEmitterPosition(const Vector3& position) {
+        emitterPosition_ = position;
+        for (const auto& emitter : emitters_) emitter->SetEmitterPosition(position);
+    }
+
+    ///-------------------------------------------///
+    /// エミッターと子エミッターの回転を設定する
+    ///-------------------------------------------///
+    void ParticleGroup::SetEmitterRotate(const Vector3& rotate) {
+        emitterRotation_ = rotate;
+        for (const auto& emitter : emitters_) emitter->SetEmitterRotate(rotate);
+    }
+
+    ///-------------------------------------------///
+    /// グループを管理一覧から取り除ける状態か判定する
+    ///-------------------------------------------///
+    bool ParticleGroup::IsFinish() const {
+        if (isEffect_) {
+            return std::ranges::all_of(emitters_, [](const auto& emitter) { return emitter->IsFinish(); });
+        }
+        return lifetimes_.empty() && (isStopped_ || (definition_.emission.isBurst && hasEmitted_));
+    }
+
+    ///-------------------------------------------///
+    /// グループに停止が指示されているかを返す
+    ///-------------------------------------------///
+    bool ParticleGroup::IsStopped() const { return isStopped_; }
+
+    ///-------------------------------------------///
+    /// 現在の粒子定義への読み取り専用参照を返す
+    ///-------------------------------------------///
+    const ParticleDefinition& ParticleGroup::GetDefinition() const { return definition_; }
+
+    ///-------------------------------------------///
+    /// グループと子エミッターの生存粒子数を合計する
+    ///-------------------------------------------///
+    uint32_t ParticleGroup::GetActiveParticleCount() const {
+        uint32_t count = static_cast<uint32_t>(lifetimes_.size());
+        for (const auto& emitter : emitters_) count += emitter->GetActiveParticleCount();
+        return count;
+    }
+
+    ///-------------------------------------------///
+    /// エミッターの現在の発生位置を返す
+    ///-------------------------------------------///
+    const Vector3& ParticleGroup::GetEmitterPosition() const { return emitterPosition_; }
+
+    ///-------------------------------------------///
+    /// 発生方式・経過時間・空き容量に応じて、今回の発生数を求める
+    ///-------------------------------------------///
+    uint32_t ParticleGroup::GetEmissionCount(float deltaTime) {
+        const uint32_t available = capacity_ - GetActiveParticleCount();
+
+        // 軌跡では発生間隔に達し、前回の位置から移動している場合に発生させる。
+        if (definition_.advanced.isTrajectoryParticle) {
+            trajectoryTimer_ += deltaTime;
+            if (trajectoryTimer_ >= definition_.advanced.trailSpacing) {
+                trajectoryTimer_ = 0.0f;
+                const int count = definition_.advanced.emissionPattern.particlesPerEmit;
+                if (count > 0 && Length(emitterPosition_ - previousEmitterPosition_) > 0.01f) {
+                    return (std::min)(static_cast<uint32_t>(count), available);
+                }
+            }
+            return 0;
+        }
+
+        // バーストでは上限に収まる粒子を一度だけ発生させる。
+        const auto& emission = definition_.emission;
+        if (emission.isBurst) {
+            if (hasEmitted_) {
+                return 0;
+            }
+            hasEmitted_ = true;
+            return (std::min)(emission.burstCount, available);
+        }
+
+        // 連続発生の時間を積算し、新形式では端数を次の更新に持ち越す。
+        frequencyTimer_ += deltaTime;
+        if (emitter_) {
+            const float interval = (std::max)(emission.frequency, 0.001f);
+            if (frequencyTimer_ < interval) return 0;
+
+            const float remainder = std::fmod(frequencyTimer_, interval);
+            const float budget = std::clamp(emission.emissionRate, 0.0f, 10000.0f) *
+                (frequencyTimer_ - remainder) + fractionalEmission_;
+            frequencyTimer_ = remainder;
+
+            const float whole = std::floor(budget);
+            fractionalEmission_ = budget - whole;
+            return static_cast<uint32_t>((std::min)(whole, static_cast<float>(available)));
+        }
+
+        // 旧形式では間隔を満たした時点で、その間隔分の粒子を発生させる。
+        if (frequencyTimer_ >= emission.frequency) {
+            frequencyTimer_ = 0.0f;
+            const float count = emission.emissionRate * emission.frequency;
+            if (count > 0.0f) {
+                return static_cast<uint32_t>((std::min)(count, static_cast<float>(available)));
+            }
+        }
+        return 0;
+    }
 
     ///-------------------------------------------///
     /// 指定位置に単一エミッターを初期化する
@@ -199,92 +343,11 @@ namespace MiiEngine {
     }
 
     ///-------------------------------------------///
-    /// グループを管理一覧から取り除ける状態か判定する
-    ///-------------------------------------------///
-    bool ParticleGroup::IsFinish() const {
-        if (isEffect_) {
-            return std::ranges::all_of(emitters_, [](const auto& emitter) { return emitter->IsFinish(); });
-        }
-        return lifetimes_.empty() && (isStopped_ || (definition_.emission.isBurst && hasEmitted_));
-    }
-
-    ///-------------------------------------------///
-    /// グループに停止が指示されているかを返す
-    ///-------------------------------------------///
-    bool ParticleGroup::IsStopped() const { return isStopped_; }
-
-    ///-------------------------------------------///
-    /// 描画リソースと子エミッターのテクスチャを指定名で設定する
-    ///-------------------------------------------///
-    void ParticleGroup::SetTexture(const std::string& fileName) {
-        for (const auto& emitter : emitters_) emitter->SetTexture(fileName);
-        if (renderer_) {
-            renderer_->SetTexture(fileName);
-        }
-    }
-
-    ///-------------------------------------------///
-    /// 粒子の定義を差し替え、テクスチャが指定されていれば反映する
-    ///-------------------------------------------///
-    void ParticleGroup::SetDefinition(const ParticleDefinition& definition) {
-        definition_ = definition;
-
-        // テクスチャも更新
-        if (!definition_.appearance.texturePath.empty()) {
-            SetTexture(definition_.appearance.texturePath);
-        }
-    }
-
-    ///-------------------------------------------///
-    /// パラメータの値を現在の定義、更新モジュール、子エミッターに反映する
-    ///-------------------------------------------///
-    void ParticleGroup::SetParameter(ParticleParameter param, float value) {
-        definition_.SetParameter(param, value);
-        if (emitter_) emitter_->SetParameter(param, value);
-        for (const auto& emitter : emitters_) emitter->SetParameter(param, value);
-    }
-
-    ///-------------------------------------------///
-    /// エミッターと子エミッターの発生位置を設定する
-    ///-------------------------------------------///
-    void ParticleGroup::SetEmitterPosition(const Vector3& position) {
-        emitterPosition_ = position;
-        for (const auto& emitter : emitters_) emitter->SetEmitterPosition(position);
-    }
-
-    ///-------------------------------------------///
     /// 現在の発生位置に指定した移動量を加える
     ///-------------------------------------------///
     void ParticleGroup::MoveEmitterPosition(const Vector3& offset) {
         SetEmitterPosition(emitterPosition_ + offset);
     }
-
-    ///-------------------------------------------///
-    /// エミッターと子エミッターの回転を設定する
-    ///-------------------------------------------///
-    void ParticleGroup::SetEmitterRotate(const Vector3& rotate) {
-        emitterRotation_ = rotate;
-        for (const auto& emitter : emitters_) emitter->SetEmitterRotate(rotate);
-    }
-
-    ///-------------------------------------------///
-    /// 現在の粒子定義への読み取り専用参照を返す
-    ///-------------------------------------------///
-    const ParticleDefinition& ParticleGroup::GetDefinition() const { return definition_; }
-
-    ///-------------------------------------------///
-    /// グループと子エミッターの生存粒子数を合計する
-    ///-------------------------------------------///
-    uint32_t ParticleGroup::GetActiveParticleCount() const {
-        uint32_t count = static_cast<uint32_t>(lifetimes_.size());
-        for (const auto& emitter : emitters_) count += emitter->GetActiveParticleCount();
-        return count;
-    }
-
-    ///-------------------------------------------///
-    /// エミッターの現在の発生位置を返す
-    ///-------------------------------------------///
-    const Vector3& ParticleGroup::GetEmitterPosition() const { return emitterPosition_; }
 
     ///-------------------------------------------///
     /// 粒子を生成し、軌跡モードではエミッターの回転を適用する
@@ -302,62 +365,6 @@ namespace MiiEngine {
             }
         }
         return particle;
-    }
-
-    ///-------------------------------------------///
-    /// 発生方式・経過時間・空き容量に応じて、今回の発生数を求める
-    ///-------------------------------------------///
-    uint32_t ParticleGroup::GetEmissionCount(float deltaTime) {
-        const uint32_t available = capacity_ - GetActiveParticleCount();
-
-        // 軌跡では発生間隔に達し、前回の位置から移動している場合に発生させる。
-        if (definition_.advanced.isTrajectoryParticle) {
-            trajectoryTimer_ += deltaTime;
-            if (trajectoryTimer_ >= definition_.advanced.trailSpacing) {
-                trajectoryTimer_ = 0.0f;
-                const int count = definition_.advanced.emissionPattern.particlesPerEmit;
-                if (count > 0 && Length(emitterPosition_ - previousEmitterPosition_) > 0.01f) {
-                    return (std::min)(static_cast<uint32_t>(count), available);
-                }
-            }
-            return 0;
-        }
-
-        // バーストでは上限に収まる粒子を一度だけ発生させる。
-        const auto& emission = definition_.emission;
-        if (emission.isBurst) {
-            if (hasEmitted_) {
-                return 0;
-            }
-            hasEmitted_ = true;
-            return (std::min)(emission.burstCount, available);
-        }
-
-        // 連続発生の時間を積算し、新形式では端数を次の更新に持ち越す。
-        frequencyTimer_ += deltaTime;
-        if (emitter_) {
-            const float interval = (std::max)(emission.frequency, 0.001f);
-            if (frequencyTimer_ < interval) return 0;
-
-            const float remainder = std::fmod(frequencyTimer_, interval);
-            const float budget = std::clamp(emission.emissionRate, 0.0f, 10000.0f) *
-                (frequencyTimer_ - remainder) + fractionalEmission_;
-            frequencyTimer_ = remainder;
-
-            const float whole = std::floor(budget);
-            fractionalEmission_ = budget - whole;
-            return static_cast<uint32_t>((std::min)(whole, static_cast<float>(available)));
-        }
-
-        // 旧形式では間隔を満たした時点で、その間隔分の粒子を発生させる。
-        if (frequencyTimer_ >= emission.frequency) {
-            frequencyTimer_ = 0.0f;
-            const float count = emission.emissionRate * emission.frequency;
-            if (count > 0.0f) {
-                return static_cast<uint32_t>((std::min)(count, static_cast<float>(available)));
-            }
-        }
-        return 0;
     }
 
     ///-------------------------------------------///

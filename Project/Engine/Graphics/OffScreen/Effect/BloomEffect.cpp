@@ -1,7 +1,11 @@
+///===Include===///
+// 対応するヘッダー
 #include "BloomEffect.h"
+// サービス
 #include "Service/Render.h"
 
 #ifdef USE_IMGUI
+// 外部ライブラリ・Windows SDK
 #include <imgui.h>
 #endif
 
@@ -9,6 +13,9 @@ namespace MiiEngine {
 
 	// リソース状態遷移用のヘルパー
 	namespace {
+		///-------------------------------------------///
+		/// 必要に応じてリソース状態を遷移させる。
+		///-------------------------------------------///
 		void TransitionResource(ID3D12GraphicsCommandList* cmdList, ID3D12Resource* resource, D3D12_RESOURCE_STATES stateBefore, D3D12_RESOURCE_STATES stateAfter) {
 			if (stateBefore == stateAfter) return;
 			D3D12_RESOURCE_BARRIER barrier{};
@@ -21,7 +28,14 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Setter
+	///-------------------------------------------///
+	void BloomEffect::SetData(BloomData data) {
+		*data_ = data;
+	}
+
+	///-------------------------------------------///
 	/// 初期化
 	///-------------------------------------------///
 	void BloomEffect::Initialize(ID3D12Device* device, std::shared_ptr<RenderTexture> outputTexture) {
@@ -42,6 +56,7 @@ namespace MiiEngine {
 		uint32_t height = outputTexture->GetHeight(); 
 		SRVManager* srv = outputTexture->GetSRVManager(); 
 		RTVManager* rtv = outputTexture->GetRTVManager(); 
+
 		// 輝度抽出用のテクスチャ
 		luminanceTexture_ = std::make_shared<RenderTexture>();
 		luminanceTexture_->Initialize(srv, rtv, width, height, { 0, 0, 0, 1 }, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB);
@@ -53,11 +68,14 @@ namespace MiiEngine {
 		blurTexture_->CreateRenderTexture(device);
 	}
 
+	///-------------------------------------------///
+	/// 描画先と深度バッファを設定して描画を準備する。
+	///-------------------------------------------///
 	void BloomEffect::PreDraw(ID3D12GraphicsCommandList* commandList, D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle) {
 		RenderPass::PreDraw(commandList, dsvHandle);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画 (3パス構成)
 	///-------------------------------------------///
 	void BloomEffect::Draw(ID3D12GraphicsCommandList* commandList) {
@@ -110,7 +128,7 @@ namespace MiiEngine {
 		TransitionResource(commandList, blurTexture_->GetBuffer(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ImGui情報
 	///-------------------------------------------///
 	void BloomEffect::ImGuiInfo() {
@@ -120,9 +138,5 @@ namespace MiiEngine {
 		ImGui::SliderFloat("Intensity", &data_->intensity, 0.0f, 5.0f);
 		ImGui::ColorEdit3("Brightness Weight", &data_->brightness.x);
 #endif
-	}
-
-	void BloomEffect::SetData(BloomData data) {
-		*data_ = data;
 	}
 }

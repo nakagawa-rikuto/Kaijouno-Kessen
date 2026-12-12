@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // GameCharacter
 #include "application/Game/Entity/GameCharacter/GameCharacter.h"
 // Component
@@ -79,140 +79,17 @@ public: /// ===衝突判定=== ///
 	void OnCollision(MiiEngine::Collider* collider) override;
 	/// 通常の無敵時間を適用して、まとめたダメージ量を一度に受ける。
 
+public:
 	/// <summary>
 	/// 無敵状態などを確認し、HP 減少・ノックバック・被弾演出を適用する。
 	/// </summary>
 	bool ReceiveDamage(uint32_t amount, const Vector3& sourcePosition);
 
-public: /// ===Animation=== ///
 	/// <summary>
 	/// 指定した名前のアニメーションをループ設定付きで再生する。
 	/// </summary>
 	void PlayAnimation(const std::string& animationName, bool isLoop);
 
-	/// <summary>
-	/// 現在再生しているアニメーションが終了したかを返す。
-	/// </summary>
-	bool IsAnimationFinished() const;
-
-	/// <summary>
-	/// 現在のアニメーションの正規化された進行率を返す。
-	/// </summary>
-	float GetAnimationNormalizeTime() const;
-
-public: /// ===Getter=== ///
-	/// <summary>
-	/// プレイヤーが持つ武器へのポインターを返す。
-	/// </summary>
-	PlayerWeapon* GetWeapon() const { return weapon_.get(); };
-
-	/// <summary>
-	/// プレイヤーの行動パラメータへの読み取り専用参照を返す。
-	/// </summary>
-	const PlayerComponent::Parameters& GetParameters() const { return parameters_; }
-
-	/// <summary>
-	/// フレームで取得した左スティック入力を返す。
-	/// </summary>
-	const Vector2& GetLeftStickValue() const { return leftStickValue_; }
-
-	/// <summary>
-	/// フレームで取得した右スティック入力を返す。
-	/// </summary>
-	const Vector2& GetRightStickValue() const { return rightStickValue_; }
-
-	/// <summary>
-	/// フレームで取得したキーボードの移動入力を返す。
-	/// </summary>
-	const Vector2& GetKeybordValue() const { return keybordValue_; }
-
-	/// <summary>
-	/// フレームで取得したマウスの移動量を返す。
-	/// </summary>
-	const Vector2& GetMouseValue() const { return mouseValue_; }
-
-	/// <summary>
-	/// 指定 ID の攻撃データを探し、登録がなければ nullptr を返す。
-	/// </summary>
-	const AttackData* GetAttackData(int attackID) const;
-
-	/// <summary>
-	/// 回避のクールダウンが終了したかを返す。
-	/// </summary>
-	bool CanDodge() const { return coolDownInfo_.timer <= 0.0f; }
-
-	/// <summary>
-	/// 攻撃が有効な状態かを返す。
-	/// </summary>
-	bool GetActiveAttackFlag() const { return activeInfo_.isAttacking; }
-
-	/// <summary>
-	/// 回避が有効な状態かを返す。
-	/// </summary>
-	bool GetActiveDodgeFlag() const { return activeInfo_.isDodge; }
-
-	/// <summary>
-	/// 現在の攻撃が近接攻撃かを返す。
-	/// </summary>
-	bool IsMeleeAttacking() const;
-
-	/// <summary>
-	/// ビームの発射に向けてチャージ中かを返す。
-	/// </summary>
-	bool IsChargingBeam() const { return isChargingBeam_; }
-
-	/// <summary>
-	/// 現在選択している攻撃が遠距離攻撃かを返す。
-	/// </summary>
-	bool IsRangedAttackSelected() const { return isRangedAttackSelected_; }
-
-	/// <summary>
-	/// ビームのチャージ時間を進行率として返す。
-	/// </summary>
-	float GetBeamChargeRatio() const;
-
-public: /// ===Setter=== ///
-	/// <summary>
-	/// 追従カメラの対象をプレイヤーの位置と回転に設定する。
-	/// </summary>
-	void SetCameraTargetPlayer();
-
-	/// <summary>
-	/// 移動可能なエリアを設定し、現在位置を範囲内に収める。
-	/// </summary>
-	void SetMovementArea(const MovementArea& area);
-
-	/// <summary>
-	/// プレイヤーのワールド位置を設定して移動範囲内に収める。
-	/// </summary>
-	void SetTranslate(const Vector3& translate) override;
-
-	/// <summary>
-	/// 指定時間の無敵状態を開始する。
-	/// </summary>
-	void SetInvincibleTime(const float& time);
-
-	/// <summary>
-	/// プレイヤーに掛かる重力加速度を設定する。
-	/// </summary>
-	void SetGravity(const float& gravity) { baseInfo_.gravity = gravity; };
-
-	/// <summary>
-	/// 回避のクールダウンを設定値から開始する。
-	/// </summary>
-	void SetDodgeCoolDown() { coolDownInfo_.timer = parameters_.dodge.coolTime; }
-
-	/// <summary>
-	/// 攻撃の有効フラグを設定する。
-	/// </summary>
-	void SetActiveAttackFlag(bool isActive) { activeInfo_.isAttacking = isActive; }
-
-	/// <summary>
-	/// 回避の有効フラグを設定する。
-	/// </summary>
-	void SetActiveDodgeFlag(bool isDodge) { activeInfo_.isDodge = isDodge; }
-
-public: /// ===State用関数=== ///
 	/// <summary>
 	/// 現在のステートを終了し、次のステートを開始する。
 	/// </summary>
@@ -223,11 +100,6 @@ public: /// ===State用関数=== ///
 	/// 攻撃入力に応じて近接攻撃またはビームのチャージと発射を処理する。
 	/// </summary>
 	bool TryStartAttack();
-
-	/// <summary>
-	/// 近接攻撃が選択されているときの攻撃入力を確認する。
-	/// </summary>
-	bool IsMeleeAttackTriggered() const;
 
 	/// <summary>
 	/// チャージ時間とチャージ中のフラグをリセットする。
@@ -244,7 +116,66 @@ public: /// ===State用関数=== ///
 	/// </summary>
 	std::optional<Vector3> ConsumeBeamShot();
 
-private: /// ===変数の宣言=== ///
+public: ///===Setter===///
+	// 追従カメラの対象をプレイヤーの位置と回転に設定する。
+	void SetCameraTargetPlayer();
+	// 移動可能なエリアを設定し、現在位置を範囲内に収める。
+	void SetMovementArea(const MovementArea& area);
+	// プレイヤーのワールド位置を設定して移動範囲内に収める。
+	void SetTranslate(const Vector3& translate) override;
+	// 指定時間の無敵状態を開始する。
+	void SetInvincibleTime(const float& time);
+	// プレイヤーに掛かる重力加速度を設定する。
+	void SetGravity(const float& gravity) { baseInfo_.gravity = gravity; };
+	// 回避のクールダウンを設定値から開始する。
+	void SetDodgeCoolDown() { coolDownInfo_.timer = parameters_.dodge.coolTime; }
+	// 攻撃の有効フラグを設定する。
+	void SetActiveAttackFlag(bool isActive) { activeInfo_.isAttacking = isActive; }
+	// 回避の有効フラグを設定する。
+	void SetActiveDodgeFlag(bool isDodge) { activeInfo_.isDodge = isDodge; }
+
+public: ///===Getter===///
+	// 現在再生しているアニメーションが終了したかを返す。
+	bool IsAnimationFinished() const;
+	// 現在のアニメーションの正規化された進行率を返す。
+	float GetAnimationNormalizeTime() const;
+	// プレイヤーが持つ武器へのポインターを返す。
+	PlayerWeapon* GetWeapon() const { return weapon_.get(); };
+	// プレイヤーの行動パラメータへの読み取り専用参照を返す。
+	const PlayerComponent::Parameters& GetParameters() const { return parameters_; }
+	// フレームで取得した左スティック入力を返す。
+	const Vector2& GetLeftStickValue() const { return leftStickValue_; }
+	// フレームで取得した右スティック入力を返す。
+	const Vector2& GetRightStickValue() const { return rightStickValue_; }
+	// フレームで取得したキーボードの移動入力を返す。
+	const Vector2& GetKeybordValue() const { return keybordValue_; }
+	// フレームで取得したマウスの移動量を返す。
+	const Vector2& GetMouseValue() const { return mouseValue_; }
+	// 指定 ID の攻撃データを探し、登録がなければ nullptr を返す。
+	const AttackData* GetAttackData(int attackID) const;
+	// 回避のクールダウンが終了したかを返す。
+	bool CanDodge() const { return coolDownInfo_.timer <= 0.0f; }
+	// 攻撃が有効な状態かを返す。
+	bool GetActiveAttackFlag() const { return activeInfo_.isAttacking; }
+	// 回避が有効な状態かを返す。
+	bool GetActiveDodgeFlag() const { return activeInfo_.isDodge; }
+	// 現在の攻撃が近接攻撃かを返す。
+	bool IsMeleeAttacking() const;
+	// ビームの発射に向けてチャージ中かを返す。
+	bool IsChargingBeam() const { return isChargingBeam_; }
+	// 現在選択している攻撃が遠距離攻撃かを返す。
+	bool IsRangedAttackSelected() const { return isRangedAttackSelected_; }
+	// ビームのチャージ時間を進行率として返す。
+	float GetBeamChargeRatio() const;
+	// 近接攻撃が選択されているときの攻撃入力を確認する。
+	bool IsMeleeAttackTriggered() const;
+
+private: ///===メンバ変数===///
+	// 被弾時のカメラシェイクと無敵時間（秒）
+	static constexpr float kHitShakeIntensity = 1.2f;
+	static constexpr float kHitShakeDuration = 1.0f;
+	static constexpr float kHitInvincibleDuration = 0.5f;
+
 	// カメラ
 	MiiEngine::FollowCamera* camera_ = nullptr;
 
@@ -294,7 +225,7 @@ private: /// ===変数の宣言=== ///
 	// 移動範囲の制約
 	const MovementArea* movementArea_ = nullptr;
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// 移動・回避・被弾と無敵時間、HP の初期値を設定する。
 	/// </summary>

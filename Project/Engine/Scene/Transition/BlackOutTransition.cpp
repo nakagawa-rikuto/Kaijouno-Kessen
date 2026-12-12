@@ -1,14 +1,17 @@
+///===Include===///
+// 対応するヘッダー
 #include "BlackOutTransition.h"
 // Service
 #include "Service/GraphicsResourceGetter.h"
 #include "Service/Sprite.h"
 // Math
 #include "Math/EasingMath.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 
 namespace MiiEngine {
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// デストラクタ
 	///-------------------------------------------///
 	BlackOutTransition::~BlackOutTransition() {
@@ -17,7 +20,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// フェードイン開始処理（シーンに入るとき：明転）
 	///-------------------------------------------///
 	void BlackOutTransition::StartFadeIn(float duration) {
@@ -37,7 +40,7 @@ namespace MiiEngine {
 		SceneTransitionBase::StartFadeIn(duration);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// フェードアウト開始処理（シーンから出るとき：暗転）
 	///-------------------------------------------///
 	void BlackOutTransition::StartFadeOut(float duration) {
@@ -45,6 +48,7 @@ namespace MiiEngine {
 		sprite_ = std::make_unique<Object2d>();
 		sprite_->Initialize("White");
 		sprite_->SetAnchorPoint({ 0.5f, 0.5f });
+
 		// 画面中央に配置し、画面全体を覆うサイズにする
 		sprite_->SetPosition({ static_cast<float>(Service::GraphicsResourceGetter::GetWindowWidth()) / 2.0f, static_cast<float>(Service::GraphicsResourceGetter::GetWindowHeight()) / 2.0f });
 		sprite_->SetSize({ static_cast<float>(Service::GraphicsResourceGetter::GetWindowWidth()), static_cast<float>(Service::GraphicsResourceGetter::GetWindowHeight()) });
@@ -56,12 +60,12 @@ namespace MiiEngine {
 		SceneTransitionBase::StartFadeOut(duration);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画
 	///-------------------------------------------///
 	void BlackOutTransition::Draw() {}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// フェードイン固有の更新処理（徐々に明るく）
 	///-------------------------------------------///
 	void BlackOutTransition::OnFadeInUpdate() {
@@ -83,7 +87,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// フェードアウト固有の更新処理（徐々に暗く）
 	///-------------------------------------------///
 	void BlackOutTransition::OnFadeOutUpdate() {

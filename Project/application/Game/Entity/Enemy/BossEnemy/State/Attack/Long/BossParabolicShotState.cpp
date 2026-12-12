@@ -1,10 +1,16 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossParabolicShotState.h"
+// サービス
 #include "Service/Audio.h"
+// ゲーム
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 #include "application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.h"
 #include "application/Game/Entity/Player/Player.h"
 #include "application/Game/Object/GameGround/GroundOcean.h"
+// 数学
 #include "Math/sMath.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
 #include <random>
@@ -27,6 +33,7 @@ void BossParabolicShotState::Enter(BossEnemy* enemy) {
 /// ロックオン・飛行・終了のフェーズに応じた処理を実行する
 ///-------------------------------------------///
 void BossParabolicShotState::Update() {
+	// 経過時間に応じて放物弾の状態を更新する。
 	switch (phase_) {
 	case Phase::LockOn:
 		UpdateLockOn();
@@ -119,6 +126,7 @@ void BossParabolicShotState::StartFlight(const Vector3& position) {
 		projectile.flightDuration = stopOnLanding_ ? projectile.landingTime : lifetime;
 		projectile.elapsed = 0.0f;
 		projectile.completed = false;
+
 		// ロックオン後に発射し、寿命切れが攻撃ステートに先行しない余裕を持たせる。
 		projectile.bulletId = boss_->GetBulletManager().SpawnParabolicBullet(
 			launchPosition_, projectile.flightDuration + 0.5f, kProjectileRadius_);
@@ -138,7 +146,9 @@ void BossParabolicShotState::UpdateFlying() {
 
 		if (stopOnLanding_ && projectile.elapsed >= projectile.landingTime) {
 			boss_->GetBulletManager().UpdateParabolicBulletPosition(projectile.bulletId, projectile.target);
-			boss_->GetGroundOcean()->AddImpactSplash(projectile.target, 3.0f, 1.0f);
+			constexpr float kImpactRadius = 3.0f;
+			constexpr float kImpactStrength = 1.0f;
+			boss_->GetGroundOcean()->AddImpactSplash(projectile.target, kImpactRadius, kImpactStrength);
 			projectile.completed = true;
 		} else {
 			// 着地点までの直線に、発射点と着地点で高さがゼロになる放物線を加える。

@@ -1,4 +1,7 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossRotateAttackState.h"
+// サービス
 #include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"

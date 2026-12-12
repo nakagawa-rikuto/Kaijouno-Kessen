@@ -1,10 +1,13 @@
+///===Include===///
+// 対応するヘッダー
 #include "AttackDataSerializer.h"
+// C++ 標準ライブラリ
 #include <fstream>
 #include <json.hpp>
 
 using json = nlohmann::json;
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 攻撃データのJson保存
 ///-------------------------------------------///
 bool AttackDataSerializer::SaveToJson(const AttackData& data, const std::string& filepath) {
@@ -79,7 +82,7 @@ bool AttackDataSerializer::SaveToJson(const AttackData& data, const std::string&
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// JSONファイルから攻撃データを読み込み
 ///-------------------------------------------///
 bool AttackDataSerializer::LoadFromJson(AttackData& data, const std::string& filepath) {

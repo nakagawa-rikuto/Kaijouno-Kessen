@@ -1,7 +1,9 @@
+///===Include===///
+// 対応するヘッダー
 #include "RasterizerState.h"
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ラスタライザステートの設定
 	///-------------------------------------------///
 	namespace {
@@ -31,7 +33,12 @@ namespace MiiEngine {
 		};
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Getter
+	///-------------------------------------------///
+	D3D12_RASTERIZER_DESC RasterizerState::GetRasterizerState()const { return rasterizerDesc_; }
+
+	///-------------------------------------------///
 	/// ラスタライザステートの生成
 	///-------------------------------------------///
 	void RasterizerState::Create(PipelineType Type) {
@@ -46,9 +53,4 @@ namespace MiiEngine {
 		// 三角形の中を塗りつぶす
 		rasterizerDesc_.FillMode = D3D12_FILL_MODE_SOLID; // 全て共通の設定
 	}
-
-	///-------------------------------------------/// 
-	/// Getter
-	///-------------------------------------------///
-	D3D12_RASTERIZER_DESC RasterizerState::GetRasterizerState()const { return rasterizerDesc_; }
 }

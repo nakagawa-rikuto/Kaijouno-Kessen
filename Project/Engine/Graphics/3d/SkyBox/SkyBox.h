@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // buffer
 #include "Engine/Graphics/3d/Base/VertexBuffer3D.h"
 #include "Engine/Graphics/3d/Base/IndexBuffer3D.h"
@@ -13,13 +13,19 @@ namespace MiiEngine {
 	/// ===前方宣言=== ///
 	class CameraCommon;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// SkyBox
 	///=====================================================///
 	class SkyBox {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		SkyBox() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~SkyBox();
 
 		/// <summary>
@@ -40,20 +46,12 @@ namespace MiiEngine {
 		/// <param name="mode">描画時に使用するブレンドモード。省略した場合は BlendMode::kBlendModeNone（ブレンドなし）が使用されます。</param>
 		void Draw(BlendMode mode = BlendMode::kBlendModeNone);
 
-	public: /// ===Getter=== ///
-		// モデル座標
-		const Vector3& GetTranslate() const;
-		// モデル回転
-		const Quaternion& GetRotate() const;
-		// モデル拡縮
-		const Vector3& GetScale() const;
-		// モデルカラー
-		const Vector4& GetColor() const;
-
-	public: /// ===Setter=== ///
+	public: ///===Setter===///
 		// モデルTransform
 		void SetTranslate(const Vector3& position);
+		// 回転を設定する。
 		void SetRotate(const Quaternion& rotate);
+		// 拡大率を設定する。
 		void SetScale(const Vector3& scale);
 		// モデルカラー
 		void SetColor(const Vector4& color);
@@ -64,7 +62,17 @@ namespace MiiEngine {
 		// 環境マップ
 		void SetEnvironmentMapData(bool flag, float string);
 
-	private:
+	public: ///===Getter===///
+		// モデル座標
+		const Vector3& GetTranslate() const;
+		// モデル回転
+		const Quaternion& GetRotate() const;
+		// モデル拡縮
+		const Vector3& GetScale() const;
+		// モデルカラー
+		const Vector4& GetColor() const;
+
+	private: ///===メンバ変数===///
 		/// ===バッファリソース=== ///
 		std::unique_ptr<VertexBuffer3D> vertex_;
 		std::unique_ptr<IndexBuffer3D> index_;
@@ -106,7 +114,7 @@ namespace MiiEngine {
 		/// ===環境マップ=== ///
 		EnvironmentMapInfo environmentMapInfo_;
 
-	private: /// ===Functions(関数)=== ///
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// VertexDataの書き込み処理

@@ -1,6 +1,9 @@
 #pragma once
 
+///===Include===///
+// ゲーム
 #include "application/Drawing/2d/Object2d.h"
+// C++ 標準ライブラリ
 #include <chrono>
 #include <memory>
 #include <vector>
@@ -25,15 +28,14 @@ public:
 	/// </summary>
 	Action Update();
 
-private:
+private: ///===メンバ変数===///
 	static constexpr int kController_ = 0;
 	static constexpr int kMaxVolume_ = 100;
 
 	enum class Row { Volume, Close, Title, Count };
 
-	/// <summary>
-	/// オプション画面のスプライトの表示状態を切り替える。
-	/// </summary>
+private: ///===メンバ関数===///
+	// オプション画面のスプライトの表示状態を切り替える。
 	void SetVisible(bool visible);
 
 	/// <summary>
@@ -41,6 +43,7 @@ private:
 	/// </summary>
 	void UpdateSprites();
 
+private: ///===メンバ変数===///
 	Context context_ = Context::Title;
 	Row selectedRow_ = Row::Volume;
 	Vector2 volumeFillSize_{};

@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "FFTOceanBase.h"
 // CameraCommon
 #include "Engine/Camera/Base/CameraCommon.h"
@@ -5,6 +7,7 @@
 #include "Engine/System/Managers/SRVManager.h"
 #include "Engine/System/Managers/DSVManager.h"
 #include "Engine/Graphics/OffScreen/OffScreenRenderer.h"
+// 数学
 #include "Math/MatrixMath.h"
 // Service
 #include "Service/Locator.h"
@@ -78,6 +81,78 @@ namespace MiiEngine {
 			return std::lerp(SwellValueNoise(xz, coarse, seed), SwellValueNoise(xz, fine, seed ^ 0x9e3779b9u), blend);
 		}
 	}
+
+	///-------------------------------------------///
+	/// 海面の描画と水面判定に使うカメラを設定する
+	///-------------------------------------------///
+	void FFTOceanBase::SetCamera(CameraCommon* camera) { camera_ = camera; }
+
+	///-------------------------------------------///
+	/// 海面の描画パラメータを設定する
+	///-------------------------------------------///
+	void FFTOceanBase::SetOceanRenderCB(const OceanRenderCB& data) { oceanRenderCB_ = data; }
+
+	///-------------------------------------------///
+	/// 海面のワールド行列を設定する
+	///-------------------------------------------///
+	void FFTOceanBase::SetWorldMatrix(const Matrix4x4& world) {
+		const auto sameRow = [](const auto& left, const auto& right) { return std::ranges::equal(left, right); };
+		if (std::ranges::equal(world.m, worldMatrix_.m, sameRow)) return;
+		worldMatrix_ = world;
+		ResetFFTSurfaceSamples();
+
+		// 小さい海面や傾いた海面にも格子点が入るよう、XZ 投影の幅に合わせて間隔を縮める。
+		const auto& x = world.m[0];
+		const auto& z = world.m[2];
+		const float area = std::abs(x[0] * z[2] - x[2] * z[0]);
+		const float longestSide = (std::max)(std::hypot(x[0], x[2]), std::hypot(z[0], z[2]));
+		if (area > 1e-6f) fftSurfaceCellSize_ = (std::min)(2.0f, area / longestSide * 0.25f);
+	}
+
+	///-------------------------------------------///
+	/// テクスチャのタイリング倍率を設定する
+	///-------------------------------------------///
+	void FFTOceanBase::SetTileScale(float tileScale) { tileScale_ = tileScale; }
+
+	///-------------------------------------------///
+	/// 海面のサイズを設定する
+	///-------------------------------------------///
+	void FFTOceanBase::SetSize(float size) { size_ = size; }
+
+	///-------------------------------------------///
+	/// 変位マップの SRV インデックスを設定する
+	///-------------------------------------------///
+	void FFTOceanBase::SetDisplaceSRVIndex(uint32_t index) { srvDisplaceIndex_ = index; }
+
+	///-------------------------------------------///
+	/// 法線と泡のマップの SRV インデックスを設定する
+	///-------------------------------------------///
+	void FFTOceanBase::SetNormalFoamSRVIndex(uint32_t index) { srvNormalFoamIndex_ = index; }
+
+	///-------------------------------------------///
+	/// 波紋テクスチャの SRV インデックスを設定する
+	///-------------------------------------------///
+	void FFTOceanBase::SetRippleSRVIndex(uint32_t index) { srvRippleIndex_ = index; }
+
+	///-------------------------------------------///
+	/// 反射と屈折に使う環境マップの名前を設定する
+	///-------------------------------------------///
+	void FFTOceanBase::SetEnvironmentMapName(const std::string& name) { environmentMapName_ = name; }
+
+	///-------------------------------------------///
+	/// 海面の描画パラメータへの参照を返す
+	///-------------------------------------------///
+	OceanRenderCB& FFTOceanBase::GetOceanRenderCB() { return oceanRenderCB_; }
+
+	///-------------------------------------------///
+	/// テクスチャのタイリング倍率を返す
+	///-------------------------------------------///
+	float FFTOceanBase::GetTileScale() const { return tileScale_; }
+
+	///-------------------------------------------///
+	/// 海面のサイズを返す
+	///-------------------------------------------///
+	float FFTOceanBase::GetSize() const { return size_; }
 
 	///-------------------------------------------///
 	/// 定数バッファのマップを解除し、シーンと泡のディスクリプタを解放する
@@ -211,6 +286,7 @@ namespace MiiEngine {
 		const auto& camera = transformFrame_.cameraPos;
 		const auto& view = oceanRenderCB_.waterView.m;
 		const float height = (std::max)(camera.y - oceanRenderCB_.waterSurfaceY, 0.0f);
+
 		// FFT を上空から見るときは範囲を広げ、グリッドの解像度は一定に保つ。
 		const float regionSize = useFFT ? std::clamp(std::ceil(height * (1.25f / 32.0f)) * 32.0f, kFoamRegionSize_, 1024.0f)
 			: kFoamRegionSize_;
@@ -432,6 +508,7 @@ namespace MiiEngine {
 	/// 問い合わせ座標・GPU の出力・CPU の読み戻し用にバッファを確保する
 	///-------------------------------------------///
 	void FFTOceanBase::ResizeFFTSampleBuffers(size_t count) {
+		// 要求された件数が既存容量を超えたときに容量を増やす。
 		if (count <= fftSampleCapacity_) return;
 		const size_t capacity = (std::max)(count, (std::max)(size_t{64}, fftSampleCapacity_ * 2));
 		auto* device = Service::GraphicsResourceGetter::GetDXDevice();
@@ -551,6 +628,7 @@ namespace MiiEngine {
 				velocity.x += (result.orbitalOffset.x - previous->second.orbitalOffset.x) / elapsed;
 				velocity.y += (result.orbitalOffset.y - previous->second.orbitalOffset.y) / elapsed;
 			}
+
 			// 設定を大きく変更したフレームでも、差分による過大な流速を抑える。
 			constexpr float maxSpeed = 30.0f;
 			const float gain = maxSpeed / (std::max)(std::hypot(velocity.x, velocity.y), maxSpeed);
@@ -563,6 +641,9 @@ namespace MiiEngine {
 		submittedSurfaceCells_.clear();
 	}
 
+	///-------------------------------------------///
+	/// FFT 海面の取得要求とサンプル結果を初期化する。
+	///-------------------------------------------///
 	void FFTOceanBase::ResetFFTSurfaceSamples() {
 		requestedSurfaceCells_.clear();
 		fftSurfaceCells_.clear();
@@ -746,78 +827,6 @@ namespace MiiEngine {
 		Service::Render::SetGraphicsRootDescriptorTable(commandList, 5, environmentMapName_);
 		commandList->SetGraphicsRootDescriptorTable(6, srvManager_->GetGPUDescriptorHandle(sceneSrvIndex_));
 	}
-
-	///-------------------------------------------///
-	/// 海面の描画パラメータへの参照を返す
-	///-------------------------------------------///
-	OceanRenderCB& FFTOceanBase::GetOceanRenderCB() { return oceanRenderCB_; }
-
-	///-------------------------------------------///
-	/// テクスチャのタイリング倍率を返す
-	///-------------------------------------------///
-	float FFTOceanBase::GetTileScale() const { return tileScale_; }
-
-	///-------------------------------------------///
-	/// 海面のサイズを返す
-	///-------------------------------------------///
-	float FFTOceanBase::GetSize() const { return size_; }
-
-	///-------------------------------------------///
-	/// 海面の描画と水面判定に使うカメラを設定する
-	///-------------------------------------------///
-	void FFTOceanBase::SetCamera(CameraCommon* camera) { camera_ = camera; }
-
-	///-------------------------------------------///
-	/// 海面の描画パラメータを設定する
-	///-------------------------------------------///
-	void FFTOceanBase::SetOceanRenderCB(const OceanRenderCB& data) { oceanRenderCB_ = data; }
-
-	///-------------------------------------------///
-	/// 海面のワールド行列を設定する
-	///-------------------------------------------///
-	void FFTOceanBase::SetWorldMatrix(const Matrix4x4& world) {
-		const auto sameRow = [](const auto& left, const auto& right) { return std::ranges::equal(left, right); };
-		if (std::ranges::equal(world.m, worldMatrix_.m, sameRow)) return;
-		worldMatrix_ = world;
-		ResetFFTSurfaceSamples();
-
-		// 小さい海面や傾いた海面にも格子点が入るよう、XZ 投影の幅に合わせて間隔を縮める。
-		const auto& x = world.m[0];
-		const auto& z = world.m[2];
-		const float area = std::abs(x[0] * z[2] - x[2] * z[0]);
-		const float longestSide = (std::max)(std::hypot(x[0], x[2]), std::hypot(z[0], z[2]));
-		if (area > 1e-6f) fftSurfaceCellSize_ = (std::min)(2.0f, area / longestSide * 0.25f);
-	}
-
-	///-------------------------------------------///
-	/// テクスチャのタイリング倍率を設定する
-	///-------------------------------------------///
-	void FFTOceanBase::SetTileScale(float tileScale) { tileScale_ = tileScale; }
-
-	///-------------------------------------------///
-	/// 海面のサイズを設定する
-	///-------------------------------------------///
-	void FFTOceanBase::SetSize(float size) { size_ = size; }
-
-	///-------------------------------------------///
-	/// 変位マップの SRV インデックスを設定する
-	///-------------------------------------------///
-	void FFTOceanBase::SetDisplaceSRVIndex(uint32_t index) { srvDisplaceIndex_ = index; }
-
-	///-------------------------------------------///
-	/// 法線と泡のマップの SRV インデックスを設定する
-	///-------------------------------------------///
-	void FFTOceanBase::SetNormalFoamSRVIndex(uint32_t index) { srvNormalFoamIndex_ = index; }
-
-	///-------------------------------------------///
-	/// 波紋テクスチャの SRV インデックスを設定する
-	///-------------------------------------------///
-	void FFTOceanBase::SetRippleSRVIndex(uint32_t index) { srvRippleIndex_ = index; }
-
-	///-------------------------------------------///
-	/// 反射と屈折に使う環境マップの名前を設定する
-	///-------------------------------------------///
-	void FFTOceanBase::SetEnvironmentMapName(const std::string& name) { environmentMapName_ = name; }
 
 	///-------------------------------------------///
 	/// 海面の描画パラメータをマップ済みの定数バッファに書き込む

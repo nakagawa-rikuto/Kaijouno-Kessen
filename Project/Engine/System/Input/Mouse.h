@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Engine
 #include "Engine/Core/ComPtr.h"
 #include "Engine/DataInfo/InputData.h"
@@ -8,13 +8,19 @@ namespace MiiEngine {
 	/// ===前方宣言=== ///
 	class WinApp;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// マウス
 	///=====================================================///
 	class Mouse {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		Mouse() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~Mouse();
 
 		/// <summary>
@@ -50,55 +56,27 @@ namespace MiiEngine {
 		/// <returns>フラグを返す</returns>
 		bool ReleaseMouseButton(MouseButtonType button) const;
 
-		/// <summary>
-		/// マウスカーソルの位置を取得（スクリーン座標系）
-		/// </summary>
-		/// <returns>座標を返す。</returns>
-		POINT GetMouseCursorPosition() const;
-
-		/// <summary>
-		/// マウス移動のデッドゾーンを設定
-		/// </summary>
-		/// <param name="deadzone">この値以下の移動量を無効化</param>
+	public: ///===Setter===///
+		// マウス移動のデッドゾーンを設定
 		void SetDeadzone(LONG deadzone);
-
-		/// <summary>
-		/// マウス移動のデッドゾーンを取得
-		/// </summary>
-		/// <returns></returns>
-		LONG GetDeadzone() const;
-
-		/// <summary>
-		/// マウス移動の感度を設定
-		/// </summary>
-		/// <param name="sensitivity">0以上の倍率</param>
+		// マウス移動の感度を設定
 		void SetSensitivity(float sensitivity);
 
-		/// <summary>
-		/// マウス移動の感度を取得
-		/// </summary>
-		/// <returns></returns>
+	public: ///===Getter===///
+		// マウスカーソルの位置を取得（スクリーン座標系）
+		POINT GetMouseCursorPosition() const;
+		// マウス移動のデッドゾーンを取得
+		LONG GetDeadzone() const;
+		// マウス移動の感度を取得
 		float GetSensitivity() const;
-
-		/// <summary>
-		/// マウスのx軸を移動量を取得
-		/// </summary>
-		/// <returns>移動量を返す</returns>
+		// マウスのx軸を移動量を取得
 		LONG GetMouseDeltaX() const;
-
-		/// <summary>
-		/// マウスのY軸を移動量を取得
-		/// </summary>
-		/// <returns>移動量を返す</returns>
+		// マウスのY軸を移動量を取得
 		LONG GetMouseDeltaY() const;
-
-		/// <summary>
-		/// マウスのスクロール量を取得
-		/// </summary>
-		/// <returns>スクロール量を返す</returns>
+		// マウスのスクロール量を取得
 		LONG GetMouseDeltaScroll() const;
 
-	private:
+	private: ///===メンバ変数===///
 
 		WinApp* winApp_ = nullptr;
 		// マウス用のDirectInputデバイス
@@ -116,6 +94,7 @@ namespace MiiEngine {
 #ifdef NDEBUG
 		bool cursorClipped_ = false;
 
+	private: ///===メンバ関数===///
 		/// <summary>
 		/// ゲームウィンドウのクライアント領域にカーソルを制限
 		/// </summary>

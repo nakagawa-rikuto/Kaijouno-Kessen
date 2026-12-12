@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "GameCharacter.h"
 // DeltaTime
 #include "Service/DeltaTime.h"
@@ -7,6 +9,7 @@
 #include <algorithm>
 // ImGui
 #ifdef USE_IMGUI
+// 関連ヘッダー
 #include "imgui.h"
 #endif // USE_IMGUI
 
@@ -14,13 +17,13 @@
 template class GameCharacter<MiiEngine::OBBCollider>;
 template class GameCharacter<MiiEngine::SphereCollider>;
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// コンストラクタ
 ///-------------------------------------------///
 template<typename TCollider> requires IsCollider<TCollider>
 GameCharacter<TCollider>::GameCharacter() {}
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// デストラクタ
 ///-------------------------------------------///
 template<typename TCollider> requires IsCollider<TCollider>
@@ -29,7 +32,7 @@ GameCharacter<TCollider>::~GameCharacter() {
 	this->object3d_.reset();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化
 ///-------------------------------------------///
 template<typename TCollider> requires IsCollider<TCollider>
@@ -55,8 +58,12 @@ void GameCharacter<TCollider>::Initialize() {
 	TCollider::Initialize();
 }
 
+///-------------------------------------------///
+/// キャラクター共通の方向光と追従ポイントライトを設定する
+///-------------------------------------------///
 template<typename TCollider> requires IsCollider<TCollider>
 void GameCharacter<TCollider>::ConfigureCharacterLighting(const Vector3& pointOffset) {
+	// 補助ポイントライトの相対位置とキャラクター共通の照明を設定する。
 	characterLightOffset_ = pointOffset;
 	baseInfo_.lightInfo_ = {
 		.shininess = 24.0f,
@@ -77,7 +84,7 @@ void GameCharacter<TCollider>::ConfigureCharacterLighting(const Vector3& pointOf
 	this->SetLightData(baseInfo_.lightInfo_);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新処理の前処理
 ///-------------------------------------------///
 template<typename TCollider> requires IsCollider<TCollider>
@@ -97,7 +104,7 @@ void GameCharacter<TCollider>::PreUpdate() {
 	baseInfo_.deltaTime = Service::DeltaTime::GetDeltaTime();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新
 ///-------------------------------------------///
 template<typename TCollider> requires IsCollider<TCollider>
@@ -115,7 +122,7 @@ void GameCharacter<TCollider>::Update() {
 	TCollider::Update();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 描画
 ///-------------------------------------------///
 template<typename TCollider> requires IsCollider<TCollider>
@@ -124,7 +131,7 @@ void GameCharacter<TCollider>::Draw(MiiEngine::BlendMode mode) {
 	TCollider::Draw(mode);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// ImGui
 ///-------------------------------------------///
 template<typename TCollider> requires IsCollider<TCollider>
@@ -140,7 +147,7 @@ void GameCharacter<TCollider>::Information() {
 #endif // USE_IMGUI
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 衝突
 ///-------------------------------------------///
 template<typename TCollider> requires IsCollider<TCollider>
@@ -162,7 +169,7 @@ void GameCharacter<TCollider>::OnCollision(MiiEngine::Collider* collider) {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 地面との衝突処理
 ///-------------------------------------------///
 template<typename TCollider> requires IsCollider<TCollider>

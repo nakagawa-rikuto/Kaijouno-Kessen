@@ -1,8 +1,11 @@
+///===Include===///
+// 対応するヘッダー
 #include "RootState.h"
 // Service
 #include "Service/Input.h"
 // Player, Camera
 #include "application/Game/Entity/Player/Player.h"
+// エンジン
 #include "Engine/Camera/FollowCamera.h"
 // State
 #include "MoveState.h"

@@ -1,4 +1,7 @@
+///===Include===///
+// 対応するヘッダー
 #include "ShatterGlassTransition.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 // Service
 #include "Service/PostEffect.h"
@@ -7,7 +10,7 @@
 #include "Math/EasingMath.h"
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// デストラクタ
 	///-------------------------------------------///
 	ShatterGlassTransition::~ShatterGlassTransition() {
@@ -17,7 +20,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// フェードイン開始処理
 	///-------------------------------------------///
 	void ShatterGlassTransition::StartFadeIn(float duration) {
@@ -52,7 +55,7 @@ namespace MiiEngine {
 		SceneTransitionBase::StartFadeIn(duration);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// フェードアウト開始処理
 	///-------------------------------------------///
 	void ShatterGlassTransition::StartFadeOut(float duration) {
@@ -68,12 +71,12 @@ namespace MiiEngine {
 		SceneTransitionBase::StartFadeOut(duration);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画
 	///-------------------------------------------///
 	void ShatterGlassTransition::Draw() {}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// フェードイン固有の更新処理
 	///-------------------------------------------///
 	void ShatterGlassTransition::OnFadeInUpdate() {
@@ -100,6 +103,7 @@ namespace MiiEngine {
 		} else {
 			Service::PostEffect::SetOffScreenType(OffScreenType::CopyImage);
 			data_.progress = 1.0f;
+
 			// エフェクト終了判定
 			animation_.isPlaying = false;
 			animation_.isFinished = true;
@@ -112,7 +116,7 @@ namespace MiiEngine {
 		sprite_->SetIsDraw(false); 
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// フェードアウト固有の更新処理
 	///-------------------------------------------///
 	void ShatterGlassTransition::OnFadeOutUpdate() {

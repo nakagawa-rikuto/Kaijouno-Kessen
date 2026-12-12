@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 // Engine
 #include "Engine/Graphics/2d/Base/Object2DCommon.h"
@@ -14,13 +15,19 @@ namespace MiiEngine {
 		Back
 	};
 
-	///=====================================================/// 
+	///=====================================================///
 	/// スプライト共通部
 	///=====================================================///
 	class SpriteCommon {
-	public: /// ===基本的な関数=== ///
-
+	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		SpriteCommon() = default;
+
+		/// <summary>
+		/// コンストラクタ、デストラクタ
+		/// </summary>
 		~SpriteCommon();
 
 		/// <summary>
@@ -39,15 +46,7 @@ namespace MiiEngine {
 		/// </summary>
 		void Draw();
 
-	public:/// ===Getter=== ///
-		// GroundTypeの取得
-		const GroundType& GetGroundType() const;
-		// BlendModeの取得
-		const BlendMode& GetBlendMode() const;
-		// 描画フラグの取得
-		const bool& GetIsDraw() const;
-
-	public:/// ===Setter=== ///
+	public: ///===Setter===///
 		// GroundTypeの設定
 		void SetGroundType(const GroundType& type);
 		// BlendModeの設定
@@ -55,7 +54,15 @@ namespace MiiEngine {
 		// 描画フラグの設定
 		void SetIsDraw(const bool& isDraw);
 
-	private:/// ===Variables(変数)=== ///
+	public: ///===Getter===///
+		// GroundTypeの取得
+		const GroundType& GetGroundType() const;
+		// BlendModeの取得
+		const BlendMode& GetBlendMode() const;
+		// 描画フラグの取得
+		const bool& GetIsDraw() const;
+
+	private: ///===メンバ変数===///
 
 		// バッファリソース
 		std::unique_ptr<VertexBuffer2D> vertex_;
@@ -84,7 +91,7 @@ namespace MiiEngine {
 		// 描画フラグ
 		bool isDraw_ = true; // 描画するかどうかのフラグ
 
-	protected:
+	protected: ///===メンバ変数===///
 
 		// WorldTransform
 		EulerTransform worldTransform_; // Transform(scale, rotate, transform)
@@ -101,7 +108,7 @@ namespace MiiEngine {
 		Vector2 textureLeftTop_ = { 0.0f, 0.0f };    // テクスチャ左上
 		Vector2 textureSize_ = { 100.0f, 100.0f };   // テクスチャ切り出しサイズ
 
-	private:/// ===Functions(関数)=== ///
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// VertexResourceへの書き込み処理

@@ -1,18 +1,24 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Engine
 #include "Engine/Scene/Framework.h"
 // SceneManager
 #include "Engine/System/Managers/SceneManager.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// ゲーム全体
 	///=====================================================///
 	class MyGame : public Framework {
 	public:
 
+		/// <summary>
+		/// コンストラクタ、デストラクタ
+		/// </summary>
 		MyGame();
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~MyGame();
 
 		/// <summary>
@@ -36,12 +42,12 @@ namespace MiiEngine {
 		/// </summary>
 		void Draw() override;
 
-	private:/// ====== ///
+	private: ///===メンバ変数===///
 
 		/// ===シーン=== ///
 		// シーンマネージャ
 		std::unique_ptr<SceneManager> sceneManager_;
-	private:
+	private: ///===メンバ関数===///
 		/// ===Load=== ///
 
 		/// <summary>

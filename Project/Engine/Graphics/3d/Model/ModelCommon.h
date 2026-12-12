@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 // Buffer
 #include "Engine/Graphics/3d/Base/VertexBuffer3D.h"
@@ -14,18 +15,25 @@ namespace MiiEngine {
 	/// ===前方宣言=== ///
 	class CameraCommon;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// モデル共通部
 	///=====================================================///
 	class ModelCommon {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		ModelCommon() = default;
+
+		/// <summary>
+		/// コンストラクタ・デストラクタ
+		/// </summary>
 		virtual ~ModelCommon();
 
 		/// <summary>
 		/// 初期化処理、順数仮想関数
 		/// </summary>
-		/// <param name="modelName">初期化に使用するモデル名。</param> 
+		/// <param name="modelName">初期化に使用するモデル名。</param>
 		/// <param name="type">ライトの種類を表す値（LightType）。</param>
 		virtual void Initialize(const std::string& modelName, LightType type);
 
@@ -53,29 +61,21 @@ namespace MiiEngine {
 		/// <param name="commandList">バインドおよび操作に使用する ID3D12GraphicsCommandList へのポインター。</param>
 		void Bind(ID3D12GraphicsCommandList* commandList);
 
-	public: /// ===親子関係=== ///
-		/// <summary>
-		/// 親オブジェクトを設定
-		/// </summary>
-		/// <param name="parent">親となる ModelCommon 型のポインタ。設定する親オブジェクトを指します。nullptr の取り扱いは実装に依存します。</param>
-		void SetParent(ModelCommon* parent);
 		/// <summary>
 		///  親の解除
 		/// </summary>
 		void ClearParent();
-		// Offset
-		void SetParentOffset(const Vector3& offset);
-		const Vector3& GetParentOffset() const;
 
-	public: /// ===ジョイント関係=== ///
-		// ジョイントを取得
-		virtual Matrix4x4 GetJointWorldMatrix(const std::string& jointName) const;
-		// ジョイントの親を設定
-		void SetJointParent(ModelCommon* parent, const std::string& jointName);
 		// ジョイントの親を解除
 		void ClearJointParent();
 
-	public:/// ===Setter=== ///
+	public: ///===Setter===///
+		// 親オブジェクトを設定
+		void SetParent(ModelCommon* parent);
+		// Offset
+		void SetParentOffset(const Vector3& offset);
+		// ジョイントの親を設定
+		void SetJointParent(ModelCommon* parent, const std::string& jointName);
 		// Translate
 		void SetTranslate(const Vector3& position);
 		// Rotate
@@ -91,11 +91,18 @@ namespace MiiEngine {
 		// 環境マップ
 		void SetEnvironmentMapData(bool flag, float string);
 
-	public: /// ===Getter=== ///
+	public: ///===Getter===///
+		// 親オブジェクトに対するオフセットを返す。
+		const Vector3& GetParentOffset() const;
+		// ジョイントを取得
+		virtual Matrix4x4 GetJointWorldMatrix(const std::string& jointName) const;
 		// Transformを取得
 		const Vector3& GetWorldTranslate() const;
+		// Rotate
 		const Quaternion& GetWorldRotate() const;
+		// Scale
 		const Vector3& GetWorldScale() const;
+		// Transform（位置、回転、拡縮）を取得
 		const QuaternionTransform& GetWorldTransform() const;
 		// Color（色）を取得
 		const Vector4& GetColor() const;
@@ -103,7 +110,7 @@ namespace MiiEngine {
 		const Matrix4x4& GetWorldMatrix() const;
 
 
-	protected: /// ===継承先で使用する変数=== ///
+	protected: ///===メンバ変数===///
 
 		/// ===バッファビュー=== ///
 		D3D12_VERTEX_BUFFER_VIEW vertexBufferView_{};
@@ -136,7 +143,7 @@ namespace MiiEngine {
 		ModelCommon* jointParentModel_ = nullptr;
 		std::string jointParentName_;
 
-	private:/// ===Variables(変数)=== ///
+	private: ///===メンバ変数===///
 
 		// バッファリソース
 		std::unique_ptr<VertexBuffer3D> vertex_;
@@ -155,7 +162,7 @@ namespace MiiEngine {
 		};
 		WorldTransformCacheDirtyTag worldTransformCacheDirtyTag_;
 
-	private:
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// ワールド行列の再構築

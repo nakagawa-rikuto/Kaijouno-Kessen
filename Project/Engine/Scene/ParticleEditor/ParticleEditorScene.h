@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Scene/IScene.h"
 
 #ifdef USE_IMGUI
@@ -43,7 +44,7 @@ namespace MiiEngine {
 		/// </summary>
 		void Draw() override;
 
-	private:
+	private: ///===メンバ変数===///
 #ifdef USE_IMGUI
 		/// ===Line=== ///
 		std::unique_ptr<Line> line_;
@@ -60,7 +61,7 @@ namespace MiiEngine {
 		Quaternion cameraRotation_ = { 0.3f, 0.0f, 0.0f };
 		float cameraSpeed_ = 0.1f;
 		float cameraRotationSpeed_ = 0.02f;
-	private:
+	private: ///===メンバ関数===///
 		/// <summary>
 		/// エディターの表示切り替えとヘルプを開くメニューを表示する。
 		/// </summary>

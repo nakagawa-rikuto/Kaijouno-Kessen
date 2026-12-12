@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// ゲーム
 #include <application/Game/Entity/Enemy/BossEnemy/State/Base/BossState.h>
 // C++
 #include <Math/Vector3.h>
@@ -42,7 +43,7 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ変数===///
 	/// ===フェーズ=== ///
 	enum class Phase {
 		None,     // 演出なし
@@ -86,19 +87,13 @@ private:
 	// 終了フラグ
 	bool isFinished_ = false;
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// フェーズと演出の値を初期化し、移動先を決める。
 	/// </summary>
 	void StartTeleport();
 
-	/// <summary>
-	/// 現在位置を基準に、指定距離の範囲内から移動先を抽選する。
-	/// </summary>
-	/// <param name="minRange">最小範囲。</param>
-	/// <param name="maxRange">最大範囲。</param>
-	/// <param name="currentPosition">現在の位置。</param>
-	/// <returns>次の位置を表すVector3。</returns>
+	// 現在位置を基準に、指定距離の範囲内から移動先を抽選する。
 	Vector3 SetNextPosition(float minRange, float maxRange, const Vector3& currentPosition);
 
 	/// <summary>

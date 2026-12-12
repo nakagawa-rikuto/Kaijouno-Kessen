@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Scene/IScene.h"
 // Line
 #include "application/Drawing/3d/Line.h"
@@ -15,13 +16,19 @@ namespace MiiEngine {
 	class ParticleGroup;
 }
 
-///=====================================================/// 
+///=====================================================///
 /// タイトルシーン
 ///=====================================================///
 class TitleScene : public MiiEngine::IScene {
 public:/// ===メンバ関数=== ///
 
+	/// <summary>
+	/// コンストラクタ。
+	/// </summary>
 	TitleScene() = default;
+	/// <summary>
+	/// デストラクタ
+	/// </summary>
 	~TitleScene();
 
 	/// <summary>
@@ -39,7 +46,7 @@ public:/// ===メンバ関数=== ///
 	/// </summary>
 	void Draw() override;
 
-private:/// ===メンバ変数=== ///
+private: ///===メンバ変数===///
 	
 	/// ===ポインタ=== ///
 	// パーティクル
@@ -66,7 +73,7 @@ private:/// ===メンバ変数=== ///
 	// フェードアウトフラグ
 	bool isStartFadeOut_ = false;
 
-private:/// ===プライベート関数=== ///
+private: ///===メンバ関数===///
 
 	/// <summary>
 	/// フェードインの進行状態を更新します。

@@ -1,10 +1,12 @@
+///===Include===///
+// 対応するヘッダー
 #include "GameSceneExitState.h"
 // GameScene
 #include "application/Scene/Game/GameScene.h"
 // SceneManager
 #include "Engine/System/Managers/SceneManager.h"
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化処理
 ///-------------------------------------------///
 void GameSceneExitState::Enter(GameScene* gameScene) {
@@ -18,7 +20,7 @@ void GameSceneExitState::Enter(GameScene* gameScene) {
 	sceneManager_->StartFadeOut(TransitionType::BlackOut, fadeInDuration);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新処理
 ///-------------------------------------------///
 void GameSceneExitState::Update() {
@@ -29,12 +31,12 @@ void GameSceneExitState::Update() {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 描画処理
 ///-------------------------------------------///
 void GameSceneExitState::Draw() {}
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 終了処理
 ///-------------------------------------------///
 void GameSceneExitState::Finalize() {

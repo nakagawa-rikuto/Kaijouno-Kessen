@@ -1,17 +1,22 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Scene/IScene.h"
 #include "Engine/DataInfo/SceneType.h"
+// C++ 標準ライブラリ
 #include <memory>
 #include <string>
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// シーン工場（概念）
 	///=====================================================///
 	class AbstractSceneFactory {
 	public:
 
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		virtual ~AbstractSceneFactory() = default;
 
 		/// <summary>

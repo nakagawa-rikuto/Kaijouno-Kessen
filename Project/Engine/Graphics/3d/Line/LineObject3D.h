@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Data
 #include "Engine/DataInfo/LineObjectData.h"
 #include "Engine/DataInfo/PipelineStateObjectType.h"
@@ -16,12 +16,19 @@ namespace MiiEngine {
 }
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// LineObject3D
 	///=====================================================///
 	class LineObject3D {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		LineObject3D() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~LineObject3D();
 
 		/// <summary>
@@ -62,11 +69,11 @@ namespace MiiEngine {
 		/// </summary>
 		void Reset();
 
-	public: /// ===Getter=== ///
+	public: ///===Getter===///
 		// ワールドTransformの取得
 		const std::vector<Vector3> GetSphereData();
 
-	private:
+	private: ///===メンバ変数===///
 
 		/// ===バッファリソース=== ///
 		std::unique_ptr<VertexBuffer3D> vertex_;
@@ -90,10 +97,10 @@ namespace MiiEngine {
 		uint32_t lineIndex_ = 0;
 		const uint32_t kMaxLineCount_ = 100000;
 		const uint32_t kLineVertexCount_ = 2;
-		// 
+		//
 		std::vector<Vector3> spheres_;
 
-	private:
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// 球の頂点データを生成または初期化処理

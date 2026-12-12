@@ -1,14 +1,17 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Base
 #include "Base/GameSceneFadeState.h"
 
-///=====================================================/// 
+///=====================================================///
 /// ゲームシーンフェードイン状態
 ///=====================================================///
 class GameSceneInitializeState : public GameSceneFadeState {
 public:
 
+	/// <summary>
+	/// デストラクタ。
+	/// </summary>
 	~GameSceneInitializeState() override = default;
 
 	/// <summary>

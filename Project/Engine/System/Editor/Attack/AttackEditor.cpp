@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "AttackEditor.h"
 // PlayerWeapon
 #include "application/Game/Entity/Player/Weapon/PlayerWeapon.h"
@@ -11,18 +13,40 @@
 #include "Math/TransformationMath.h"
 // ImGui
 #ifdef USE_IMGUI
+// 外部ライブラリ・Windows SDK
 #include <imgui.h>
 #endif
 
 
-///-------------------------------------------/// 
+///-------------------------------------------///
+/// プレビュー用プレイヤーの設定
+///-------------------------------------------///
+void AttackEditor::SetPreviewPlayer(PlayerWeapon* player) {
+	previewWeapon_ = player;
+}
+
+///-------------------------------------------///
+/// 表示状態を設定
+///-------------------------------------------///
+void AttackEditor::SetVisible(bool visible) {
+    isVisible_ = visible;
+}
+
+///-------------------------------------------///
+/// エディターが表示されているか
+///-------------------------------------------///
+bool AttackEditor::IsVisible() const {
+	return isVisible_;
+}
+
+///-------------------------------------------///
 /// デストラクタ
 ///-------------------------------------------///
 AttackEditor::~AttackEditor() {
     line_.reset();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化
 ///-------------------------------------------///
 void AttackEditor::Initialize() {
@@ -39,7 +63,7 @@ void AttackEditor::Initialize() {
     CreateNew();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新
 ///-------------------------------------------///
 void AttackEditor::Update(const float deltaTime) {
@@ -52,7 +76,7 @@ void AttackEditor::Update(const float deltaTime) {
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// ImGui描画
 ///-------------------------------------------///
 void AttackEditor::Render() {
@@ -213,7 +237,7 @@ void AttackEditor::Render() {
 #endif
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// プレビュー描画
 ///-------------------------------------------///
 void AttackEditor::DrawPreview() {
@@ -267,21 +291,14 @@ void AttackEditor::DrawPreview() {
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 表示/非表示切り替え
 ///-------------------------------------------///
 void AttackEditor::ToggleVisibility() {
     isVisible_ = !isVisible_;
 }
 
-///-------------------------------------------/// 
-/// 表示状態を設定
 ///-------------------------------------------///
-void AttackEditor::SetVisible(bool visible) {
-    isVisible_ = visible;
-}
-
-///-------------------------------------------/// 
 /// 選択中の攻撃を上書き保存
 ///-------------------------------------------///
 void AttackEditor::SaveCurrent() {
@@ -289,6 +306,7 @@ void AttackEditor::SaveCurrent() {
     if (selectedAttackIndex_ < 0 || selectedAttackIndex_ >= static_cast<int>(attacks_.size())) return;
 
     AttackData& currentAttack = attacks_[selectedAttackIndex_];
+
     // 名前チェック
     if (currentAttack.attackName.empty()) {
         ImGui::OpenPopup("保存エラー");
@@ -317,7 +335,7 @@ void AttackEditor::SaveCurrent() {
 #endif // USE_IMGUI
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 選択中の攻撃を名前を付けて保存
 ///-------------------------------------------///
 void AttackEditor::SaveCurrentAs() {
@@ -354,22 +372,21 @@ void AttackEditor::SaveCurrentAs() {
 #endif // USE_IMGUI
 }
 
-
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// JSONファイルに保存
 ///-------------------------------------------///
 void AttackEditor::SaveToJson() {
     SaveCurrent();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// JSONファイルから読み込み
 ///-------------------------------------------///
 void AttackEditor::LoadFromJson() {
 
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 新規作成
 ///-------------------------------------------///
 void AttackEditor::CreateNew() {
@@ -383,7 +400,7 @@ void AttackEditor::CreateNew() {
     RebuildEulerAnglesBuffer();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 全ての攻撃を保存
 ///-------------------------------------------///
 void AttackEditor::SaveAllAttacks() {
@@ -394,7 +411,7 @@ void AttackEditor::SaveAllAttacks() {
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// プリセットフォルダから全JSONを読み込み
 ///-------------------------------------------///
 void AttackEditor::LoadAllAttacks() {
@@ -426,7 +443,7 @@ void AttackEditor::LoadAllAttacks() {
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// プレビュー再生開始
 ///-------------------------------------------///
 void AttackEditor::PlayPreview() {
@@ -434,21 +451,21 @@ void AttackEditor::PlayPreview() {
     previewTimer_ = 0.0f;
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// プレビュー停止
 ///-------------------------------------------///
 void AttackEditor::StopPreview() {
     isPlaying_ = false;
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// プレビューリセット
 ///-------------------------------------------///
 void AttackEditor::ResetPreview() {
     previewTimer_ = 0.0f;
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// メニューバーの描画
 ///-------------------------------------------///
 void AttackEditor::RenderMenuBar() {
@@ -512,11 +529,12 @@ void AttackEditor::RenderMenuBar() {
 #endif
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 攻撃リストの描画
 ///-------------------------------------------///
 void AttackEditor::RenderAttackList() {
 #ifdef USE_IMGUI
+    // 登録済みの攻撃を一覧に表示し、編集中の攻撃を選ぶ。
     ImGui::Text("攻撃リスト");
     ImGui::Separator();
 
@@ -535,7 +553,7 @@ void AttackEditor::RenderAttackList() {
 #endif
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 基本設定UIの描画
 ///-------------------------------------------///
 void AttackEditor::RenderBasicSettings(AttackData& data) {
@@ -582,7 +600,7 @@ void AttackEditor::RenderBasicSettings(AttackData& data) {
 #endif
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// タイミング設定UIの描画
 ///-------------------------------------------///
 void AttackEditor::RenderTimingSettings(AttackData& data) {
@@ -595,7 +613,7 @@ void AttackEditor::RenderTimingSettings(AttackData& data) {
 #endif
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 軌道チャンネル一覧UIの描画
 ///-------------------------------------------///
 void AttackEditor::RenderTrajectoryChannelList(AttackData& data) {
@@ -616,6 +634,7 @@ void AttackEditor::RenderTrajectoryChannelList(AttackData& data) {
         newChannel.name = "Channel_" + std::to_string(static_cast<int>(data.trajectories.size()));
         newChannel.color = Vector3{ 1.0f, 1.0f, 0.0f }; // デフォルト黄色
         newChannel.enabled = true;
+
         // デフォルト3点
         newChannel.points.push_back({ Vector3{-5.0f, 0.0f, 0.0f}, Quaternion{0.0f, 0.0f, 0.0f, 1.0f}, 0.0f });
         newChannel.points.push_back({ Vector3{ 0.0f, 0.0f, 5.0f}, Quaternion{0.0f, 0.0f, 0.0f, 1.0f}, 0.5f });
@@ -685,7 +704,7 @@ void AttackEditor::RenderTrajectoryChannelList(AttackData& data) {
 #endif
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 1チャンネル分の制御点リストUIの描画
 ///-------------------------------------------///
 void AttackEditor::RenderChannelControlPoints(TrajectoryChannel& channel, int channelIndex) {
@@ -752,12 +771,11 @@ void AttackEditor::RenderChannelControlPoints(TrajectoryChannel& channel, int ch
 #endif
 }
 
-
-
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// コンボ設定UIの描画
 ///-------------------------------------------///
 void AttackEditor::RenderComboSettings(AttackData& data) {
+    // 次の攻撃や分岐をコンボ設定として編集する。
     data;
 #ifdef USE_IMGUI
     ImGui::SeparatorText("コンボ連携");
@@ -789,7 +807,7 @@ void AttackEditor::RenderComboSettings(AttackData& data) {
 #endif
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// プレビューコントロールの描画
 ///-------------------------------------------///
 void AttackEditor::RenderPreviewControl() {
@@ -850,7 +868,7 @@ void AttackEditor::RenderPreviewControl() {
 #endif
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 選択中の攻撃を削除
 ///-------------------------------------------///
 void AttackEditor::DeleteSelectedAttack() {
@@ -861,7 +879,7 @@ void AttackEditor::DeleteSelectedAttack() {
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 選択中の攻撃を複製
 ///-------------------------------------------///
 void AttackEditor::DuplicateSelectedAttack() {
@@ -873,10 +891,11 @@ void AttackEditor::DuplicateSelectedAttack() {
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 利用可能なプリセットファイルを更新
 ///-------------------------------------------///
 void AttackEditor::UpdateAvailablePresets() {
+    // パラメーターの保存先から選べるプリセットを収集する。
     availablePresets_.clear();
 
     if (!std::filesystem::exists(kDefaultSavePath)) {
@@ -891,7 +910,7 @@ void AttackEditor::UpdateAvailablePresets() {
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 軌道のプレビュー更新
 ///-------------------------------------------///
 void AttackEditor::UpdateTrajectoryPreview(const float deltaTime) {
@@ -917,11 +936,12 @@ void AttackEditor::UpdateTrajectoryPreview(const float deltaTime) {
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 全チャンネルのオイラー角バッファを再構築
 /// 攻撃選択時・チャンネル数変化時に呼ぶ
 ///-------------------------------------------///
 void AttackEditor::RebuildEulerAnglesBuffer() {
+    // 選択中の攻撃を確認し、編集用の回転角バッファを作り直す。
     if (selectedAttackIndex_ < 0 || selectedAttackIndex_ >= static_cast<int>(attacks_.size())) {
         eulerAnglesPerChannel_.clear();
         return;
@@ -940,7 +960,7 @@ void AttackEditor::RebuildEulerAnglesBuffer() {
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 指定チャンネルのオイラー角バッファを制御点数に合わせて同期
 ///-------------------------------------------///
 void AttackEditor::SyncEulerBuffer(int channelIndex, std::vector<MiiEngine::BezierControlPointData>& points) {

@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Data
 #include "Engine/DataInfo/ColliderData.h"
 #include "Engine/DataInfo/LineObjectData.h"
@@ -7,7 +7,7 @@
 #include <vector>
 #include <cstdint>
 
-///=====================================================/// 
+///=====================================================///
 /// Line
 ///=====================================================///
 class Line {
@@ -107,7 +107,7 @@ public:
 	/// <param name="segments">各セグメントの分割数</param>
 	void CreateSmoothCurve(const std::vector<MiiEngine::BezierControlPointData>& controlPoints, const Vector4& color, int segments = 20);
 
-private:
+private: ///===メンバ関数===///
 
 	/// <summary>
 	/// 2次ベジェ曲線上の点を計算

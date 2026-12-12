@@ -1,14 +1,22 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 #include "Engine/DataInfo/FunctionData.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// Light
 	///=====================================================///
 	class BufferBase {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		BufferBase() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~BufferBase();
 
 		/// <summary>
@@ -23,17 +31,15 @@ namespace MiiEngine {
 			D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE, 
 			D3D12_HEAP_TYPE heapType = D3D12_HEAP_TYPE_UPLOAD);
 
-	public: /// ===設定=== ///
-
+	public: ///===Setter===///
 		// バッファリソースの設定
 		void SetBuffer(ID3D12Resource* buffer);
 
-	public: /// ===取得=== ///
-
+	public: ///===Getter===///
 		// バッファリソースの取得
 		ID3D12Resource* GetBuffer();
 
-	private:/// ===Variables(変数)=== ///
+	private: ///===メンバ変数===///
 
 		ComPtr<ID3D12Resource> buffer_;
 	};

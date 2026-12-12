@@ -1,8 +1,14 @@
+///===Include===///
+// 対応するヘッダー
 #include "ParticleCommon.h"
+// エンジン
 #include "Engine/Core/DXCommon.h"
+// 数学
 #include "Math/MatrixMath.h"
+// サービス
 #include "Service/Locator.h"
 #include "Service/Render.h"
+// C++ 標準ライブラリ
 #include <cstring>
 #include <stdexcept>
 

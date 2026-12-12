@@ -1,8 +1,10 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// 関連ヘッダー
 #include "ParticleSetUp.h"
 #include "ParticleDefinition.h"
 #include "ParticleParameter.h"
+// エンジン
 #include "Engine/DataInfo/ParticleData.h"
 // c++
 #include <vector>
@@ -54,71 +56,36 @@ namespace MiiEngine {
 		/// </summary>
 		void Stop();
 
-		/// <summary>
-		/// グループを管理一覧から取り除ける状態か判定する。
-		/// </summary>
-		/// <returns>処理が完了している場合は true、そうでない場合は false を返します。</returns>
-		bool IsFinish() const;
-
-		/// <summary>
-		/// グループに停止が指示されているかを返す。
-		/// </summary>
-		/// <returns></returns>
-		bool IsStopped() const;
-
-	public: /// ===Setter=== ///
-		/// <summary>
-		/// 描画リソースと子エミッターのテクスチャを指定名で設定する。
-		/// </summary>
+	public: ///===Setter===///
+		// 描画リソースと子エミッターのテクスチャを指定名で設定する。
 		void SetTexture(const std::string& fileName);
-
-		/// <summary>
-		/// 粒子の定義を差し替え、テクスチャが指定されていれば反映する。
-		/// </summary>
+		// 粒子の定義を差し替え、テクスチャが指定されていれば反映する。
 		void SetDefinition(const ParticleDefinition& definition);
-
-		/// <summary>
-		/// パラメータの値を現在の定義、更新モジュール、子エミッターに反映する。
-		/// </summary>
-		/// <param name="param">変更するパラメータ</param>
-		/// <param name="value">設定する値</param>
+		// パラメータの値を現在の定義、更新モジュール、子エミッターに反映する。
 		void SetParameter(ParticleParameter param, float value);
-
-		/// <summary>
-		/// エミッターと子エミッターの発生位置を設定する。
-		/// </summary>
-		/// <param name="position">新しい位置</param>
+		// エミッターと子エミッターの発生位置を設定する。
 		void SetEmitterPosition(const Vector3& position);
-
 		/// <summary>
 		/// 現在の発生位置に指定した移動量を加える。
 		/// </summary>
 		/// <param name="offset">移動量</param>
 		void MoveEmitterPosition(const Vector3& offset);
-
-		/// <summary>
-		/// エミッターと子エミッターの回転を設定する。
-		/// </summary>
-		/// <param name="rotate">設定する回転ベクトル。const Vector3& で参照渡しされます。</param>
+		// エミッターと子エミッターの回転を設定する。
 		void SetEmitterRotate(const Vector3& rotate);
 
-	public: /// ===Getter=== ///
-		/// <summary>
-		/// 現在の粒子定義への読み取り専用参照を返す。
-		/// </summary>
+	public: ///===Getter===///
+		// グループを管理一覧から取り除ける状態か判定する。
+		bool IsFinish() const;
+		// グループに停止が指示されているかを返す。
+		bool IsStopped() const;
+		// 現在の粒子定義への読み取り専用参照を返す。
 		const ParticleDefinition& GetDefinition() const;
-
-		/// <summary>
-		/// グループと子エミッターの生存粒子数を合計する。
-		/// </summary>
+		// グループと子エミッターの生存粒子数を合計する。
 		uint32_t GetActiveParticleCount() const;
-
-		/// <summary>
-		/// エミッターの現在の発生位置を返す。
-		/// </summary>
+		// エミッターの現在の発生位置を返す。
 		const Vector3& GetEmitterPosition() const;
 
-	private:
+	private: ///===メンバ変数===///
 		struct Lifetime {
 			float age;
 			float duration;
@@ -144,6 +111,7 @@ namespace MiiEngine {
 		bool hasEmitted_ = false;
 		bool isStopped_ = false;
 
+	private: ///===メンバ関数===///
 		/// <summary>
 		/// 容量と乱数生成器を設定し、単一エミッターの描画リソースを用意する。
 		/// </summary>
@@ -154,9 +122,7 @@ namespace MiiEngine {
 		/// </summary>
 		ParticleData MakeParticle();
 
-		/// <summary>
-		/// 発生方式・経過時間・空き容量に応じて、今回の発生数を求める。
-		/// </summary>
+		// 発生方式・経過時間・空き容量に応じて、今回の発生数を求める。
 		uint32_t GetEmissionCount(float deltaTime);
 
 		/// <summary>

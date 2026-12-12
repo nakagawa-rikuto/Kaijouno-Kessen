@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Graphics/OffScreen/RenderPass.h"
 #include "Engine/Graphics/Base/BufferBase.h"
 
@@ -17,12 +18,19 @@ namespace MiiEngine {
 		Vector3 padding;      // パディング
 	};
 
-	///=====================================================/// 
+	///=====================================================///
 	/// BloomEffect
 	///=====================================================///
 	class BloomEffect : public RenderPass {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		BloomEffect() = default;
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~BloomEffect() = default;
 
 		/// <summary>
@@ -32,14 +40,26 @@ namespace MiiEngine {
 		/// <param name="RenderTexture">初期化で使用するレンダーテクスチャへの std::shared_ptr。レンダリングの出力先や関連リソースを表します。</param>
 		void Initialize(ID3D12Device* device, std::shared_ptr<RenderTexture> outputTexture) override;
 
+		/// <summary>
+		/// 描画先と深度バッファを設定して描画を準備する。
+		/// </summary>
 		void PreDraw(ID3D12GraphicsCommandList* commandList, D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle) override;
+
+		/// <summary>
+		/// 描画 (3パス構成)
+		/// </summary>
 		void Draw(ID3D12GraphicsCommandList* commandList) override;
+
+		/// <summary>
+		/// ImGui情報
+		/// </summary>
 		void ImGuiInfo() override;
 
+	public: ///===Setter===///
 		// Setter
 		void SetData(BloomData data);
 
-	private:
+	private: ///===メンバ変数===///
 		std::unique_ptr<BufferBase> buffer_;
 		BloomData* data_ = nullptr;
 

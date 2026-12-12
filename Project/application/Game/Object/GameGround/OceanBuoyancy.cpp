@@ -1,6 +1,11 @@
+///===Include===///
+// 対応するヘッダー
 #include "OceanBuoyancy.h"
+// 関連ヘッダー
 #include "GroundOcean.h"
+// 数学
 #include "Math/sMath.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
 

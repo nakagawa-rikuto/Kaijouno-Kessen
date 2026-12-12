@@ -1,12 +1,19 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossDangerAreaAttackState.h"
+// サービス
 #include "Service/Audio.h"
+// ゲーム
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 #include "application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossDiveAttackState.h"
 #include "application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.h"
 #include "application/Game/Entity/Player/Player.h"
 #include "application/Game/Object/GameGround/GroundOcean.h"
+// 数学
 #include "Math/sMath.h"
+// サービス
 #include "Service/Particle.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -101,7 +108,9 @@ void BossDangerAreaAttackState::ResolveDueAreas() {
 		const auto& area = areas_.front().area;
 		Service::Audio::StartSound("BossPhaseExplosion");
 		Service::Particle::Emit("Explosion", area.GetPosition());
-		boss_->GetGroundOcean()->AddImpactSplash(area.GetPosition(), (std::max)(component_.radius, 2.0f), 2.0f);
+		constexpr float kMinimumImpactRadius = 2.0f;
+		constexpr float kImpactStrength = 2.0f;
+		boss_->GetGroundOcean()->AddImpactSplash(area.GetPosition(), (std::max)(component_.radius, kMinimumImpactRadius), kImpactStrength);
 		if (area.Contains(playerPosition)) {
 			++damageCount;
 			damageSource = area.GetPosition();

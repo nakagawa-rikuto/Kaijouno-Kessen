@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 // Engine
 #include "Material2D.h"
@@ -7,13 +8,19 @@
 #include <memory>
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// Object2D共通部
 	///=====================================================///
 	class Object2DCommon {
 	public:
-
+		/// <summary>
+		/// コンストラクタ、デストラクタ
+		/// </summary>
 		Object2DCommon();
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~Object2DCommon();
 
 		/// <summary>
@@ -35,13 +42,13 @@ namespace MiiEngine {
 		/// <param name="commandList">バインド対象のID3D12GraphicsCommandListへのポインタ。バインド処理に使用されます。</param>
 		void Bind(ID3D12GraphicsCommandList* commandList);
 
-	public:/// ===Setter=== ///
+	public: ///===Setter===///
 		// Material
 		void SetMaterialData(const Vector4& color, const Matrix4x4& uvTransform);
 		// WVP
 		void SetWVPData(const Matrix4x4& WVP);
 
-	private:/// ===Variables(変数)=== ///
+	private: ///===メンバ変数===///
 
 		// バッファリソース
 		std::unique_ptr<Material2D> material_;

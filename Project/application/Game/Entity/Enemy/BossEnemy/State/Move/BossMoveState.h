@@ -1,6 +1,8 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// ゲーム
 #include <application/Game/Entity/Enemy/BossEnemy/State/Base/BossState.h>
+// 数学
 #include "Math/Vector3.h"
 
 ///=====================================================///
@@ -32,13 +34,13 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ変数===///
 	static constexpr float kAirOrbitRadius = 24.0f;
 	static constexpr float kGroundOrbitRadius = 12.0f;
 	float moveSoundCooldown_ = 0.0f;
 	Vector3 directionToPlayer_{ 0.0f, 0.0f, 1.0f };
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// プレイヤーとの距離に応じて接近・周回し、ボスの高さと向きを更新する。
 	/// </summary>

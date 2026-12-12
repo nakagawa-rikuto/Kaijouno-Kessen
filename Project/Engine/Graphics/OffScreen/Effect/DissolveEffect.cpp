@@ -1,13 +1,33 @@
+///===Include===///
+// 対応するヘッダー
 #include "DissolveEffect.h"
 // Service
 #include "Service/Render.h"
 // ImGui
 #ifdef USE_IMGUI
+// 外部ライブラリ・Windows SDK
 #include <imgui.h>
 #endif
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Setter
+	///-------------------------------------------///
+	void DissolveEffect::SetData(DissolveData data) {
+		data_->threshold = data.threshold;
+		data_->edgeStart = data.edgeStart;
+		data_->edgeEnd = data.edgeEnd;
+		data_->edgeColor = data.edgeColor;
+	}
+
+	///-------------------------------------------///
+	/// テクスチャの設定
+	///-------------------------------------------///
+	void DissolveEffect::SetTexture(std::string& textureKeyName) {
+		textureKeyName_ = textureKeyName;
+	}
+
+	///-------------------------------------------///
 	/// 初期化　
 	///-------------------------------------------///
 	void DissolveEffect::Initialize(ID3D12Device* device, std::shared_ptr<RenderTexture> RenderTexture) {
@@ -29,14 +49,14 @@ namespace MiiEngine {
 		data_->edgeEnd = 0.53f; // エッジの終了位置
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画前処理
 	///-------------------------------------------///
 	void DissolveEffect::PreDraw(ID3D12GraphicsCommandList* commandList, D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle) {
 		RenderPass::PreDraw(commandList, dsvHandle);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画
 	///-------------------------------------------///
 	void DissolveEffect::Draw(ID3D12GraphicsCommandList* commandList) {
@@ -54,7 +74,7 @@ namespace MiiEngine {
 		commandList->DrawInstanced(3, 1, 0, 0);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ImGui情報
 	///-------------------------------------------///
 	void DissolveEffect::ImGuiInfo() {
@@ -79,18 +99,5 @@ namespace MiiEngine {
 			SetTexture(selectedTexture);
 		}
 #endif // USE_IMGUI
-	}
-
-	///-------------------------------------------/// 
-	/// Setter
-	///-------------------------------------------///
-	void DissolveEffect::SetData(DissolveData data) {
-		data_->threshold = data.threshold;
-		data_->edgeStart = data.edgeStart;
-		data_->edgeEnd = data.edgeEnd;
-		data_->edgeColor = data.edgeColor;
-	}
-	void DissolveEffect::SetTexture(std::string& textureKeyName) {
-		textureKeyName_ = textureKeyName;
 	}
 }

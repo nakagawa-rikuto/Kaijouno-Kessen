@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // BaseEnemy
 #include "application/Game/Entity/Enemy/Base/BaseEnemy.h"
 // Weapon
@@ -76,122 +76,62 @@ public: /// ===その他関数=== ///
 
 	/// ===攻撃判定=== ///
 
-	/// <summary>
-	/// 射程とクールダウンから回転攻撃が可能か判定する。
-	/// </summary>
+public: ///===Getter===///
+	// 射程とクールダウンから回転攻撃が可能か判定する。
 	bool CanRotateAttack(float distToPlayer) const {return distToPlayer <= parameters_.attackRange.rotateAttack && cooldownTimer_.rotateAttack <= 0.0f; }
-
-	/// <summary>
-	/// 射程とクールダウンから振り下ろし攻撃が可能か判定する。
-	/// </summary>
+	// 射程とクールダウンから振り下ろし攻撃が可能か判定する。
 	bool CanDownSwingAttack(float distToPlayer) const {return distToPlayer <= parameters_.attackRange.downwardSwingAttack && cooldownTimer_.downwardSwingAttack <= 0.0f; }
-
-	/// <summary>
-	/// 最小・最大射程とクールダウンからジャンプ叩きつけが可能か判定する。
-	/// </summary>
+	// 最小・最大射程とクールダウンからジャンプ叩きつけが可能か判定する。
 	bool CanJumpSmashAttack(float distToPlayer) const {return parameters_.attackRange.jumpSmashMin <= distToPlayer && distToPlayer <= parameters_.attackRange.jumpSmashMax && cooldownTimer_.jumpSmashAttack <= 0.0f; }
-
-	/// <summary>
-	/// 射程とクールダウンからダイブ攻撃が可能か判定する。
-	/// </summary>
+	// 射程とクールダウンからダイブ攻撃が可能か判定する。
 	bool CanDiveAttack(float distToPlayer) const { return distToPlayer <= parameters_.attackRange.diveAttack && cooldownTimer_.diveAttack <= 0.0f; }
-
-	/// <summary>
-	/// 弾数・射程・クールダウンからミサイル攻撃が可能か判定する。
-	/// </summary>
+	// 弾数・射程・クールダウンからミサイル攻撃が可能か判定する。
 	bool CanMissileAttack(float distToPlayer) const { return parameters_.missileAttack.bulletCount > 0 && distToPlayer <= parameters_.attackRange.missileAttack && cooldownTimer_.missileAttack <= 0.0f; }
-
-	/// <summary>
-	/// 射程とクールダウンから周回弾攻撃が可能か判定する。
-	/// </summary>
+	// 射程とクールダウンから周回弾攻撃が可能か判定する。
 	bool CanOrbitingOrbs(float distToPlayer) const {return distToPlayer <= parameters_.attackRange.orbitingOrbs && cooldownTimer_.orbitingOrbs <= 0.0f; }
-
-	/// <summary>
-	/// 射程とクールダウンから放物線攻撃が可能か判定する。
-	/// </summary>
+	// 射程とクールダウンから放物線攻撃が可能か判定する。
 	bool CanParabolicShot(float distToPlayer) const {return distToPlayer <= parameters_.attackRange.parabolicShot && cooldownTimer_.parabolicShot <= 0.0f; }
-
-public: /// ===Getter=== ///
-	/// <summary>
-	/// ボスの武器への参照を返す。
-	/// </summary>
+	// ボスの武器への参照を返す。
 	BossWeapon& GetWeapon() const { return *weapon_; }
-
-	/// <summary>
-	/// ボスの弾を管理するオブジェクトへの参照を返す。
-	/// </summary>
+	// ボスの弾を管理するオブジェクトへの参照を返す。
 	BossBulletManager& GetBulletManager() const { return *bulletManager_; }
-
-	/// <summary>
-	/// ボスの行動パラメータへの読み取り専用参照を返す。
-	/// </summary>
+	// ボスの行動パラメータへの読み取り専用参照を返す。
 	const BossComponent::Parameters& GetComponentParameters() const { return parameters_; }
-
-	/// <summary>
-	/// 通常戦闘または手動確認で、空中戦側の行動を使うかを返す。
-	/// </summary>
-	bool IsFirstPhase() const {
+	// 通常戦闘または手動確認で、空中戦側の行動を使うかを返す。
+	bool IsFirstPhase() const;
 #ifdef USE_IMGUI
-		if (debugAttackMode_) {
-			return debugPhase_ == 0;
-		}
-#endif
-		return battlePhase_ != BattlePhase::Ground;
-	}
-#ifdef USE_IMGUI
-	/// <summary>
-	/// 攻撃の手動確認モードが有効かを返す。
-	/// </summary>
+public: ///===Getter===///
+	// 攻撃の手動確認モードが有効かを返す。
 	bool IsDebugAttackMode() const { return debugAttackMode_; }
 #endif
 
-	/// <summary>
-	/// ボスの最大 HP を返す。
-	/// </summary>
-	uint32_t GetMaxHP() const { return maxHP_; }
-
+public:
 	/// <summary>
 	/// 戦闘フェーズを地上戦に切り替える。
 	/// </summary>
 	void BeginGroundBattle();
 
-public: /// ===Setter=== ///
-	/// <summary>
-	/// 回転攻撃のクールダウンを開始する。
-	/// </summary>
+public: ///===Setter===///
+	// 回転攻撃のクールダウンを開始する。
 	void SetRotateAttackCooldown() { cooldownTimer_.rotateAttack = parameters_.attackCooldown.rotateAttack; }
-
-	/// <summary>
-	/// 振り下ろし攻撃のクールダウンを開始する。
-	/// </summary>
+	// 振り下ろし攻撃のクールダウンを開始する。
 	void SetDownwardSwingAttackCooldown() { cooldownTimer_.downwardSwingAttack = parameters_.attackCooldown.downwardSwingAttack; }
-
-	/// <summary>
-	/// ジャンプ叩きつけのクールダウンを開始する。
-	/// </summary>
+	// ジャンプ叩きつけのクールダウンを開始する。
 	void SetJumpSmashAttackCooldown() { cooldownTimer_.jumpSmashAttack = parameters_.attackCooldown.jumpSmashAttack; }
-
-	/// <summary>
-	/// ダイブ攻撃のクールダウンを開始する。
-	/// </summary>
+	// ダイブ攻撃のクールダウンを開始する。
 	void SetDiveAttackCooldown() { cooldownTimer_.diveAttack = parameters_.attackCooldown.diveAttack; }
-
-	/// <summary>
-	/// ミサイル攻撃のクールダウンを開始する。
-	/// </summary>
+	// ミサイル攻撃のクールダウンを開始する。
 	void SetMissileAttackCooldown() { cooldownTimer_.missileAttack = parameters_.attackCooldown.missileAttack; }
-
-	/// <summary>
-	/// 周回弾攻撃のクールダウンを開始する。
-	/// </summary>
+	// 周回弾攻撃のクールダウンを開始する。
 	void SetOrbitingOrbsCooldown() { cooldownTimer_.orbitingOrbs = parameters_.attackCooldown.orbitingOrbs; }
-
-	/// <summary>
-	/// 放物線攻撃のクールダウンを開始する。
-	/// </summary>
+	// 放物線攻撃のクールダウンを開始する。
 	void SetParabolicShotCooldown() { cooldownTimer_.parabolicShot = parameters_.attackCooldown.parabolicShot; }
 
-private:
+public: ///===Getter===///
+	// ボスの最大 HP を返す。
+	uint32_t GetMaxHP() const { return maxHP_; }
+
+private: ///===メンバ変数===///
 	/// ===Weapon=== ///
 	std::unique_ptr<BossWeapon> weapon_; // 武器
 
@@ -223,7 +163,7 @@ private:
 	std::unique_ptr<BossState> debugRequestedAttack_;
 #endif
 
-private:
+private: ///===メンバ関数===///
 #ifdef USE_IMGUI
 	/// <summary>
 	/// 変換・当たり判定・移動・ライトの値を表示する。
@@ -241,9 +181,7 @@ private:
 	void ApplyAttackDebugRequest();
 #endif
 
-	/// <summary>
-	/// JSON から戦闘パラメータを読み込み、ジャンプ攻撃の移動距離に射程を反映する。
-	/// </summary>
+	// JSON から戦闘パラメータを読み込み、ジャンプ攻撃の移動距離に射程を反映する。
 	void SetComponentConfig();
 
 	/// <summary>

@@ -1,4 +1,7 @@
+///===Include===///
+// 対応するヘッダー
 #include "Player.h"
+// ゲーム
 #include "application/Game/Object/MovementArea.h"
 // AttackDataSerializer
 #include "Engine/System/Editor/Attack/AttackDataSerializer.h"
@@ -23,37 +26,9 @@
 #include "Math/sMath.h"
 // ImGui
 #ifdef USE_IMGUI
+// 関連ヘッダー
 #include "imgui.h"
 #endif // USE_IMGUI
-
-///-------------------------------------------///
-/// 現在のステートと武器を終了し、コライダーとモデルを解放する
-///-------------------------------------------///
-Player::~Player() {
-	// Stateの解放
-	currentState_->Finalize();
-	currentState_.reset();
-
-	// weaponの解放
-	weapon_.reset();
-
-	// Colliderの削除
-	Service::Collision::RemoveCollider(this);
-
-	// Object3dの解放
-	object3d_.reset();
-}
-
-///-------------------------------------------///
-/// 指定 ID の攻撃データを探し、登録がなければ nullptr を返す
-///-------------------------------------------///
-const AttackData* Player::GetAttackData(int attackID) const {
-	auto it = attackDataMap_.find(attackID);
-	if (it != attackDataMap_.end()) {
-		return &it->second;
-	}
-	return nullptr;
-}
 
 ///-------------------------------------------///
 /// 追従カメラの対象をプレイヤーの位置と回転に設定する
@@ -85,6 +60,76 @@ void Player::SetInvincibleTime(const float& time) {
 }
 
 ///-------------------------------------------///
+/// 指定 ID の攻撃データを探し、登録がなければ nullptr を返す
+///-------------------------------------------///
+const AttackData* Player::GetAttackData(int attackID) const {
+	auto it = attackDataMap_.find(attackID);
+	if (it != attackDataMap_.end()) {
+		return &it->second;
+	}
+	return nullptr;
+}
+
+///-------------------------------------------///
+/// 現在再生しているアニメーションが終了したかを返す
+///-------------------------------------------///
+bool Player::IsAnimationFinished() const {
+	// AnimationModelとして取得
+	auto* animModel = static_cast<MiiEngine::AnimationModel*>(object3d_->GetModelCommon());
+	return animModel->IsAnimationFinished();
+}
+
+///-------------------------------------------///
+/// 現在のアニメーションの正規化された進行率を返す
+///-------------------------------------------///
+float Player::GetAnimationNormalizeTime() const {
+	// AnimationModelとして取得
+	auto* animModel = static_cast<MiiEngine::AnimationModel*>(object3d_->GetModelCommon());
+	return animModel->GetAnimationNormalizeTime();
+}
+
+///-------------------------------------------///
+/// 現在の攻撃が近接攻撃かを返す
+///-------------------------------------------///
+bool Player::IsMeleeAttacking() const {
+	const auto* state = dynamic_cast<const AttackState*>(currentState_.get());
+	return GetActiveAttackFlag() && state && state->GetType() == AttackState::Type::Melee;
+}
+
+///-------------------------------------------///
+/// 近接攻撃が選択されているときの攻撃入力を確認する
+///-------------------------------------------///
+bool Player::IsMeleeAttackTriggered() const {
+	return !isRangedAttackSelected_ && (Service::Input::TriggerButton(0, ControllerButtonType::X) ||
+		Service::Input::TriggerMouse(MouseButtonType::Left));
+}
+
+///-------------------------------------------///
+/// ビームのチャージ時間を進行率として返す
+///-------------------------------------------///
+float Player::GetBeamChargeRatio() const {
+	return (std::min)(beamChargeTime_ / parameters_.rangedAttack.chargeTime, 1.0f);
+}
+
+///-------------------------------------------///
+/// 現在のステートと武器を終了し、コライダーとモデルを解放する
+///-------------------------------------------///
+Player::~Player() {
+	// Stateの解放
+	currentState_->Finalize();
+	currentState_.reset();
+
+	// weaponの解放
+	weapon_.reset();
+
+	// Colliderの削除
+	Service::Collision::RemoveCollider(this);
+
+	// Object3dの解放
+	object3d_.reset();
+}
+
+///-------------------------------------------///
 /// プレイヤーを指定位置に配置し、カメラ・武器・初期ステートを設定する
 ///-------------------------------------------///
 void Player::InitGame(const Vector3& translate, MiiEngine::FollowCamera* camera) {
@@ -103,7 +148,8 @@ void Player::InitGame(const Vector3& translate, MiiEngine::FollowCamera* camera)
 	weapon_->SetUpParent(this);
 
 	// 共通の方向光に、Player追従の弱い補助ポイントライトを加える
-	ConfigureCharacterLighting({ 0.0f, 8.0f, 0.0f });
+	constexpr Vector3 kPointLightOffset{ 0.0f, 8.0f, 0.0f };
+	ConfigureCharacterLighting(kPointLightOffset);
 
 	// パラメータの設定
 	SettingParamita();
@@ -257,7 +303,7 @@ bool Player::ReceiveDamage(uint32_t amount, const Vector3& sourcePosition) {
 
 	// 被弾をカメラの揺れで表現する。
 	if (camera_) {
-		camera_->StartShake(1.2f, 1.0f);
+		camera_->StartShake(kHitShakeIntensity, kHitShakeDuration);
 	}
 
 	// 攻撃元から離れる向きで被弾ステートを開始する。
@@ -268,7 +314,7 @@ bool Player::ReceiveDamage(uint32_t amount, const Vector3& sourcePosition) {
 
 	// HP を減らし、連続被弾を防ぐ無敵時間を開始する。
 	baseInfo_.HP = amount >= baseInfo_.HP ? 0 : baseInfo_.HP - amount;
-	SetInvincibleTime(0.5f);
+	SetInvincibleTime(kHitInvincibleDuration);
 	return true;
 }
 
@@ -281,24 +327,6 @@ void Player::PlayAnimation(const std::string& animationName, bool isLoop) {
 
 	// Animationをセット
 	animModel->SetAnimation(animationName, isLoop);
-}
-
-///-------------------------------------------///
-/// 現在再生しているアニメーションが終了したかを返す
-///-------------------------------------------///
-bool Player::IsAnimationFinished() const {
-	// AnimationModelとして取得
-	auto* animModel = static_cast<MiiEngine::AnimationModel*>(object3d_->GetModelCommon());
-	return animModel->IsAnimationFinished();
-}
-
-///-------------------------------------------///
-/// 現在のアニメーションの正規化された進行率を返す
-///-------------------------------------------///
-float Player::GetAnimationNormalizeTime() const {
-	// AnimationModelとして取得
-	auto* animModel = static_cast<MiiEngine::AnimationModel*>(object3d_->GetModelCommon());
-	return animModel->GetAnimationNormalizeTime();
 }
 
 ///-------------------------------------------///
@@ -382,22 +410,6 @@ void Player::ChangState(std::unique_ptr<PlayerState> newState) {
 }
 
 ///-------------------------------------------///
-/// 現在の攻撃が近接攻撃かを返す
-///-------------------------------------------///
-bool Player::IsMeleeAttacking() const {
-	const auto* state = dynamic_cast<const AttackState*>(currentState_.get());
-	return GetActiveAttackFlag() && state && state->GetType() == AttackState::Type::Melee;
-}
-
-///-------------------------------------------///
-/// 近接攻撃が選択されているときの攻撃入力を確認する
-///-------------------------------------------///
-bool Player::IsMeleeAttackTriggered() const {
-	return !isRangedAttackSelected_ && (Service::Input::TriggerButton(0, ControllerButtonType::X) ||
-		Service::Input::TriggerMouse(MouseButtonType::Left));
-}
-
-///-------------------------------------------///
 /// 攻撃入力に応じて近接攻撃またはビームのチャージと発射を処理する
 ///-------------------------------------------///
 bool Player::TryStartAttack() {
@@ -435,13 +447,6 @@ bool Player::TryStartAttack() {
 		ChangState(std::make_unique<AttackState>(AttackState::Type::Beam));
 	}
 	return fire;
-}
-
-///-------------------------------------------///
-/// ビームのチャージ時間を進行率として返す
-///-------------------------------------------///
-float Player::GetBeamChargeRatio() const {
-	return (std::min)(beamChargeTime_ / parameters_.rangedAttack.chargeTime, 1.0f);
 }
 
 ///-------------------------------------------///

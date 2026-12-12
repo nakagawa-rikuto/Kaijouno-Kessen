@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "GameSceneStartAnimationState.h"
 // GameScene
 #include "application/Scene/Game/GameScene.h"
@@ -7,14 +9,14 @@
 // State
 #include "GameSceneInGameState.h"
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// デストラクタ
 ///-------------------------------------------///
 GameSceneStartAnimationState::~GameSceneStartAnimationState() {
 	startAnimation_.reset();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化処理
 ///-------------------------------------------///
 void GameSceneStartAnimationState::Enter(GameScene* gameScene) {
@@ -26,7 +28,7 @@ void GameSceneStartAnimationState::Enter(GameScene* gameScene) {
 	startAnimation_->Initialize(gameScene_->GetPlayer(), gameScene_->GetCamera());
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新処理
 ///-------------------------------------------///
 void GameSceneStartAnimationState::Update() {
@@ -55,7 +57,7 @@ void GameSceneStartAnimationState::Update() {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 描画処理
 ///-------------------------------------------///
 void GameSceneStartAnimationState::Draw() {
@@ -63,7 +65,7 @@ void GameSceneStartAnimationState::Draw() {
 	startAnimation_->Draw();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 終了処理
 ///-------------------------------------------///
 void GameSceneStartAnimationState::Finalize() {
@@ -71,7 +73,7 @@ void GameSceneStartAnimationState::Finalize() {
 	GameSceneFadeState::Finalize();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// カメラアニメーションの更新処理
 ///-------------------------------------------///
 void GameSceneStartAnimationState::UpdateCameraAnimation() {

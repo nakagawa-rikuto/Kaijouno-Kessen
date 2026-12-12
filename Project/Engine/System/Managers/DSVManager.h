@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // DirectX
 #include <d3d12.h>
 // c++
@@ -13,13 +13,19 @@ namespace MiiEngine {
 	class DXCommon;
 	class WinApp;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// DSVManager
 	///=====================================================///
 	class DSVManager {
 	public:
-
+		/// <summary>
+		/// コンストラクタ、デストラクタ
+		/// </summary>
 		DSVManager();
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~DSVManager();
 
 		/// <summary>
@@ -52,21 +58,19 @@ namespace MiiEngine {
 		/// <returns>アロケーションが成功した場合は true、失敗した場合は false を返します。</returns>
 		bool AssertAllocate();
 
-	public: /// ===Getter=== ///
+	public: ///===Getter===///
 		// Heap
 		ID3D12DescriptorHeap* GetDescriptorHeap() const;
-		ID3D12Resource* GetDepthBuffer(uint32_t index) const { return resource_[index].Get(); }
+		// 指定インデックスの深度バッファを返す。
+		ID3D12Resource* GetDepthBuffer(uint32_t index) const;
 		// CPU
 		D3D12_CPU_DESCRIPTOR_HANDLE GetCPUDescriptorHandle(uint32_t index) const;
 		// GPU
 		D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDescriptorHandle(uint32_t index) const;
-
-	public:/// ===定数=== ///
-
 		// DSVの数
 		static const uint32_t kMaxDSVCount_ = 16;
 
-	private:
+	private: ///===メンバ変数===///
 		// DXCommon
 		DXCommon* dxcommon_ = nullptr;
 		// WinApp

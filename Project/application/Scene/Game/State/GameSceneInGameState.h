@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Base
 #include "Base/GameSceneFadeState.h"
 // GameUI
@@ -8,12 +8,15 @@
 // C++
 #include <memory>
 
-///=====================================================/// 
+///=====================================================///
 /// ゲームシーンフェードイン状態
 ///=====================================================///
 class GameSceneInGameState : public GameSceneFadeState {
 public:
 
+	/// <summary>
+	/// デストラクタ
+	/// </summary>
 	~GameSceneInGameState() override;
 
 	/// <summary>
@@ -37,11 +40,18 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ関数===///
+	/// <summary>
+	/// プレイヤーとボスの状態に応じてカメラのロックオンを更新する。
+	/// </summary>
 	void UpdateCameraLockOn();
+	/// <summary>
+	/// ビームの当たり判定を行い、命中した対象にダメージを適用する。
+	/// </summary>
 	void ResolveBeamShot(const Vector3& origin);
 
 	/// ===GameSceneUI=== ///
+private: ///===メンバ変数===///
 	std::unique_ptr<GameSceneUI> ui_;
 
 	/// ===OptionUI=== ///

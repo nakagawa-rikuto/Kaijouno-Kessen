@@ -1,9 +1,11 @@
+///===Include===///
+// 対応するヘッダー
 #include "FunctionData.h"
 // C++
 #include <cassert>
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// CreateBufferResource
 	///-------------------------------------------///
 	ID3D12Resource* CreateBufferResource(
@@ -33,6 +35,7 @@ namespace MiiEngine {
 
 		// Formatの設定
 		resourceDesc.Format = format;
+
 		// Flagsの設定
 		resourceDesc.Flags = flags;
 
@@ -54,7 +57,7 @@ namespace MiiEngine {
 		return bufferResource;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// CreateBufferResource(ComPtr)
 	///-------------------------------------------///
 	ComPtr<ID3D12Resource> CreateBufferResourceComPtr(
@@ -85,6 +88,7 @@ namespace MiiEngine {
 
 		// Formatの設定
 		resourceDesc.Format = format;
+
 		// Flagsの設定
 		resourceDesc.Flags = flags;
 

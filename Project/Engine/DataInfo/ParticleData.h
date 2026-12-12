@@ -1,5 +1,8 @@
 #pragma once
+///===Include===///
+// エンジン
 #include "Engine/DataInfo/CData.h"
+// C++ 標準ライブラリ
 #include <array>
 
 namespace MiiEngine {

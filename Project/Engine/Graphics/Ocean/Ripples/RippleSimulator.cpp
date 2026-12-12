@@ -1,13 +1,62 @@
+///===Include===///
+// 対応するヘッダー
 #include "RippleSimulator.h"
+// エンジン
 #include "Engine/System/Managers/SRVManager.h"
+// サービス
 #include "Service/Locator.h"
 #include "Service/Render.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <stdexcept>
 
 namespace MiiEngine {
+
+	///-------------------------------------------///
+	/// 波紋の伝播速度を設定する。
+	///-------------------------------------------///
+	void RippleSimulator::SetWaveSpeed(float speed) {
+		params_.waveSpeed = speed;
+	}
+
+	///-------------------------------------------///
+	/// 波紋の減衰係数を設定する。
+	///-------------------------------------------///
+	void RippleSimulator::SetDamping(float damping) {
+		params_.damping = damping;
+	}
+
+    ///-------------------------------------------///
+    /// グリッドのワールド幅を設定し、１セルの大きさを更新する
+    ///-------------------------------------------///
+    void RippleSimulator::SetGridWidth(float gridWidth) {
+        gridWidth_ = gridWidth;
+        params_.cellSize = gridWidth_ / static_cast<float>(gridSize_);
+    }
+
+	///-------------------------------------------///
+	/// 波紋の伝播速度を返す。
+	///-------------------------------------------///
+	float RippleSimulator::GetWaveSpeed() const {
+		return params_.waveSpeed;
+	}
+
+	///-------------------------------------------///
+	/// 波紋の減衰係数を返す。
+	///-------------------------------------------///
+	float RippleSimulator::GetDamping() const {
+		return params_.damping;
+	}
+
+    ///-------------------------------------------///
+    /// 現在の波紋テクスチャの SRV インデックスを返す
+    ///-------------------------------------------///
+    uint32_t RippleSimulator::GetCurrentSRVIndex() const {
+        return (pingPong_ == 0) ? srvPingIndex_ : srvPongIndex_;
+    }
+
     ///-------------------------------------------///
     /// 定数バッファのマップを解除し、波紋のディスクリプタを解放する
     ///-------------------------------------------///
@@ -36,21 +85,6 @@ namespace MiiEngine {
             srvManager_->Free(srvPingIndex_);
             srvManager_->Free(srvPongIndex_);
         }
-    }
-
-    ///-------------------------------------------///
-    /// 現在の波紋テクスチャの SRV インデックスを返す
-    ///-------------------------------------------///
-    uint32_t RippleSimulator::GetCurrentSRVIndex() const {
-        return (pingPong_ == 0) ? srvPingIndex_ : srvPongIndex_;
-    }
-
-    ///-------------------------------------------///
-    /// グリッドのワールド幅を設定し、１セルの大きさを更新する
-    ///-------------------------------------------///
-    void RippleSimulator::SetGridWidth(float gridWidth) {
-        gridWidth_ = gridWidth;
-        params_.cellSize = gridWidth_ / static_cast<float>(gridSize_);
     }
 
     ///-------------------------------------------///
@@ -90,8 +124,10 @@ namespace MiiEngine {
         uint32_t base = srvManager_->AllocateContiguous(2);
         uavIndices_[0] = base;
         uavIndices_[1] = base + 1;
+
         // u0:Ping
         CreateTextureUAV(device, pingResource_, pingUAV_, 0, gridSize, gridSize, DXGI_FORMAT_R32G32_FLOAT);
+
         // u1:Pong
         CreateTextureUAV(device, pongResource_, pongUAV_, 1, gridSize, gridSize, DXGI_FORMAT_R32G32_FLOAT);
 

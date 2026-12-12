@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 // PipelineType
 #include "Engine/DataInfo/PipelineStateObjectType.h"
@@ -17,11 +18,14 @@ namespace MiiEngine {
 	class DXCommon;
 	class Compiler;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// PipelineStateObjectBase
 	///=====================================================///
 	class PSOBase {
 	public:
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		virtual ~PSOBase() = default;
 	};
 }

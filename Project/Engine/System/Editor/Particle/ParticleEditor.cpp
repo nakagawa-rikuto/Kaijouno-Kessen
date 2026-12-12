@@ -1,17 +1,24 @@
+///===Include===///
+// 対応するヘッダー
 #include "ParticleEditor.h"
 #ifdef USE_IMGUI
+// エンジン
 #include "Engine/Graphics/Particle/ParticleGroup.h"
 #include "Engine/System/Managers/ModelManager.h"
 #include "Engine/System/Editor/TexturePicker.h"
+// サービス
 #include "Service/DeltaTime.h"
 #include "Service/Locator.h"
+// 外部ライブラリ・Windows SDK
 #include <imgui.h>
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <stdexcept>
 #include <string_view>
+// 外部ライブラリ・Windows SDK
 #include <windows.h>
 
 namespace MiiEngine {
@@ -48,6 +55,7 @@ namespace MiiEngine {
 		/// アセットの候補をコンボに表示し、選択された名前を保存する
 		///-------------------------------------------///
 		bool SelectAsset(const char* label, std::string& value, const auto& choices) {
+			// アセット切り替え時に編集中の内容を確認する。
 			bool changed = false;
 			if (ImGui::BeginCombo(label, value.empty() ? "モデル既定" : value.c_str())) {
 				for (const char* choice : choices) {
@@ -65,6 +73,7 @@ namespace MiiEngine {
 		/// モデル既定と個別テクスチャの候補を表示し、選択とプレビューを扱う
 		///-------------------------------------------///
 		bool SelectTexture(const std::string& modelName, std::string& selected) {
+			// 組み込みテクスチャを選択候補として用意する。
 			constexpr const char* choices[]{ "", "White", "Particle", "circle", "circle2", "Solar", "Corona",
 				"Cloud", "Smoke", "gradationLine", "Spark", "Fire", "Flame", "FlameEye", "MovementBoundary" };
 			auto& textures = *Service::Locator::GetTextureManager();
@@ -96,6 +105,7 @@ namespace MiiEngine {
 		/// 時刻と値を表示範囲に変換し、成分ごとのキーフレームカーブを描く
 		///-------------------------------------------///
 		void DrawCurve(const std::vector<ParticleCurveKey>& keys, bool color) {
+			// カーブを描画する領域を確保する。
 			const ImVec2 origin = ImGui::GetCursorScreenPos();
 			const ImVec2 size{ (std::max)(ImGui::GetContentRegionAvail().x, 1.0f), 64.0f };
 			auto* draw = ImGui::GetWindowDrawList();
@@ -193,6 +203,7 @@ namespace MiiEngine {
 		/// 指定の更新モジュールに対応するパラメータの編集欄を表示する
 		///-------------------------------------------///
 		bool EditUpdateModule(Module module, ParticleEmitterDefinition& emitter) {
+			// 選択した更新モジュールに対応する項目を編集する。
 			auto& settings = emitter.settings;
 			auto& motion = settings.advanced.motion;
 			switch (module) {
@@ -244,6 +255,24 @@ namespace MiiEngine {
 	ParticleEditor::~ParticleEditor() = default;
 
 	///-------------------------------------------///
+	/// エディターの表示状態を設定する
+	///-------------------------------------------///
+	void ParticleEditor::SetVisible(bool visible) { visible_ = visible; }
+
+	///-------------------------------------------///
+	/// 操作結果のメッセージとエラーの有無を記録する
+	///-------------------------------------------///
+	void ParticleEditor::SetStatus(std::string text, bool error) {
+		status_ = std::move(text);
+		error_ = error;
+	}
+
+	///-------------------------------------------///
+	/// エディターが表示されているかを返す
+	///-------------------------------------------///
+	bool ParticleEditor::IsVisible() const { return visible_; }
+
+	///-------------------------------------------///
 	/// 初期エフェクトと編集履歴を用意する
 	///-------------------------------------------///
 	void ParticleEditor::Initialize() {
@@ -255,16 +284,6 @@ namespace MiiEngine {
 	/// エディターの表示状態を反転する
 	///-------------------------------------------///
 	void ParticleEditor::ToggleVisibility() { visible_ = !visible_; }
-
-	///-------------------------------------------///
-	/// エディターの表示状態を設定する
-	///-------------------------------------------///
-	void ParticleEditor::SetVisible(bool visible) { visible_ = visible; }
-
-	///-------------------------------------------///
-	/// エディターが表示されているかを返す
-	///-------------------------------------------///
-	bool ParticleEditor::IsVisible() const { return visible_; }
 
 	///-------------------------------------------///
 	/// プレビューの時間と発生位置を更新し、条件を満たす場合はループ再生する
@@ -315,14 +334,6 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------///
-	/// 操作結果のメッセージとエラーの有無を記録する
-	///-------------------------------------------///
-	void ParticleEditor::SetStatus(std::string text, bool error) {
-		status_ = std::move(text);
-		error_ = error;
-	}
-
-	///-------------------------------------------///
 	/// 編集履歴を消し、現在の定義を履歴の起点として記録する
 	///-------------------------------------------///
 	void ParticleEditor::ResetHistory() {
@@ -350,6 +361,7 @@ namespace MiiEngine {
 	/// 保存フォルダーから JSON ファイルを列挙して名前順に並べる
 	///-------------------------------------------///
 	void ParticleEditor::RefreshFiles() {
+		// 保存先からパーティクル定義ファイルを探す。
 		files_.clear();
 		std::error_code error;
 		for (std::filesystem::directory_iterator entry(kSaveDirectory, error), end;
@@ -502,6 +514,7 @@ namespace MiiEngine {
 	/// プレビューの再生・停止・繰り返しと発生位置の操作欄を表示する
 	///-------------------------------------------///
 	void ParticleEditor::RenderPreviewControls() {
+		// 再生ボタンの入力をプレビューの再生状態に反映する。
 		if (ImGui::Button(preview_ && !paused_ ? "一時停止" : "再生")) {
 			if (preview_ && !paused_) paused_ = true;
 			else {

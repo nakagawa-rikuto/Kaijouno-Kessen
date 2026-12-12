@@ -1,10 +1,14 @@
+///===Include===///
+// 対応するヘッダー
 #include "SelectScene.h"
 // SceneManager
 #include "Engine/System/Managers/SceneManager.h"
 // Service
 #include "Service/PostEffect.h"
 #include "Service/DeltaTime.h"
+// 数学
 #include "Math/TransformationMath.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <iterator>
 
@@ -18,14 +22,14 @@ namespace {
 	};
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// デストラクタ
 ///-------------------------------------------///
 SelectScene::~SelectScene() {
 	oceanGround_.reset();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化
 ///-------------------------------------------///
 void SelectScene::Initialize() {
@@ -44,12 +48,12 @@ void SelectScene::Initialize() {
 	// 水面越しに仮モデルが見える位置から始める。
 	defaultCamera_->SetTranslate({ 0.0f, 10.0f, -24.0f });
 	defaultCamera_->SetRotate(Math::EulerToQuaternion({ 15.0f, 0.0f, 0.0f }));
-	defaultCamera_->SetForY(0.75f);
+	defaultCamera_->SetForY(kCameraFieldOfView);
 	defaultCamera_->Update();
 	oceanGround_->Update();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新
 ///-------------------------------------------///
 void SelectScene::Update() {
@@ -58,14 +62,14 @@ void SelectScene::Update() {
 	ImGui::Begin("SelectScene");
 
 	if (ImGui::Button("水上から見る")) {
-		defaultCamera_->SetNearClip(0.1f);
+		defaultCamera_->SetNearClip(kPreviewNearClip);
 		defaultCamera_->SetTranslate({0.0f, 8.0f, -24.0f});
 		defaultCamera_->SetRotate(Math::EulerToQuaternion({18.0f, 0.0f, 0.0f}));
 		defaultCamera_->Update();
 	}
 	ImGui::SameLine();
 	if (ImGui::Button("水中から見上げる")) {
-		defaultCamera_->SetNearClip(0.1f);
+		defaultCamera_->SetNearClip(kPreviewNearClip);
 		defaultCamera_->SetTranslate({0.0f, -2.0f, -12.0f});
 		defaultCamera_->SetRotate(Math::EulerToQuaternion({-57.0f, 0.0f, 0.0f}));
 		defaultCamera_->Update();
@@ -73,7 +77,7 @@ void SelectScene::Update() {
 	ImGui::SameLine();
 	if (ImGui::Button("水面の境目を見る")) {
 		// ニア面を波面と交差させ、水上と水中を一画面に入れる。
-		defaultCamera_->SetNearClip(2.5f);
+		defaultCamera_->SetNearClip(kSurfacePreviewNearClip);
 		defaultCamera_->SetTranslate({0.0f, 0.0f, -12.0f});
 		defaultCamera_->SetRotate(Math::EulerToQuaternion({1.0f, 0.0f, 0.0f}));
 		defaultCamera_->Update();
@@ -129,6 +133,9 @@ void SelectScene::Update() {
 	}
 }
 
+///-------------------------------------------///
+/// 選択シーンに浮遊する箱を追加する。
+///-------------------------------------------///
 void SelectScene::AddFloatingBox() {
 	const std::size_t index = floatingBoxes_.size();
 	auto& box = floatingBoxes_.emplace_back();
@@ -138,6 +145,9 @@ void SelectScene::AddFloatingBox() {
 	ResetFloatingBox(box, index);
 }
 
+///-------------------------------------------///
+/// 列の配置に合わせて箱の位置と浮力の状態を初期化する。
+///-------------------------------------------///
 void SelectScene::ResetFloatingBox(FloatingBox& box, std::size_t index) {
 	// 波の横幅に沿う列に並べ、5 個ごとに次の列へ進む。
 	constexpr float offsetsZ[]{0.0f, 5.0f, -5.0f, 10.0f, -10.0f};
@@ -151,7 +161,11 @@ void SelectScene::ResetFloatingBox(FloatingBox& box, std::size_t index) {
 	box.model.Update();
 }
 
+///-------------------------------------------///
+/// 箱の配置範囲に合わせて海面に波を発生させる。
+///-------------------------------------------///
 void SelectScene::EmitWaveAcrossBoxes() {
+	// 浮遊する箱を囲む XZ 平面上の範囲を求める。
 	const auto& first = floatingBoxes_.front().transform.translate;
 	float minX = first.x;
 	float maxX = first.x;
@@ -164,6 +178,8 @@ void SelectScene::EmitWaveAcrossBoxes() {
 		minZ = (std::min)(minZ, position.z);
 		maxZ = (std::max)(maxZ, position.z);
 	}
+
+	// 波が箱の手前から全体を通過するように幅と寿命を決める。
 	constexpr float approach = 10.0f;
 	MiiEngine::DirectionalOceanWaveSettings wave;
 	wave.width = (std::max)(wave.width, (maxZ - minZ + kBoxSize.z) / 0.65f);
@@ -171,7 +187,7 @@ void SelectScene::EmitWaveAcrossBoxes() {
 	oceanGround_->EmitDirectionalWave({minX - approach, 0.0f, (minZ + maxZ) * 0.5f}, wave);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 描画
 ///-------------------------------------------///
 void SelectScene::Draw() {

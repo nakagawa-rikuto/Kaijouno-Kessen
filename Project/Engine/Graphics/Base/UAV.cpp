@@ -1,7 +1,19 @@
+///===Include===///
+// 対応するヘッダー
 #include "UAV.h"
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Getter
+	///-------------------------------------------///
+	D3D12_UNORDERED_ACCESS_VIEW_DESC UAV::GetUAVDesc() const { return desc_; }
+
+	///-------------------------------------------///
+	/// 内部で保持している ID3D12Resource の生ポインタを取得します。
+	///-------------------------------------------///
+	ID3D12Resource* UAV::GetResource() const { return resource_; }
+
+	///-------------------------------------------///
 	/// UAVの生成処理
 	///-------------------------------------------///
 	void UAV::Create(ID3D12Device* device, ID3D12Resource* targetResource, UINT numElements, UINT structureByteStride, D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle) {
@@ -21,7 +33,7 @@ namespace MiiEngine {
 		device->CreateUnorderedAccessView(resource_, nullptr, &desc_, cpuHandle);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 2DテクスチャとしてUAVを生成する処理
 	///-------------------------------------------///
 	void UAV::CreateAsTexture2D(ID3D12Device* device, ID3D12Resource* targetResource, DXGI_FORMAT format, D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle) {
@@ -37,10 +49,4 @@ namespace MiiEngine {
 		// UAVの作成
 		device->CreateUnorderedAccessView(resource_, nullptr, &desc_, cpuHandle);
 	}
-
-	///-------------------------------------------/// 
-	/// Getter
-	///-------------------------------------------///
-	D3D12_UNORDERED_ACCESS_VIEW_DESC UAV::GetUAVDesc() const { return desc_; }
-	ID3D12Resource* UAV::GetResource() const { return resource_; }
 }

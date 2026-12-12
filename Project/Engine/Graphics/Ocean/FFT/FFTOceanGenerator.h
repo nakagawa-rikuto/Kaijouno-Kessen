@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 #include "Engine/Graphics/Ocean/FFT/FFTOceanBase.h"
 #include "Engine/Graphics/Ocean/FFT/FFTOceanCompute.h"
@@ -86,69 +87,37 @@ namespace MiiEngine {
 		/// </summary>
 		bool LoadPresetIfExists(const std::string& name);
 
-	public: /// ===Getter=== ///
-		/// <summary>
-		/// FFT 計算パラメータへの参照を返す。
-		/// </summary>
+	public: ///===Setter===///
+		// 海面描画に使うカメラを設定する。
+		void SetCamera(CameraCommon* camera);
+		// 海面メッシュの移動量を設定する。
+		void SetTranslate(const Vector3& translate);
+		// 海面メッシュの回転を設定する。
+		void SetRotate(const Quaternion& rotate);
+		// 海面メッシュの拡大率を設定する。
+		void SetScale(const Vector3& scale);
+		// 海面の描画パラメータを設定する。
+		void SetOceanRenderCB(const OceanRenderCB& data);
+		// FFT 計算パラメータを設定する。
+		void SetOceanParams(const OceanParams& params);
+		// テクスチャのタイリング倍率を設定する。
+		void SetTileScale(float tileScale);
+		// 海面のサイズとメッシュの拡大率を設定する。
+		void SetSize(float size);
+		// Gerstner 波と FFT の描画方式を切り替える。
+		void SetGerstnerEnabled(bool enabled);
+
+	public: ///===Getter===///
+		// FFT 計算パラメータへの参照を返す。
 		OceanParams& GetOceanParams() const;
-
-		/// <summary>
-		/// 海面の描画パラメータへの参照を返す。
-		/// </summary>
+		// 海面の描画パラメータへの参照を返す。
 		OceanRenderCB& GetOceanRenderCB() const;
-
 		/// <summary>
 		/// 指定のワールド座標で海面の高さと水平流速を取得する。
 		/// </summary>
 		std::optional<OceanSurfaceSample> SampleSurface(const Vector2& worldXZ) const;
 
-	public: /// ===Setter=== ///
-		/// <summary>
-		/// 海面描画に使うカメラを設定する。
-		/// </summary>
-		void SetCamera(CameraCommon* camera);
-
-		/// <summary>
-		/// 海面メッシュの移動量を設定する。
-		/// </summary>
-		void SetTranslate(const Vector3& translate);
-
-		/// <summary>
-		/// 海面メッシュの回転を設定する。
-		/// </summary>
-		void SetRotate(const Quaternion& rotate);
-
-		/// <summary>
-		/// 海面メッシュの拡大率を設定する。
-		/// </summary>
-		void SetScale(const Vector3& scale);
-
-		/// <summary>
-		/// 海面の描画パラメータを設定する。
-		/// </summary>
-		void SetOceanRenderCB(const OceanRenderCB& data);
-
-		/// <summary>
-		/// FFT 計算パラメータを設定する。
-		/// </summary>
-		void SetOceanParams(const OceanParams& params);
-
-		/// <summary>
-		/// テクスチャのタイリング倍率を設定する。
-		/// </summary>
-		void SetTileScale(float tileScale);
-
-		/// <summary>
-		/// 海面のサイズとメッシュの拡大率を設定する。
-		/// </summary>
-		void SetSize(float size);
-
-		/// <summary>
-		/// Gerstner 波と FFT の描画方式を切り替える。
-		/// </summary>
-		void SetGerstnerEnabled(bool enabled);
-
-	private:
+	private: ///===メンバ変数===///
 
 		// グリッドサイズ
 		int gridSize_ = 256;
@@ -206,7 +175,7 @@ namespace MiiEngine {
 		char presetName_[64] = "OceanPreset";
 		std::string presetStatus_;
 
-	private:
+	private: ///===メンバ関数===///
 		/// <summary>
 		/// XZ 平面上の格子の頂点を作り、頂点バッファに格納する。
 		/// </summary>

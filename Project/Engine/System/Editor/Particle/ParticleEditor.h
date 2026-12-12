@@ -1,6 +1,9 @@
 #pragma once
 #ifdef USE_IMGUI
+///===Include===///
+// 関連ヘッダー
 #include "ParticleHistory.h"
+// C++ 標準ライブラリ
 #include <array>
 #include <filesystem>
 #include <memory>
@@ -46,17 +49,15 @@ namespace MiiEngine {
 		/// </summary>
 		void ToggleVisibility();
 
-		/// <summary>
-		/// エディターの表示状態を設定する。
-		/// </summary>
+	public: ///===Setter===///
+		// エディターの表示状態を設定する。
 		void SetVisible(bool visible);
 
-		/// <summary>
-		/// エディターが表示されているかを返す。
-		/// </summary>
+	public: ///===Getter===///
+		// エディターが表示されているかを返す。
 		bool IsVisible() const;
 
-	private:
+	private: ///===メンバ変数===///
 		static constexpr const char* kSaveDirectory = "Resource/Json/Particles";
 		ParticleEffectDefinition effect_;
 		std::optional<ParticleEffectDefinition> original_;
@@ -79,6 +80,7 @@ namespace MiiEngine {
 		std::string status_;
 		bool error_ = false;
 
+	private: ///===メンバ関数===///
 		/// <summary>
 		/// 新規エフェクトの既定値を設定し、選択と履歴を初期化する。
 		/// </summary>
@@ -99,9 +101,7 @@ namespace MiiEngine {
 		/// </summary>
 		void Save(bool overwrite = false);
 
-		/// <summary>
-		/// 操作結果のメッセージとエラーの有無を記録する。
-		/// </summary>
+		// 操作結果のメッセージとエラーの有無を記録する。
 		void SetStatus(std::string text, bool error = false);
 
 		/// <summary>

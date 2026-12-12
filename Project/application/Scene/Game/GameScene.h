@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Scene/IScene.h"
 // Entity
 #include "application/Game/Entity/Player/Player.h"
@@ -9,13 +10,19 @@
 // State
 #include "State/Base/GameSceneFadeState.h"
 
-///=====================================================/// 
+///=====================================================///
 /// ゲームシーン
 ///=====================================================///
 class GameScene : public MiiEngine::IScene {
-public:/// ===メンバ関数=== ///
-
+public:
+	/// <summary>
+	/// コンストラクタ
+	/// </summary>
 	GameScene();
+
+	/// <summary>
+	/// デストラクタ
+	/// </summary>
 	~GameScene();
 
 	/// <summary>
@@ -39,7 +46,7 @@ public:/// ===メンバ関数=== ///
 	/// <param name="newState">新しいフェード状態へのユニークポインタ。</param>
 	void ChangState(std::unique_ptr<GameSceneFadeState> newState);
 
-public: /// ===Getter=== ///
+public: ///===Getter===///
 	// Playerの取得
 	Player* GetPlayer() const { return player_.get(); }
 	// Enemyの取得
@@ -47,9 +54,12 @@ public: /// ===Getter=== ///
 	// Camera 取得
 	MiiEngine::FollowCamera* GetCamera() const { return camera_.get(); }
 
-private:/// ===メンバ変数=== ///
+private: ///===メンバ変数===///
+	// プレイヤーとボスの初期配置
+	static constexpr Vector3 kPlayerSpawnPosition{ 0.0f, 2.0f, -30.0f };
+	static constexpr Vector3 kBossSpawnPosition{ 0.0f, 8.0f, 30.0f };
 
-	/// ===Classの宣言=== /// 
+	/// ===Classの宣言=== ///
 	// Camera
 	std::unique_ptr<MiiEngine::FollowCamera> camera_;
 	// Player
@@ -64,14 +74,17 @@ private:/// ===メンバ変数=== ///
 	/// ===変数の宣言=== ///
 	// カメラ情報
 	struct CameraInfo {
-		Quaternion rotate = { 0.372f, 0.0f, 0.0f, 1.055f };
+		Vector3 orbitingOffset = { 0.0f, 2.0f, -40.0f };
+		float followSpeed = 1.0f;
+		Vector3 openingPosition = { 0.0f, 150.0f, -140.0f };
+		Quaternion openingRotation = { 0.5f, 0.0f, 0.0f, 1.1f };
 	};
 	CameraInfo cameraInfo_;
 
 	// ライトの情報
 	MiiEngine::LightInfo lightInfo_;
 
-private: /// ===メンバ関数=== ///
+private: ///===メンバ関数===///
 
 	/// <summary>
 	/// カメラの初期設定

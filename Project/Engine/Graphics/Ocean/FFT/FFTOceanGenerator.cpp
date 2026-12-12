@@ -1,4 +1,7 @@
+///===Include===///
+// 対応するヘッダー
 #include "FFTOceanGenerator.h"
+// 関連ヘッダー
 #include "FFTOceanPreset.h"
 // CameraCommon
 #include "Engine/Camera/Base/CameraCommon.h"
@@ -14,10 +17,79 @@
 // Math
 #include "Math/MatrixMath.h"
 #ifdef USE_IMGUI
+// 外部ライブラリ・Windows SDK
 #include <imgui.h>// ImGui
 #endif // USE_IMGUI
 
 namespace MiiEngine {
+	///-------------------------------------------///
+	/// Gerstner 波と FFT の描画方式を切り替える
+	///-------------------------------------------///
+	void FFTOceanGenerator::SetGerstnerEnabled(bool enabled) {
+		if (useGerstner_ != enabled) {
+			useGerstner_ = enabled;
+			if (base_) {
+				base_->ResetFoam();
+				base_->ResetFFTSurfaceSamples();
+			}
+			waveEvents_.clear();
+			ripplenInjections_.clear();
+		}
+	}
+
+	///-------------------------------------------///
+	/// 海面描画に使うカメラを設定する
+	///-------------------------------------------///
+	void FFTOceanGenerator::SetCamera(CameraCommon* camera) { base_->SetCamera(camera); }
+
+	///-------------------------------------------///
+	/// 海面メッシュの移動量を設定する
+	///-------------------------------------------///
+	void FFTOceanGenerator::SetTranslate(const Vector3& translate) { transform_.translate = translate; }
+
+	///-------------------------------------------///
+	/// 海面メッシュの回転を設定する
+	///-------------------------------------------///
+	void FFTOceanGenerator::SetRotate(const Quaternion& rotate) { transform_.rotate = rotate; }
+
+	///-------------------------------------------///
+	/// 海面メッシュの拡大率を設定する
+	///-------------------------------------------///
+	void FFTOceanGenerator::SetScale(const Vector3& scale) { transform_.scale = scale; }
+
+	///-------------------------------------------///
+	/// 海面の描画パラメータを設定する
+	///-------------------------------------------///
+	void FFTOceanGenerator::SetOceanRenderCB(const OceanRenderCB& data) { base_->SetOceanRenderCB(data); }
+
+	///-------------------------------------------///
+	/// FFT 計算パラメータを設定する
+	///-------------------------------------------///
+	void FFTOceanGenerator::SetOceanParams(const OceanParams& params) { compute_->SetOceanParams(params); }
+
+	///-------------------------------------------///
+	/// テクスチャのタイリング倍率を設定する
+	///-------------------------------------------///
+	void FFTOceanGenerator::SetTileScale(float tileScale) { base_->SetTileScale(tileScale); }
+
+	///-------------------------------------------///
+	/// 海面のサイズとメッシュの拡大率を設定する
+	///-------------------------------------------///
+	void FFTOceanGenerator::SetSize(float size) {
+		base_->SetSize(size);
+		transform_.scale = { size, 1.0f, size }; // サイズに合わせてスケールも更新
+	}
+
+	///-------------------------------------------///
+	/// FFT 計算パラメータへの参照を返す
+	///-------------------------------------------///
+	OceanParams& FFTOceanGenerator::GetOceanParams() const { return compute_->GetOceanParams(); }
+
+	///-------------------------------------------///
+	/// 海面の描画パラメータへの参照を返す
+	///-------------------------------------------///
+	OceanRenderCB& FFTOceanGenerator::GetOceanRenderCB() const { return base_->GetOceanRenderCB(); }
+
 	///-------------------------------------------///
 	/// 頂点・インデックスバッファのマップを解除してリソースを解放する
 	///-------------------------------------------///
@@ -69,7 +141,8 @@ namespace MiiEngine {
 		CreateIndexBuffer(device);
 
 		// ワールド行列の初期化
-		SetTileScale(1.0f);
+		constexpr float kInitialTileScale = 1.0f;
+		SetTileScale(kInitialTileScale);
 	}
 
 	///-------------------------------------------///
@@ -77,6 +150,7 @@ namespace MiiEngine {
 	///-------------------------------------------///
 	void FFTOceanGenerator::Update() {
 		float deltaTime = Service::DeltaTime::GetDeltaTime();
+
 		// ワールド行列を更新してBaseに渡す
 		UpdateWorldMatrix();
 		base_->ReadFFTSurfaceSamples();
@@ -359,7 +433,10 @@ namespace MiiEngine {
 	///-------------------------------------------///
 	void FFTOceanGenerator::AddRipple(const Vector3& worldPos, float radius, float strength) {
 		if (useGerstner_) {
-			EmitWave(worldPos, radius * 3.0f, strength, 6.0f, 2.0f);
+			constexpr float kWavelengthScale = 3.0f;
+			constexpr float kWaveSpeed = 6.0f;
+			constexpr float kWaveLifetime = 2.0f;
+			EmitWave(worldPos, radius * kWavelengthScale, strength, kWaveSpeed, kWaveLifetime);
 			return;
 		}
 
@@ -441,78 +518,10 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------///
-	/// Gerstner 波と FFT の描画方式を切り替える
-	///-------------------------------------------///
-	void FFTOceanGenerator::SetGerstnerEnabled(bool enabled) {
-		if (useGerstner_ != enabled) {
-			useGerstner_ = enabled;
-			if (base_) {
-				base_->ResetFoam();
-				base_->ResetFFTSurfaceSamples();
-			}
-			waveEvents_.clear();
-			ripplenInjections_.clear();
-		}
-	}
-
-	///-------------------------------------------///
-	/// FFT 計算パラメータへの参照を返す
-	///-------------------------------------------///
-	OceanParams& FFTOceanGenerator::GetOceanParams() const { return compute_->GetOceanParams(); }
-
-	///-------------------------------------------///
-	/// 海面の描画パラメータへの参照を返す
-	///-------------------------------------------///
-	OceanRenderCB& FFTOceanGenerator::GetOceanRenderCB() const { return base_->GetOceanRenderCB(); }
-
-	///-------------------------------------------///
 	/// 指定のワールド座標で海面の高さと水平流速を取得する
 	///-------------------------------------------///
 	std::optional<OceanSurfaceSample> FFTOceanGenerator::SampleSurface(const Vector2& worldXZ) const {
 		return base_->SampleSurface(worldXZ);
-	}
-
-	///-------------------------------------------///
-	/// 海面描画に使うカメラを設定する
-	///-------------------------------------------///
-	void FFTOceanGenerator::SetCamera(CameraCommon* camera) { base_->SetCamera(camera); }
-
-	///-------------------------------------------///
-	/// 海面メッシュの移動量を設定する
-	///-------------------------------------------///
-	void FFTOceanGenerator::SetTranslate(const Vector3& translate) { transform_.translate = translate; }
-
-	///-------------------------------------------///
-	/// 海面メッシュの回転を設定する
-	///-------------------------------------------///
-	void FFTOceanGenerator::SetRotate(const Quaternion& rotate) { transform_.rotate = rotate; }
-
-	///-------------------------------------------///
-	/// 海面メッシュの拡大率を設定する
-	///-------------------------------------------///
-	void FFTOceanGenerator::SetScale(const Vector3& scale) { transform_.scale = scale; }
-
-	///-------------------------------------------///
-	/// 海面の描画パラメータを設定する
-	///-------------------------------------------///
-	void FFTOceanGenerator::SetOceanRenderCB(const OceanRenderCB& data) { base_->SetOceanRenderCB(data); }
-
-	///-------------------------------------------///
-	/// FFT 計算パラメータを設定する
-	///-------------------------------------------///
-	void FFTOceanGenerator::SetOceanParams(const OceanParams& params) { compute_->SetOceanParams(params); }
-
-	///-------------------------------------------///
-	/// テクスチャのタイリング倍率を設定する
-	///-------------------------------------------///
-	void FFTOceanGenerator::SetTileScale(float tileScale) { base_->SetTileScale(tileScale); }
-
-	///-------------------------------------------///
-	/// 海面のサイズとメッシュの拡大率を設定する
-	///-------------------------------------------///
-	void FFTOceanGenerator::SetSize(float size) {
-		base_->SetSize(size);
-		transform_.scale = { size, 1.0f, size }; // サイズに合わせてスケールも更新
 	}
 
 	///-------------------------------------------///

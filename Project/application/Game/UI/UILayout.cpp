@@ -1,8 +1,14 @@
+///===Include===///
+// 対応するヘッダー
 #include "UILayout.h"
 
+// ゲーム
 #include "application/Drawing/2d/Object2d.h"
+// エンジン
 #include "Engine/System/Managers/TextureManager.h"
+// サービス
 #include "Service/Locator.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -52,6 +58,7 @@ namespace {
 	///-------------------------------------------///
 	template <std::size_t Count>
 	std::array<float, Count> ReadVector(const Json& value) {
+		// JSON 配列からベクトルを読み取る。
 		if (!value.is_array() || value.size() != Count) {
 			throw std::invalid_argument("Invalid UI layout vector");
 		}
@@ -69,6 +76,7 @@ namespace {
 	/// テクスチャと座標・サイズ・色・回転が使用できる値か検証する
 	///-------------------------------------------///
 	bool IsValid(const Sprite& sprite) {
+		// 編集後のスプライト値が設定可能な範囲にあるか検証する。
 		const auto inRange = [](float value, float min, float max) {
 			return std::isfinite(value) && value >= min && value <= max;
 		};
@@ -119,6 +127,7 @@ bool IsCustom(std::string_view id) {
 /// 画面の種類に対応する保存用の名前を返す
 ///-------------------------------------------///
 const char* Name(Screen screen) {
+	// 画面種別に対応するレイアウト名を返す。
 	switch (screen) {
 	case Screen::Game: return "Game";
 	case Screen::Title: return "Title";
@@ -142,6 +151,7 @@ std::string Path(Screen screen) {
 /// 指定画面の既定スプライト一覧と表示条件を組み立てる
 ///-------------------------------------------///
 Layout Defaults(Screen screen) {
+	// 画面ごとの標準スプライト配置を組み立てる。
 	switch (screen) {
 	case Screen::Game:
 		return {

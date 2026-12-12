@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // ComPtr
 #include "Engine/Core/ComPtr.h"
 // PipelineType
@@ -18,13 +18,19 @@ namespace MiiEngine {
 	/// ===前方宣言=== ///
 	class DXCommon;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// CSCompiler
 	///=====================================================///
 	class CSCompiler {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		CSCompiler() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~CSCompiler();
 
 		/// <summary>
@@ -34,25 +40,19 @@ namespace MiiEngine {
 		/// <param name="type">初期化するコンピュートシェーダーパイプラインのタイプ。</param>
 		void Initialize(DXCommon* dxCommon, CSPipelineType type);
 
-	public: /// ===Getter=== ///
-		/// <summary>
-		/// カーネル名を指定してBlobを取得する
-		/// </summary>
-		/// <param name="entryPoint">カーネル関数名（例: L"InitSpectrum"）</param>
+	public: ///===Getter===///
+		// カーネル名を指定してBlobを取得する
 		IDxcBlob* GetKernel(const std::wstring& entryPoint);
-
-		/// <summary>
-		/// 登録されている全カーネル名のリストを取得する
-		/// </summary>
+		// 登録されている全カーネル名のリストを取得する
 		const std::vector<std::wstring>& GetKernelNames() const;
 
-	private:
+	private: ///===メンバ変数===///
 		// カーネル名 → Blob のマップ
 		std::unordered_map<std::wstring, ComPtr<IDxcBlob>> kernels_;
 		// 登録順を保持するリスト（ディスパッチ順管理用）
 		std::vector<std::wstring> kernelNames_;
 
-	private:
+	private: ///===メンバ関数===///
 		/// <summary>
 		/// シェーダーカーネルをコンパイルします。
 		/// </summary>

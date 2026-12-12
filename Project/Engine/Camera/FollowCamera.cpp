@@ -1,25 +1,30 @@
+///===Include===///
+// 対応するヘッダー
 #include "FollowCamera.h"
 // Math
 #include "Math/sMath.h"
 #include "Math/EasingMath.h"
 #include "Math/MatrixMath.h"
+// サービス
 #include "Service/DeltaTime.h"
 // ImGUi
 #ifdef USE_IMGUI
+// 外部ライブラリ・Windows SDK
 #include <imgui.h>
+// サービス
 #include "Service/Input.h"
 #endif // USE_IMGUI
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
 #include <numbers>
 
 namespace MiiEngine {
 	///-------------------------------------------///
-	/// 追従対象の位置と回転への参照を解除する
+	/// デバッグ操作中のホイールズームの有効・無効を設定する。
 	///-------------------------------------------///
-	FollowCamera::~FollowCamera() {
-		targetPos_ = nullptr;
-		targetRot_ = nullptr;
+	void FollowCamera::SetDebugWheelZoomEnabled(bool enabled) {
+		debugWheelZoomEnabled_ = enabled;
 	}
 
 	///-------------------------------------------///
@@ -28,16 +33,6 @@ namespace MiiEngine {
 	void FollowCamera::SetFollowCamera(FollowCameraType type) {
 		followType_ = type;
 	}
-
-	///-------------------------------------------///
-	/// 追従処理が保持するオフセットを返す
-	///-------------------------------------------///
-	const Vector3& FollowCamera::GetOffset() const { return offset_; }
-
-	///-------------------------------------------///
-	/// 回転追従で回転を適用する前の基準オフセットを返す
-	///-------------------------------------------///
-	const Vector3& FollowCamera::GetOrbitingOffset() const { return OrbitingOffset_; }
 
 	///-------------------------------------------///
 	/// 追従対象の位置と回転を参照するためのポインターを設定する
@@ -87,6 +82,38 @@ namespace MiiEngine {
 	/// 追従対象に合わせてカメラを更新するか設定する
 	///-------------------------------------------///
 	void FollowCamera::SetFollowEnabled(bool enabled) { isFollowEnabled_ = enabled; }
+
+	///-------------------------------------------///
+	/// ロックオンの注視点が設定されているかを返す。
+	///-------------------------------------------///
+	bool FollowCamera::HasLockOnTarget() const {
+		return lockOnTarget_.has_value();
+	}
+
+	///-------------------------------------------///
+	/// 現在のロックオンの注視点への参照を返す。
+	///-------------------------------------------///
+	const std::optional<Vector3>& FollowCamera::GetLockOnTarget() const {
+		return lockOnTarget_;
+	}
+
+	///-------------------------------------------///
+	/// 追従処理が保持するオフセットを返す
+	///-------------------------------------------///
+	const Vector3& FollowCamera::GetOffset() const { return offset_; }
+
+	///-------------------------------------------///
+	/// 回転追従で回転を適用する前の基準オフセットを返す
+	///-------------------------------------------///
+	const Vector3& FollowCamera::GetOrbitingOffset() const { return OrbitingOffset_; }
+
+	///-------------------------------------------///
+	/// 追従対象の位置と回転への参照を解除する
+	///-------------------------------------------///
+	FollowCamera::~FollowCamera() {
+		targetPos_ = nullptr;
+		targetRot_ = nullptr;
+	}
 
 	///-------------------------------------------///
 	/// カメラ共通の設定と行列を初期化し、追従カメラの種別を設定する
@@ -201,6 +228,7 @@ namespace MiiEngine {
 	/// 選択した追従方式に対応する更新処理を呼び出す
 	///-------------------------------------------///
 	void FollowCamera::UpdateFollowCamera() {
+		// 追従方式に応じてカメラの位置と向きを更新する。
 		switch (followType_) {
 		case FollowCameraType::FixedOffset:
 			FollowFixedOffset();

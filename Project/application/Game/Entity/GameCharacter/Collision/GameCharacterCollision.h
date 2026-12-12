@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Collider
 #include "Engine/Collider/OBBCollider.h"
 #include "Engine/Collider/SphereCollider.h"
@@ -12,13 +12,19 @@ using MiiEngine::IsCollider;
 template<typename TCollider> requires IsCollider<TCollider>
 class GameCharacter;
 
-///=====================================================/// 
+///=====================================================///
 /// GameCharacterCollision - GameCharacter専用の衝突処理クラス
 /// GameCharacterクラスのOnCollision内で使用される
 ///=====================================================///
 class GameCharacterCollision {
 public:
+    /// <summary>
+    /// コンストラクタ。
+    /// </summary>
     GameCharacterCollision() = default;
+    /// <summary>
+    /// デストラクタ。
+    /// </summary>
     ~GameCharacterCollision() = default;
 
     //NOTE:pushBackRatioは押し戻しの比率を調整するパラメータで、0.0fから1.0fの範囲で設定します。0.0はCharacterBのみ押し戻し、1.0はCharacterAのみ押し戻し、0.5は両方均等に押し戻します。
@@ -61,11 +67,12 @@ public:
 	template<typename TColliderA, typename TColliderB> requires IsCollider<TColliderA>&& IsCollider<TColliderB>
     void ProcessCollision(GameCharacter<TColliderA>* characterA, GameCharacter<TColliderB>* characterB, const float pushBackRatio = 1.0f);
 
-private:
+private: ///===メンバ変数===///
 
     // 定数定義
 	const float EPSILON_ = 1e-6f;
 
+private: ///===メンバ関数===///
     /// <summary>
     /// 2点間の方向ベクトルを計算する共通処理。
     /// 距離が epsilon 未満の場合は fallbackDirection を採用する。
@@ -90,12 +97,7 @@ private:
     /// <returns>overlapが正で実際に押し戻しを適用した場合はtrue。</returns>
     bool ApplyPushBack(Vector3& posA, Vector3& posB, const Vector3& direction, float overlap, float pushBackRatio) const;
 
-    /// <summary>
-    /// GameCharacter からコライダーの種類 (ColliderType) を取得
-    /// </summary>
-    /// <typeparam name="TCollider">キャラクターが使用するコライダーの型。</typeparam>
-    /// <param name="character">TCollider 型のコライダーを持つ GameCharacter へのポインター。対象のキャラクターを指定します。</param>
-    /// <returns>指定したキャラクターに関連付けられた ColliderType を返します。</returns>
+    // GameCharacter からコライダーの種類 (ColliderType) を取得 <typeparam name="TCollider">キャラクターが使用するコライダーの型。</typeparam>
     template<typename TCollider> requires IsCollider<TCollider>
     MiiEngine::ColliderType GetColliderTypeFromCharacter(GameCharacter<TCollider>* character) const;
 

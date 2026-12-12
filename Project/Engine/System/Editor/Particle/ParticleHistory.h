@@ -1,5 +1,8 @@
 #pragma once
+///===Include===///
+// エンジン
 #include "Engine/Graphics/Particle/ParticleDefinition.h"
+// C++ 標準ライブラリ
 #include <vector>
 
 namespace MiiEngine {
@@ -25,16 +28,6 @@ namespace MiiEngine {
 		void PushState(const ParticleEffectDefinition& state);
 
 		/// <summary>
-		/// 履歴を 1 つ前へ戻せるかを返す。
-		/// </summary>
-		bool CanUndo() const;
-
-		/// <summary>
-		/// 履歴を 1 つ先へ進められるかを返す。
-		/// </summary>
-		bool CanRedo() const;
-
-		/// <summary>
 		/// 履歴を 1 つ前へ戻し、その時点のエフェクト定義を返す。
 		/// </summary>
 		ParticleEffectDefinition Undo();
@@ -49,7 +42,13 @@ namespace MiiEngine {
 		/// </summary>
 		void ClearHistory();
 
-	private:
+	public: ///===Getter===///
+		// 履歴を 1 つ前へ戻せるかを返す。
+		bool CanUndo() const;
+		// 履歴を 1 つ先へ進められるかを返す。
+		bool CanRedo() const;
+
+	private: ///===メンバ変数===///
 		static constexpr size_t kMaxHistorySize_ = 50;
 
 		// 履歴のリスト

@@ -1,6 +1,8 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// 関連ヘッダー
 #include "Base/CameraCommon.h"
+// C++ 標準ライブラリ
 #include <optional>
 
 namespace MiiEngine {
@@ -48,80 +50,39 @@ namespace MiiEngine {
 		/// </summary>
 		void DebugUpdate() override;
 
-		/// <summary>
-		/// 追従位置を計算する方式を切り替える。
-		/// </summary>
-		/// <param name="type">設定するフォローカメラの種類（FollowCameraType 型）。</param>
+	public: ///===Setter===///
+		// 追従位置を計算する方式を切り替える。
 		void SetFollowCamera(FollowCameraType type);
-
-	public: /// ===Getter=== ///
-		/// <summary>
-		/// 追従処理が保持するオフセットを返す。
-		/// </summary>
-		const Vector3& GetOffset() const;
-
-		/// <summary>
-		/// 回転追従で回転を適用する前の基準オフセットを返す。
-		/// </summary>
-		const Vector3& GetOrbitingOffset() const;
-
-		/// <summary>
-		/// ロックオンの注視点が設定されているかを返す。
-		/// </summary>
-		bool HasLockOnTarget() const { return lockOnTarget_.has_value(); }
-
-		/// <summary>
-		/// 現在のロックオンの注視点への参照を返す。
-		/// </summary>
-		const std::optional<Vector3>& GetLockOnTarget() const { return lockOnTarget_; }
-
-	public:/// ===Setter=== ///
-		/// <summary>
-		/// 追従対象の位置と回転を参照するためのポインターを設定する。
-		/// </summary>
+		// 追従対象の位置と回転を参照するためのポインターを設定する。
 		void SetTarget(Vector3* position, Quaternion* rotation);
-
-		/// <summary>
-		/// 注視点の設定または解除を行い、新しくロックオンしたときの方位を記録する。
-		/// </summary>
+		// 注視点の設定または解除を行い、新しくロックオンしたときの方位を記録する。
 		void SetLockOnTarget(const std::optional<Vector3>& position);
-
-		/// <summary>
-		/// 通常の追従に使う基準オフセットを設定する。
-		/// </summary>
+		// 通常の追従に使う基準オフセットを設定する。
 		void SetOffset(const Vector3& offset);
-
-		/// <summary>
-		/// 回転追従で使う基準オフセットを設定する。
-		/// </summary>
+		// 回転追従で使う基準オフセットを設定する。
 		void SetOrbitingOffset(const Vector3& offset);
-
-		/// <summary>
-		/// 追従位置の補間係数を設定する。
-		/// </summary>
+		// 追従位置の補間係数を設定する。
 		void SetFollowSpeed(float speed);
-
-		/// <summary>
-		/// 追従時の回転の補間係数を設定する。
-		/// </summary>
+		// 追従時の回転の補間係数を設定する。
 		void SetLerpSpeed(float speed);
-
-		/// <summary>
-		/// 回転追従や見下ろし追従に使うスティック入力を保存する。
-		/// </summary>
+		// 回転追従や見下ろし追従に使うスティック入力を保存する。
 		void SetStick(const Vector2& stickValue);
-
-		/// <summary>
-		/// 追従対象に合わせてカメラを更新するか設定する。
-		/// </summary>
+		// 追従対象に合わせてカメラを更新するか設定する。
 		void SetFollowEnabled(bool enabled);
+		// デバッグ操作中のホイールズームの有効・無効を設定する。
+		void SetDebugWheelZoomEnabled(bool enabled);
 
-		/// <summary>
-		/// デバッグ操作中のホイールズームの有効・無効を設定する。
-		/// </summary>
-		void SetDebugWheelZoomEnabled(bool enabled) { debugWheelZoomEnabled_ = enabled; }
+	public: ///===Getter===///
+		// 追従処理が保持するオフセットを返す。
+		const Vector3& GetOffset() const;
+		// 回転追従で回転を適用する前の基準オフセットを返す。
+		const Vector3& GetOrbitingOffset() const;
+		// ロックオンの注視点が設定されているかを返す。
+		bool HasLockOnTarget() const;
+		// 現在のロックオンの注視点への参照を返す。
+		const std::optional<Vector3>& GetLockOnTarget() const;
 
-	private:/// ===変数=== ///
+	private: ///===メンバ変数===///
 		// 回転追従とロックオン中に保つカメラの最低高度
 		static constexpr float kMinCameraHeight_ = 0.5f;
 
@@ -142,7 +103,7 @@ namespace MiiEngine {
 		bool isFollowEnabled_ = true; // 追従処理の有効設定
 		bool debugWheelZoomEnabled_ = true;
 
-	private:
+	private: ///===メンバ関数===///
 		/// <summary>
 		/// 選択した追従方式に対応する更新処理を呼び出す。
 		/// </summary>

@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // OBB
 #include <Engine/Collider/OBBCollider.h>
 
@@ -51,27 +51,21 @@ public:
 	/// <param name="parent">親として設定するボスエネミーへのポインター。</param>
 	void SetUpParent(BossEnemy* parent);
 
-public: /// ===衝突処理=== ///
 	/// <summary>
 	/// 衝突通知を受け取るインターフェース用の空実装。
 	/// </summary>
 	/// <param name="collider">衝突した相手の Collider オブジェクトを指すポインター。</param>
 	void OnCollision(MiiEngine::Collider* collider) override;
 
-public: /// ===Getter=== ///
-	/// <summary>
-	/// 武器モデルのワールド位置を返す。
-	/// </summary>
-	/// <returns>ワールド座標系での平行移動を表すVector3への定数参照。</returns>
-	const Vector3& GetWorldTranslate() const { return object3d_->GetWorldTranslate(); }
-
-public: /// ===Setter=== ///
-	/// <summary>
-	/// 武器の衝突判定・軌跡・表示をまとめて切り替える。
-	/// </summary>
+public: ///===Setter===///
+	// 武器の衝突判定・軌跡・表示をまとめて切り替える。
 	void SetActive(bool flag);
 
-private: /// ===メンバ変数=== ///
+public: ///===Getter===///
+	// 武器モデルのワールド位置を返す。
+	const Vector3& GetWorldTranslate() const { return object3d_->GetWorldTranslate(); }
+
+private: ///===メンバ変数===///
 	// BossEnemy
 	BossEnemy* bossEnemy_ = nullptr;
 	// Colliderのアクティブ

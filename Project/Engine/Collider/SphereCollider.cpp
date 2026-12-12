@@ -1,10 +1,26 @@
+///===Include===///
+// 対応するヘッダー
 #include "SphereCollider.h"
 #ifdef USE_IMGUI
+// 関連ヘッダー
 #include "imgui.h"
 #endif // USE_IMGUI
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Setter
+	///-------------------------------------------///
+	void SphereCollider::SetRadius(const float& radius) { sphere_.radius = radius; }
+
+	///-------------------------------------------///
+	/// Getter
+	///-------------------------------------------///
+	// Radius
+	Sphere SphereCollider::GetSphere() const {
+		return sphere_;
+	}
+
+	///-------------------------------------------///
 	/// 初期化
 	///-------------------------------------------///
 	void SphereCollider::Initialize() {
@@ -15,7 +31,7 @@ namespace MiiEngine {
 		Collider::Initialize();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 更新
 	///-------------------------------------------///
 	void SphereCollider::Update() {
@@ -33,7 +49,7 @@ namespace MiiEngine {
 		Collider::Update();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画
 	///-------------------------------------------///
 	void SphereCollider::Draw(BlendMode mode) {
@@ -49,7 +65,7 @@ namespace MiiEngine {
 		Collider::Draw(mode);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 情報
 	///-------------------------------------------///
 	void SphereCollider::Information() {
@@ -60,21 +76,8 @@ namespace MiiEngine {
 	#endif // USE_IMGUI
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 衝突処理
 	///-------------------------------------------///
 	void SphereCollider::OnCollision(Collider* collider) { collider; }
-
-	///-------------------------------------------/// 
-	/// Setter
-	///-------------------------------------------///
-	void SphereCollider::SetRadius(const float& radius) { sphere_.radius = radius; }
-
-	///-------------------------------------------/// 
-	/// Getter
-	///-------------------------------------------///
-	// Radius
-	Sphere SphereCollider::GetSphere() const {
-		return sphere_;
-	}
 }

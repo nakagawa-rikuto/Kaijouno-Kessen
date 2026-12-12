@@ -1,6 +1,8 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/DataInfo/ColliderData.h"
+// 数学
 #include "Math/sMath.h"
 
 namespace MiiEngine {
@@ -10,13 +12,19 @@ namespace MiiEngine {
 	class AABBCollider;
 	class OBBCollider;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// ColliderCollision
 	///=====================================================///
 	class ColliderCollision {
 	public:
 
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		ColliderCollision() = default;
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~ColliderCollision() = default;
 
 		/// <summary>
@@ -28,7 +36,7 @@ namespace MiiEngine {
 		/// <param name="pushBackRatio">AとBの質量比。0.0f~1.0fの範囲で、0.0fはAだけが動く, 0.5fは等質量, 1.0fはBだけが動きことを意味します。</param>
 		void ProcessCollision(Collider* colliderA, Collider* colliderB, float pushBackRatio = 0.5f);
 
-	private:
+	private: ///===メンバ変数===///
 
 		// 定数定義
 		const float EPSILON = 1e-6f;
@@ -39,7 +47,7 @@ namespace MiiEngine {
 			float depth;       // 侵入深度
 		};
 
-	private:
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// 異なるタイプの2つのコライダー間の衝突を処理します。衝突応答は ColliderType に基づいて決定され、必要に応じてコライダーの状態（位置・速度など）を変更します。

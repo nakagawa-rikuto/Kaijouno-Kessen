@@ -1,4 +1,7 @@
+///===Include===///
+// 対応するヘッダー
 #include "GameSceneGameOverAnimationState.h"
+// サービス
 #include "Service/Audio.h"
 // GameScene
 #include "application/Scene/Game/GameScene.h"
@@ -9,14 +12,14 @@
 // State
 #include "GameSceneExitState.h"
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// デストラクタ
 ///-------------------------------------------///
 GameSceneGameOverAnimationState::~GameSceneGameOverAnimationState() {
 	gameOverAnimation_.reset();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化処理
 ///-------------------------------------------///
 void GameSceneGameOverAnimationState::Enter(GameScene* gameScene) {
@@ -30,7 +33,7 @@ void GameSceneGameOverAnimationState::Enter(GameScene* gameScene) {
 	gameOverAnimation_->Initialize(gameScene_->GetCamera());
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新処理
 ///-------------------------------------------///
 void GameSceneGameOverAnimationState::Update() {
@@ -39,13 +42,15 @@ void GameSceneGameOverAnimationState::Update() {
 
 	// EnemyManagerの更新
 	gameScene_->GetEnemy()->UpdateAnimation();
+
 	// Playerの更新
 	gameScene_->GetPlayer()->Update();
 
 	// アニメーション完了を確認
 	if (gameOverAnimation_->IsCompleted() && !isTransitionStarted_) {
 		// シーンマネージャーでフェードインを開始
-		sceneManager_->StartFadeOut(TransitionType::BlackOut, 1.0f);
+		constexpr float kFadeOutDuration = 1.0f;
+		sceneManager_->StartFadeOut(TransitionType::BlackOut, kFadeOutDuration);
 		isTransitionStarted_ = true;
 	}
 
@@ -56,7 +61,7 @@ void GameSceneGameOverAnimationState::Update() {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 描画処理
 ///-------------------------------------------///
 void GameSceneGameOverAnimationState::Draw() {
@@ -64,7 +69,7 @@ void GameSceneGameOverAnimationState::Draw() {
 	gameOverAnimation_->Draw();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 終了処理
 ///-------------------------------------------///
 void GameSceneGameOverAnimationState::Finalize() {

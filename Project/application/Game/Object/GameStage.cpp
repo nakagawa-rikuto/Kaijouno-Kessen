@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "GameStage.h"
 // Service
 #include "Service/GraphicsResourceGetter.h"
@@ -6,10 +8,11 @@
 #include "Math/TransformationMath.h"
 // ImGui
 #ifdef USE_IMGUI
+// 外部ライブラリ・Windows SDK
 #include <imgui.h>
 #endif // USE_IMGUI
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// デストラクタ
 ///-------------------------------------------///
 GameStage::~GameStage() {
@@ -18,7 +21,7 @@ GameStage::~GameStage() {
 	grounds_.clear();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化　
 ///-------------------------------------------///
 void GameStage::Initialize(const std::string& levelData) {
@@ -28,7 +31,7 @@ void GameStage::Initialize(const std::string& levelData) {
 	movementArea_.InitializeBoundary(Oceans_->GetAABB().max.y);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新
 ///-------------------------------------------///
 void GameStage::Update(const Vector3& playerPosition) {
@@ -57,7 +60,7 @@ void GameStage::Update(const Vector3& playerPosition) {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 描画
 ///-------------------------------------------///
 void GameStage::Draw(MiiEngine::BlendMode mode) {
@@ -80,7 +83,7 @@ void GameStage::Draw(MiiEngine::BlendMode mode) {
 	Oceans_->Draw();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// ステージデータを読み込む関数
 ///-------------------------------------------///
 void GameStage::LoadStageData(const std::string& stageData) {
@@ -100,14 +103,18 @@ void GameStage::LoadStageData(const std::string& stageData) {
 				// Object3dの生成
 				std::unique_ptr<Ground> ground = std::make_unique<Ground>();
 				ground->GameInit(stage.fileName);
+
 				// 座標設定
 				ground->SetTranslate(stage.translation);
 				ground->SetRotate(Math::EulerToQuaternion(stage.rotation));
 				ground->SetScale(stage.scaling);
+
 				// HalfSizeの設定
 				ground->SetHalfSize(stage.colliderInfo2 * 0.5f);
+
 				// 一回更新
 				ground->Update();
+
 				// 配列に追加
 				grounds_.emplace_back(std::move(ground));
 			}
@@ -116,6 +123,7 @@ void GameStage::LoadStageData(const std::string& stageData) {
 		} else if (stage.classType == LevelData::ClassTypeLevel::Object) {
 			std::unique_ptr<StageObject> object = std::make_unique<StageObject>();
 			object->GameInit(stage.fileName);
+
 			// Transformを設定
 			object->SetTranslate(stage.translation);
 			object->SetRotate(Math::EulerToQuaternion(stage.rotation));
@@ -123,8 +131,10 @@ void GameStage::LoadStageData(const std::string& stageData) {
 			if (stage.buoyancyDensity > 0.0f && stage.colliderType == LevelData::ColliderTypeLevel::OBB) {
 				object->EnableBuoyancy(stage.colliderInfo2 * 0.5f, stage.buoyancyDensity);
 			}
+
 			// 一回更新
 			object->Update();
+
 			// 配列に追加
 			objects_.emplace_back(std::move(object));
 			continue;

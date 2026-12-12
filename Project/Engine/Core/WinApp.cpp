@@ -1,12 +1,18 @@
+///===Include===///
+// 対応するヘッダー
 #include "WinApp.h"
 // C++
 #include <string>
 // ImGui
 #ifdef USE_IMGUI
+// 外部ライブラリ・Windows SDK
 #include <imGui.h>
 #endif // USE_IMGUI
 // Debug用ImGui
 #ifdef _DEBUG
+///-------------------------------------------///
+/// Win32 のウィンドウメッセージを ImGui に渡す。
+///-------------------------------------------///
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 #endif // _DEBUG
 
@@ -14,17 +20,28 @@ namespace MiiEngine {
 	// ウィンドウクラスの名前
 	const wchar_t WinApp::kWindowClassName[] = L"DeathsDoor";
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ウィンドウの横幅の取得
 	///-------------------------------------------///
 	const int WinApp::GetWindowWidth() const { return windowWidth_; }
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ウィンドウの縦幅の取得
 	///-------------------------------------------///
 	const int WinApp::GetWindowHeight() const { return windowHeight_; }
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// ウィンドウハンドルの取得
+	///-------------------------------------------///
+	HWND WinApp::GetHwnd() const { return hwnd_; }
+
+	/// <summary>
+	/// ウィンドウクラスの取得
+	/// </summary>
+	/// <returns></returns>
+	WNDCLASS WinApp::GetWNDClass() const { return wndClass_; }
+
+	///-------------------------------------------///
 	/// ウィンドウプロージャ
 	///-------------------------------------------///
 	LRESULT WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM WPARAM, LPARAM LPARAM) {
@@ -49,7 +66,7 @@ namespace MiiEngine {
 		return DefWindowProc(hwnd, msg, WPARAM, LPARAM);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ゲームウィンドウの作成
 	///-------------------------------------------///
 	void WinApp::CreateGameWindow(const wchar_t* title, int32_t kClientWidth, int32_t kClientHeight) {
@@ -114,7 +131,7 @@ namespace MiiEngine {
 		ShowWindow(hwnd_, SW_SHOW);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ゲームウィンドウの破棄
 	///-------------------------------------------///
 	void WinApp::TerminateGameWindow() {
@@ -122,7 +139,7 @@ namespace MiiEngine {
 		UnregisterClass(wndClass_.lpszClassName, wndClass_.hInstance);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// メッセージの処理
 	///-------------------------------------------///
 	bool WinApp::ProcessMessage() {
@@ -139,15 +156,4 @@ namespace MiiEngine {
 
 		return false;
 	}
-
-	/// <summary>
-	/// ウィンドウハンドルの取得
-	/// </summary>
-	HWND WinApp::GetHwnd() const { return hwnd_; }
-
-	/// <summary>
-	/// ウィンドウクラスの取得
-	/// </summary>
-	/// <returns></returns>
-	WNDCLASS WinApp::GetWNDClass() const { return wndClass_; }
 }

@@ -1,6 +1,8 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// ゲーム
 #include <application/Game/Entity/Enemy/BossEnemy/State/Base/BossState.h>
+// 数学
 #include <Math/Vector3.h>
 #include <Math/Quaternion.h>
 
@@ -31,7 +33,7 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ変数===///
 	/// ===フェーズ=== ///
 	enum class Phase {
 		Idle,        // 非アクティブ（待機）
@@ -68,7 +70,7 @@ private:
 	// 攻撃終了フラグ
 	bool isFinished_ = false;
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// 現在位置と向き、距離から跳躍を始める位置と着地位置を設定する。
 	/// </summary>

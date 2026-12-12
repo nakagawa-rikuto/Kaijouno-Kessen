@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include <Engine/Collider/SphereCollider.h>
 
 /// ===前方宣言=== ///
@@ -61,17 +62,20 @@ public:
 	/// <param name="lifeTime">生存時間</param>
 	void Create(const Vector3& translate, float lifeTime);
 
-	/// 弾の寿命が残っているかを返す。
-	bool IsAlive() const { return info_.isAlive; }
-
-public: /// ===衝突判定=== ///
 	/// <summary>
 	/// 衝突通知を受け取るインターフェース用の空実装。
 	/// </summary>
 	/// <param name="collider">コライダー</param>
 	void OnCollision(Collider* collider) override;
 
-private: /// ===変数=== ///
+public: ///===Getter===///
+	// 弾の寿命が残っているかを返す。
+	bool IsAlive() const { return info_.isAlive; }
+
+private: ///===メンバ変数===///
+	// 弾の衝突判定に使う球の半径
+	static constexpr float kCollisionRadius = 2.0f;
+
 	/// ===基本情報=== ///
 	struct BaseInfo {
 		float lifeTime = 3.0f; // 生存時間
@@ -85,7 +89,7 @@ private: /// ===変数=== ///
 	// 生存タイマー
 	float lifeTimer_ = 0.0f;
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// 寿命タイマーを減らし、時間切れの弾を非生存状態にする。
 	/// </summary>

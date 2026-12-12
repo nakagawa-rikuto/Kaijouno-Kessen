@@ -1,19 +1,26 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // PipelineType
 #include "Engine/DataInfo/PipelineStateObjectType.h"
 // c++
 #include <d3d12.h>
+// C++ 標準ライブラリ
 #include <unordered_map>
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// InputLayout
 	///=====================================================///
 	class InputLayout {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		InputLayout() = default;
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~InputLayout() = default;
 
 		/// <summary>
@@ -22,13 +29,11 @@ namespace MiiEngine {
 		/// <param name="Type">作成するパイプラインの種類を指定します。</param>
 		void Create(PipelineType Type);
 
-		/// <summary>
-		/// インプットレイアウトの取得
-		/// </summary>
-		/// <returns></returns>
+	public: ///===Getter===///
+		// インプットレイアウトの取得
 		D3D12_INPUT_LAYOUT_DESC GetInputLayout()const;
 
-	private:
+	private: ///===メンバ変数===///
 
 		D3D12_INPUT_LAYOUT_DESC inputLayoutDesc_{}; // InputLayout
 	};

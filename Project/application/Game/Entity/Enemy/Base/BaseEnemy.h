@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // GameCharacter
 #include "application/Game/Entity/GameCharacter/GameCharacter.h"
 // c++
@@ -65,56 +65,33 @@ public:
 	/// <param name="lerpT">回転完了までの時間</param>
 	void UpdateRotationTowards(const Vector3& direction, float lerpT);
 
-public: /// ===衝突判定=== ///
 	/// <summary>
 	/// 衝突フラグを立て、キャラクター共通の衝突処理を実行する。
 	/// </summary>
 	/// <param name="collider">衝突した相手を表す Collider へのポインター。</param>
 	virtual void OnCollision(MiiEngine::Collider* collider) override;
 
-public: /// ===Getter=== ///
-	/// <summary>
-	/// 追跡対象のプレイヤーを返す。
-	/// </summary>
-	Player* GetPlayer() const { return player_; };
-
-	/// <summary>
-	/// 目標方向への回転が完了しているかを返す。
-	/// </summary>
-	bool GetIsRotationComplete() const { return isRotationComplete_; };
-
-	/// <summary>
-	/// 死亡時の初回処理が済んだかを返す。
-	/// </summary>
-	bool GetIsTentativeDeath() const { return isTentativeDeath_; };
-
-public: /// ===Setter=== ///
-	/// <summary>
-	/// 追跡対象のプレイヤーを設定する。
-	/// </summary>
+public: ///===Setter===///
+	// 追跡対象のプレイヤーを設定する。
 	void SetPlayer(Player* player) { player_ = player; };
-
-	/// <summary>
-	/// 目標方向への回転の完了状態を設定する。
-	/// </summary>
+	// 目標方向への回転の完了状態を設定する。
 	void SetIsRotationComplete(bool flag) { isRotationComplete_ = flag; };
-
-	/// <summary>
-	/// 死亡時の初回処理の完了状態を設定する。
-	/// </summary>
+	// 死亡時の初回処理の完了状態を設定する。
 	void SetIsTentativeDeath(bool flag) { isTentativeDeath_ = flag; };
-
-	/// <summary>
-	/// 無敵タイマーを設定し、無敵状態を開始する。
-	/// </summary>
+	// 無敵タイマーを設定し、無敵状態を開始する。
 	void SetInvincibleTime();
-
-	/// <summary>
-	/// コライダーを衝突判定に登録または登録解除する。
-	/// </summary>
+	// コライダーを衝突判定に登録または登録解除する。
 	void SetColliderActive(bool isActive);
 
-protected: /// ===変数の宣言=== ///
+public: ///===Getter===///
+	// 追跡対象のプレイヤーを返す。
+	Player* GetPlayer() const { return player_; };
+	// 目標方向への回転が完了しているかを返す。
+	bool GetIsRotationComplete() const { return isRotationComplete_; };
+	// 死亡時の初回処理が済んだかを返す。
+	bool GetIsTentativeDeath() const { return isTentativeDeath_; };
+
+protected: ///===メンバ変数===///
 	MiiEngine::CameraCommon* camera_ = nullptr; // カメラ
 	Player* player_ = nullptr; // Player
 
@@ -128,7 +105,7 @@ protected: /// ===変数の宣言=== ///
 	};
 	InvincibleInfo invincibleInfo_; // 無敵時間情報
 
-private:
+private: ///===メンバ変数===///
 	// 回転完了フラグ
 	bool isRotationComplete_ = false;
 };

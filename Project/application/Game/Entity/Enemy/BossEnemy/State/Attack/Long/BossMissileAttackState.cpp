@@ -1,4 +1,7 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossMissileAttackState.h"
+// サービス
 #include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
@@ -6,6 +9,7 @@
 #include "application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.h"
 // Player
 #include "application/Game/Entity/Player/Player.h"
+// 数学
 #include "Math/sMath.h"
 // C++
 #include <algorithm>

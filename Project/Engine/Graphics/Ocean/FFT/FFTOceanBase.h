@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 #include "Engine/Graphics/Base/BufferBase.h"
 #include "Engine/DataInfo/OceanData.h"
@@ -65,7 +66,15 @@ namespace MiiEngine {
 
 		// 物体の周辺だけ GPU で波面を調べ、次の更新で浮力に使う。
 		void DispatchFFTSurfaceSamples(ID3D12GraphicsCommandList* commandList);
+
+		/// <summary>
+		/// 前フレームの波高を受け取り、水平変位の時間差分と波紋から流速を求める
+		/// </summary>
 		void ReadFFTSurfaceSamples();
+
+		/// <summary>
+		/// FFT 海面の取得要求とサンプル結果を初期化する。
+		/// </summary>
 		void ResetFFTSurfaceSamples();
 
 		/// <summary>
@@ -79,69 +88,35 @@ namespace MiiEngine {
 		/// </summary>
 		void CaptureScene(ID3D12GraphicsCommandList* commandList, bool afterWater = false);
 
-	public: /// ===Getter=== ///
-		/// <summary>
-		/// 海面の描画パラメータへの参照を返す。
-		/// </summary>
-		OceanRenderCB& GetOceanRenderCB();
-
-		/// <summary>
-		/// テクスチャのタイリング倍率を返す。
-		/// </summary>
-		float GetTileScale() const;
-
-		/// <summary>
-		/// 海面のサイズを返す。
-		/// </summary>
-		float GetSize() const;
-
-	public: /// ===Setter=== ///
-		/// <summary>
-		/// 海面の描画と水面判定に使うカメラを設定する。
-		/// </summary>
+	public: ///===Setter===///
+		// 海面の描画と水面判定に使うカメラを設定する。
 		void SetCamera(CameraCommon* camera);
-
-		/// <summary>
-		/// 海面の描画パラメータを設定する。
-		/// </summary>
+		// 海面の描画パラメータを設定する。
 		void SetOceanRenderCB(const OceanRenderCB& data);
-
-		/// <summary>
-		/// 海面のワールド行列を設定する。
-		/// </summary>
+		// 海面のワールド行列を設定する。
 		void SetWorldMatrix(const Matrix4x4& world);
-
-		/// <summary>
-		/// テクスチャのタイリング倍率を設定する。
-		/// </summary>
+		// テクスチャのタイリング倍率を設定する。
 		void SetTileScale(float tileScale);
-
-		/// <summary>
-		/// 海面のサイズを設定する。
-		/// </summary>
+		// 海面のサイズを設定する。
 		void SetSize(float size);
-
-		/// <summary>
-		/// 変位マップの SRV インデックスを設定する。
-		/// </summary>
+		// 変位マップの SRV インデックスを設定する。
 		void SetDisplaceSRVIndex(uint32_t index);
-
-		/// <summary>
-		/// 法線と泡のマップの SRV インデックスを設定する。
-		/// </summary>
+		// 法線と泡のマップの SRV インデックスを設定する。
 		void SetNormalFoamSRVIndex(uint32_t index);
-
-		/// <summary>
-		/// 波紋テクスチャの SRV インデックスを設定する。
-		/// </summary>
+		// 波紋テクスチャの SRV インデックスを設定する。
 		void SetRippleSRVIndex(uint32_t index);
-
-		/// <summary>
-		/// 反射と屈折に使う環境マップの名前を設定する。
-		/// </summary>
+		// 反射と屈折に使う環境マップの名前を設定する。
 		void SetEnvironmentMapName(const std::string& name);
 
-	protected:
+	public: ///===Getter===///
+		// 海面の描画パラメータへの参照を返す。
+		OceanRenderCB& GetOceanRenderCB();
+		// テクスチャのタイリング倍率を返す。
+		float GetTileScale() const;
+		// 海面のサイズを返す。
+		float GetSize() const;
+
+	protected: ///===メンバ変数===///
 		// SRVマネージャーへのポインタ
 		SRVManager* srvManager_ = nullptr;
 
@@ -195,16 +170,24 @@ namespace MiiEngine {
 			0.25f                     // longWaveSpeed
 		};
 
-	private:
+	private: ///===メンバ変数===///
 		using SurfaceCell = std::pair<int32_t, int32_t>;
 		struct FFTCellSample {
 			OceanSurfaceSample surface;
 			Vector2 orbitalOffset;
 		};
 
+	private: ///===メンバ関数===///
+		/// <summary>
+		/// FFT の近傍サンプルから船体などが接する位置の高さと流速を補間する
+		/// </summary>
 		OceanSurfaceSample SampleFFTSurface(const Vector2& worldXZ, float meanHeight) const;
+		/// <summary>
+		/// 問い合わせ座標・GPU の出力・CPU の読み戻し用にバッファを確保する
+		/// </summary>
 		void ResizeFFTSampleBuffers(size_t count);
 
+	private: ///===メンバ変数===///
 		mutable std::set<SurfaceCell> requestedSurfaceCells_;
 		std::vector<SurfaceCell> submittedSurfaceCells_;
 		std::map<SurfaceCell, FFTCellSample> fftSurfaceCells_;
@@ -230,6 +213,7 @@ namespace MiiEngine {
 		// 2 層の位相ノイズの合成勾配の上限。各軸の補間勾配は最大で周波数の 3 倍。
 		static constexpr float kSwellBendSlopeBound_ = 0.146f;
 
+	private: ///===メンバ関数===///
 		/// <summary>
 		/// 海面の描画パラメータをマップ済みの定数バッファに書き込む。
 		/// </summary>
@@ -245,6 +229,7 @@ namespace MiiEngine {
 		/// </summary>
 		void UpdateWaterline();
 
+	private: ///===メンバ変数===///
 		TransformCB transformFrame_{};
 		float waveHeightBound_ = 0.0f;
 		float lateralDisplacement_ = 0.0f;
@@ -254,6 +239,7 @@ namespace MiiEngine {
 		bool foamHistoryValid_ = false;
 		Vector2 foamHistoryOrigin_{};
 
+	private: ///===メンバ関数===///
 		/// <summary>
 		/// 泡の履歴を交互に読み書きするテクスチャとビューを作る。
 		/// </summary>

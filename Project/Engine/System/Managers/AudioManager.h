@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Engine
 #include "Engine/Core/ComPtr.h"
 // C++
@@ -9,6 +9,7 @@
 #include <xaudio2.h> 
 // mp3の読み込み
 #include <mfapi.h>
+// 外部ライブラリ・Windows SDK
 #include <mfobjects.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
@@ -32,20 +33,25 @@ namespace MiiEngine {
 		unsigned int bufferSize;
 	};
 
-	///=====================================================/// 
+	///=====================================================///
 	/// オーディオ
 	///=====================================================///
 	class AudioManager {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		AudioManager() = default;
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~AudioManager();
 
 		/// <summary>
 		/// 初期化処理
 		/// </summary>
 		void Initialize();
-
-	public:/// ===関数=== ///
 
 		/// <summary>
 		/// 音声データの読み込み処理
@@ -72,7 +78,7 @@ namespace MiiEngine {
 		/// <param name="key">再生対象を識別する文字列キー。</param>
 		/// <param name="loop">再生をループするかどうかを示すフラグ。true の場合は繰り返し再生し、false（既定値）は一度だけ再生します。</param>
 		void Play(const std::string& key, bool loop = false);
-	
+
 		/// <summary>
 		/// サウンドの停止処理
 		/// </summary>
@@ -84,28 +90,19 @@ namespace MiiEngine {
 		/// </summary>
 		void StopAll();
 
-		/// <summary>
-		/// サウンドの音量設定処理
-		/// </summary>
-		/// <param name="key">音量を設定する対象を識別するキー文字列。</param>
-		/// <param name="volume">設定する音量値。通常は 0.0（無音）から 1.0（最大）などの範囲で指定します。</param>
+	public: ///===Setter===///
+		// サウンドの音量設定処理
 		void SetVolume(const std::string& key, float volume);
-
-		/// <summary>
-		/// サウンド全体の音量設定処理
-		/// </summary>
-		/// <param name="volume"></param>
+		// サウンド全体の音量設定処理
 		void SetVolumeAll(float volume);
-		float GetVolumeAll() const;
-
-		/// <summary>
-		/// 再生速度の設定処理
-		/// </summary>
-		/// <param name="key">ピッチを設定する対象を識別する文字列キー。</param>
-		/// <param name="pitch">設定するピッチ値（float）。</param>
+		// 再生速度の設定処理
 		void SetPitch(const std::string& key, float pitch);
 
-	private: /// ===変数=== ///
+	public: ///===Getter===///
+		// マスターボイスの全体音量を返す。
+		float GetVolumeAll() const;
+
+	private: ///===メンバ変数===///
 		ComPtr<IXAudio2> xAudio2_;
 		IXAudio2MasteringVoice* masterVoice_ = nullptr;
 		// 短い間隔で鳴る効果音を、同じ音につき最大4つまで重ねる。
@@ -115,7 +112,7 @@ namespace MiiEngine {
 		// 音声データ
 		std::unordered_map<std::string, SoundData> soundDates_;
 
-	private: /// ===関数=== ///
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// WAVファイルの読み込み処理

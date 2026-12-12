@@ -1,4 +1,6 @@
 #pragma once
+///===Include===///
+// エンジン
 #include "Engine/DataInfo/BlendModeData.h"
 /// ===前方宣言=== ///
 class BossEnemy;
@@ -40,7 +42,7 @@ public:
 	/// </summary>
 	float CalcDistToPlayer() const;
 
-protected:
+protected: ///===メンバ変数===///
 	// Bossのポインター
 	BossEnemy* boss_ = nullptr;
 };

@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Engine
 #include "Engine/Core/ComPtr.h"
 // DirectX
@@ -13,13 +13,19 @@ namespace MiiEngine {
 	/// ===前方宣言=== ///
 	class DXCommon;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// SRVManager
 	///=====================================================///
 	class SRVManager {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		SRVManager() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~SRVManager();
 
 		/// <summary>
@@ -93,25 +99,21 @@ namespace MiiEngine {
 		/// <param name="structureByteStride">各要素（構造体）のバイト単位のサイズ（ストライド）。</param>
 		void CreateSRVForStructuredBuffer(uint32_t srvIndex, ID3D12Resource* pResource, UINT numElements, UINT structureByteStride);
 
-	public:/// ===Setter=== ///
-
+	public: ///===Setter===///
 		// SRVインデックス開始番号の設定
 		void SetGraphicsRootDescriptorTable(UINT RootParameterIndex, uint32_t srvIndex);
 
-	public:/// ===Getter=== ///
+	public: ///===Getter===///
 		// Heap
 		ID3D12DescriptorHeap* GetDescriptorHeap() const;
 		// CPU
 		D3D12_CPU_DESCRIPTOR_HANDLE GetCPUDescriptorHandle(uint32_t index);
 		// GPU
 		D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDescriptorHandle(uint32_t index);
-
-	public:/// ===定数=== ///
-
 		// 最大SRV数（最大テクスチャ数）
 		static const uint32_t kMaxSRVCount_;
 
-	private:/// ===variable=== ///
+	private: ///===メンバ変数===///
 		DXCommon* dXCommon_ = nullptr; // DXCommon
 
 		// SRV用のでスクリプタサイズ

@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "ImGuiManager.h"
 // Engine
 #include "Engine/Core/WinApp.h"
@@ -17,6 +19,11 @@ namespace MiiEngine {
 	/// ImGui 管理クラスを破棄する
 	///-------------------------------------------///
 	ImGuiManager::~ImGuiManager() = default;
+
+	///-------------------------------------------///
+	/// ImGui で描画するシーンビューへのポインターを設定する
+	///-------------------------------------------///
+	void ImGuiManager::SetSceneView(SceneView* sceneView) { sceneView_ = sceneView; }
 
 	///-------------------------------------------///
 	/// ImGui と Win32・Direct3D 12 のバックエンドを初期化し、日本語フォントを用意する
@@ -126,11 +133,6 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------///
-	/// ImGui で描画するシーンビューへのポインターを設定する
-	///-------------------------------------------///
-	void ImGuiManager::SetSceneView(SceneView* sceneView) { sceneView_ = sceneView; }
-
-	///-------------------------------------------///
 	/// ビューポート全体にメニュー付きのドッキングウィンドウを描く
 	///-------------------------------------------///
 	void ImGuiManager::DrawMainDockWindow() {
@@ -170,6 +172,7 @@ namespace MiiEngine {
 	///-------------------------------------------///
 	void ImGuiManager::MenuBar() {
 #ifdef USE_IMGUI
+		// メニュー項目への操作をデバッグ表示に反映する。
 		if (ImGui::BeginMenuBar()) {
 			if (ImGui::BeginMenu("File")) {
 				ImGui::MenuItem("Open", "Ctrl+O");

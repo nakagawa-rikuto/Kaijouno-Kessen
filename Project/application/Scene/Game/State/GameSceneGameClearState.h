@@ -1,11 +1,11 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Base
 #include "Base/GameSceneFadeState.h"
 // GameClearAnimation
 #include "application/Game/Animation/GameClearAnimation.h"
 
-///=====================================================/// 
+///=====================================================///
 /// ゲームクリア演出状態
 ///=====================================================///
 class GameSceneGameClearState : public GameSceneFadeState {
@@ -27,7 +27,7 @@ public:
 	/// </summary>
 	void Draw() override;
 
-private:
+private: ///===メンバ変数===///
 	GameClearAnimation gameClearAnimation_;
 	bool isTransitionStarted_ = false; // シーン遷移が開始されたかどうかのフラグ
 };

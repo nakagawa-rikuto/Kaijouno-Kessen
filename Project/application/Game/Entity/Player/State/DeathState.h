@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// 関連ヘッダー
 #include "Base/PlayerState.h"
 // Math
 #include "Math/Vector3.h"
@@ -32,7 +33,7 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ変数===///
 	// 減速率
 	float decelerationRate_ = 0.7f;
 };

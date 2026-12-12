@@ -1,8 +1,30 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossDangerArea.h"
+// サービス
 #include "Service/Particle.h"
 // C++
 #include <algorithm>
 #include <utility>
+
+///-------------------------------------------///
+/// 危険範囲の中心を設定し、表示中の予告を移動させる
+///-------------------------------------------///
+void BossDangerArea::SetPosition(const Vector3& position) {
+	position_ = position;
+
+	// 表示中の予告を新しい中心位置へ追従させる。
+	if (const auto particle = particle_.lock()) {
+		particle->SetEmitterPosition(position_ + kParticleOffset_);
+	}
+}
+
+///-------------------------------------------///
+/// 危険範囲の半径を 0 以上に丸めて設定する
+///-------------------------------------------///
+void BossDangerArea::SetRadius(float radius) {
+	radius_ = (std::max)(radius, 0.0f);
+}
 
 ///-------------------------------------------///
 /// 危険範囲の予告パーティクルを停止する
@@ -45,25 +67,6 @@ void BossDangerArea::Hide() {
 		particle->Stop();
 	}
 	particle_.reset();
-}
-
-///-------------------------------------------///
-/// 危険範囲の中心を設定し、表示中の予告を移動させる
-///-------------------------------------------///
-void BossDangerArea::SetPosition(const Vector3& position) {
-	position_ = position;
-
-	// 表示中の予告を新しい中心位置へ追従させる。
-	if (const auto particle = particle_.lock()) {
-		particle->SetEmitterPosition(position_ + kParticleOffset_);
-	}
-}
-
-///-------------------------------------------///
-/// 危険範囲の半径を 0 以上に丸めて設定する
-///-------------------------------------------///
-void BossDangerArea::SetRadius(float radius) {
-	radius_ = (std::max)(radius, 0.0f);
 }
 
 ///-------------------------------------------///

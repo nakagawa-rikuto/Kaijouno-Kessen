@@ -1,6 +1,8 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// 関連ヘッダー
 #include "Data/AttackData.h"
+// ゲーム
 #include "application/Drawing/3d/Line.h"
 // Serializer
 #include "AttackDataSerializer.h"
@@ -13,14 +15,20 @@
 /// ===前方宣言=== ///
 class PlayerWeapon;
 
-///=====================================================/// 
+///=====================================================///
 /// プレイヤー攻撃エディター
 /// ImGuiを使用した攻撃編集UI
 ///=====================================================///
 class AttackEditor {
 public:
-
+    /// <summary>
+    /// コンストラクタ。
+    /// </summary>
     AttackEditor() = default;
+
+    /// <summary>
+    /// デストラクタ
+    /// </summary>
     ~AttackEditor();
 
     /// <summary>
@@ -48,22 +56,17 @@ public:
     /// </summary>
     void ToggleVisibility();
 
-    /// <summary>
-    /// エディターの表示状態を設定
-    /// </summary>
+public: ///===Setter===///
+    // エディターの表示状態を設定
     void SetVisible(bool visible);
+    // プレビュー用プレイヤーの設定
+    void SetPreviewPlayer(PlayerWeapon* player);
 
-    /// <summary>
-    /// エディターが表示されているか
-    /// </summary>
-    bool IsVisible() const { return isVisible_; }
+public: ///===Getter===///
+    // エディターが表示されているか
+    bool IsVisible() const;
 
-    /// <summary>
-    /// プレビュー用プレイヤーの設定
-    /// </summary>
-    void SetPreviewPlayer(PlayerWeapon* player) { previewWeapon_ = player; }
-
-private:
+private: ///===メンバ変数===///
     /// ===エディター状態=== ///
     bool isVisible_ = false;                      // 表示フラグ
     std::vector<AttackData> attacks_;             // 攻撃データリスト
@@ -90,10 +93,10 @@ private:
     /// ===Serializer=== ///
     std::unique_ptr<AttackDataSerializer> serializer_; // シリアライザ
 
-    /// ===回転編集用（オイラー角）=== ///  
+    /// ===回転編集用（オイラー角）=== ///
 	std::vector<std::vector<Vector3>> eulerAnglesPerChannel_; // 軌道チャンネルごとの回転編集用オイラー角リスト
 
-private:
+private: ///===メンバ関数===///
 
     /// ===ファイル操作=== ///
 

@@ -1,4 +1,6 @@
 #pragma once
+///===Include===///
+// 外部ライブラリ・Windows SDK
 #include <wrl.h>
 
 // ComPtrの省力

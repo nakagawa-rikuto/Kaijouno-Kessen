@@ -1,9 +1,10 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 #include "Engine/DataInfo/BlendModeData.h"
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// PipelineType
 	///-------------------------------------------///
 	enum PipelineType {
@@ -54,7 +55,7 @@ namespace MiiEngine {
 		CountOfPipelineType,
 	};
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// CSPipelineType
 	///-------------------------------------------///
 	enum class CSPipelineType {
@@ -71,7 +72,7 @@ namespace MiiEngine {
 	};
 
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 列挙型の全値を取得する関数
 	///-------------------------------------------///
 	constexpr std::array<PipelineType, static_cast<size_t>(PipelineType::CountOfPipelineType)> AllPipelineTypes() {
@@ -102,7 +103,7 @@ namespace MiiEngine {
 		};
 	}
 
-	///-------------------------------------------///	
+	///-------------------------------------------///
 	/// 列挙型の全値を取得する関数
 	///-------------------------------------------///
 	constexpr std::array<CSPipelineType, static_cast<size_t>(CSPipelineType::CountOfCSPipelineType)> AllCSPipelineTypes() {

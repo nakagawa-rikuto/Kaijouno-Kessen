@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/DataInfo/AnimationData.h"
 #include "Engine/Core/ComPtr.h"
 // DirectXTex
@@ -10,16 +11,21 @@
 #include <assimp/postprocess.h>
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// アニメーションマネージャ
 	///=====================================================///
 	class AnimationManager {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		AnimationManager() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~AnimationManager();
 
-	public:
 		/// <summary>
 		/// アニメーションデータの読み込み処理
 		/// </summary>
@@ -28,19 +34,16 @@ namespace MiiEngine {
 		/// <param name="filename">読み込むファイルの名前またはディレクトリに対する相対パス。</param>
 		void Load(const std::string& Key, const std::string& baseDirectoryPath, const std::string& filename);
 
-		/// <summary>
-		/// 格納しているアニメーションの取得
-		/// </summary>
-		/// <param name="filename">読み込むアニメーションファイルのパスまたはファイル名。</param>
-		/// <returns>ファイルに含まれる各アニメーションを、名前（std::string）をキー、対応する Animation オブジェクトを値とする std::map。</returns>
+	public: ///===Getter===///
+		// 格納しているアニメーションの取得
 		std::map<std::string, Animation> GetAnimation(const std::string& filename);
 
-	private: /// ===Variables(変数)=== ///
+	private: ///===メンバ変数===///
 
-		// アニメーションデータ	
+		// アニメーションデータ
 		std::map<std::string, std::map<std::string, Animation>> animationDatas_;
 
-	private: /// ===Functions(関数)=== ///
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// アニメーションデータの読み込み処理

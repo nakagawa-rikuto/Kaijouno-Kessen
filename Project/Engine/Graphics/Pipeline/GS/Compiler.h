@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Engine
 #include "Engine/Core/ComPtr.h"
 // PipelineType
@@ -17,13 +17,19 @@ namespace MiiEngine {
 	/// ===前方宣言=== ///
 	class DXCommon;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// Compiler
 	///=====================================================///
 	class Compiler {
 	public:
 
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		Compiler() = default;
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~Compiler();
 
 		/// <summary>
@@ -34,18 +40,19 @@ namespace MiiEngine {
 		void Initialize(DXCommon* dxCommon, PipelineType Type);
 
 		/// ===ShaderBlobの取得=== ///
+	public: ///===Getter===///
 		// VertexShader
 		IDxcBlob* GetObjVS();
 		// PixelShader
 		IDxcBlob* GetObjPS();
 
-	private:
+	private: ///===メンバ変数===///
 
 		//　ObjectShader
 		ComPtr<IDxcBlob> objVSBlob_;
 		ComPtr<IDxcBlob> objPSBlob_;
 
-	private:
+	private: ///===メンバ関数===///
 		/// <summary>
 		/// CompileShader関数
 		/// </summary>

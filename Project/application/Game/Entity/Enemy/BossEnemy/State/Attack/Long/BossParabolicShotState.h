@@ -1,6 +1,9 @@
 #pragma once
+///===Include===///
+// ゲーム
 #include "application/Game/Entity/Enemy/BossEnemy/Range/BossDangerArea.h"
 #include "application/Game/Entity/Enemy/BossEnemy/State/Base/BossState.h"
+// C++ 標準ライブラリ
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -24,7 +27,7 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ変数===///
 	// / ===フェーズ=== ///
 	enum class Phase {
 		LockOn,
@@ -56,7 +59,7 @@ private:
 	bool stopOnLanding_ = true;
 	std::mt19937 random_{ std::random_device{}() };
 
-private:
+private: ///===メンバ関数===///
 
 	/// <summary>
 	/// プレイヤーの足元へ予告範囲とボスの向きを合わせ、ロックオン完了時に発射する。

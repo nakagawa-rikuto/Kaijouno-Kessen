@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Base
 #include "Base/GameSceneFadeState.h"
 // StartAnimation
@@ -7,12 +7,15 @@
 // C++
 #include <memory>
 
-///=====================================================/// 
+///=====================================================///
 /// ゲームシーンフェードイン状態
 ///=====================================================///
 class GameSceneStartAnimationState : public GameSceneFadeState {
 public:
 
+	/// <summary>
+	/// デストラクタ
+	/// </summary>
 	~GameSceneStartAnimationState() override;
 
 	/// <summary>
@@ -36,7 +39,7 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ変数===///
 	// StartAnimation
 	std::unique_ptr<StartAnimation> startAnimation_;
 
@@ -44,7 +47,7 @@ private:
 	float timer_ = 0.0f;
 	float cameraDuration_ = 0.8f; // アニメーションの全体の長さ
 
-private:
+private: ///===メンバ関数===///
 
 	/// <summary>
 	/// カメラアニメーションを更新します。

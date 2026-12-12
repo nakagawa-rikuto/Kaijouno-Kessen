@@ -1,9 +1,13 @@
 #pragma once
 
+///===Include===///
+// エンジン
 #include "Engine/DataInfo/OceanData.h"
+// 数学
 #include "Math/Quaternion.h"
 #include "Math/Vector2.h"
 #include "Math/Vector3.h"
+// C++ 標準ライブラリ
 #include <string>
 #include <vector>
 
@@ -47,7 +51,7 @@ namespace MiiEngine {
 		/// </summary>
 		static std::vector<std::string> List();
 
-	private:
+	private: ///===メンバ変数===///
 		// プリセット JSON の保存先
 		static constexpr char kPresetDirectory_[] = "Resource/Json/OceanPresets";
 	};

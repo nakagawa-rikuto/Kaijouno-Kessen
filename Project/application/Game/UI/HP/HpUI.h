@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// ゲーム
 #include "application/Drawing/2d/Object2d.h"
 #include "application/Game/UI/UILayout.h"
 
@@ -30,7 +31,7 @@ public:
 	/// <param name="currentHP">現在のヒットポイント。</param>
 	void Update(float deltaTime, float currentHP);
 
-private:
+private: ///===メンバ変数===///
 	/// ===Sprite=== ///
 	std::unique_ptr<Object2d> hpBackground_;	// HPバーの背景（黒）
 	std::unique_ptr<Object2d> hpDamage_;		// ダメージ遅延表示（赤）
@@ -53,7 +54,7 @@ private:
 	float redEasingSpeed_ = 15.0f;				// 赤バーの減少速度（イージング、速め）
 	bool isDamageVisible_ = false;				// 赤バー表示中かどうか
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// HP 割合とダメージ割合を各バーの幅に反映する。
 	/// </summary>

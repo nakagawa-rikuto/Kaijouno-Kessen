@@ -1,17 +1,25 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Scene/Transition/Base/SceneTransitionBase.h"
 #include "Engine/Graphics/OffScreen/Effect/ShatterGlassEffect.h"
+// ゲーム
 #include "application/Drawing/2d/Object2d.h"
 
 namespace MiiEngine {
-    ///=====================================================/// 
+    ///=====================================================///
     /// ShatterGlassTransition
     ///=====================================================///
     class ShatterGlassTransition : public SceneTransitionBase {
     public:
 
+        /// <summary>
+        /// コンストラクタ。
+        /// </summary>
         ShatterGlassTransition() = default;
+        /// <summary>
+        /// デストラクタ
+        /// </summary>
         ~ShatterGlassTransition();
 
         /// <summary>
@@ -31,13 +39,13 @@ namespace MiiEngine {
         /// </summary>
         void Draw() override;
 
-    private:
+    private: ///===メンバ変数===///
         // Sprite
         std::unique_ptr<Object2d> sprite_;
         // Data
         ShatterGlassData data_;
 
-    protected:
+    protected: ///===メンバ関数===///
         /// <summary>
         /// フェードイン固有の更新処理
         /// </summary>

@@ -1,6 +1,8 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// ゲーム
 #include "application/Game/Entity/Enemy/BossEnemy/State/Base/BossState.h"
+// C++ 標準ライブラリ
 #include <vector>
 
 ///=====================================================///
@@ -24,13 +26,13 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ変数===///
 	std::vector<float> shotAngles_;
 	std::size_t shotsFired_ = 0;
 	double elapsed_ = 0.0;
 	double fireDuration_ = 0.0;
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// 現在時刻までに発射予定のミサイルをプレイヤーの周辺へ向けて発射する。
 	/// </summary>

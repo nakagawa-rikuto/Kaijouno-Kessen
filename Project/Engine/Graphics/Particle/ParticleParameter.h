@@ -1,4 +1,6 @@
 #pragma once
+///===Include===///
+// C++ 標準ライブラリ
 #include <string>
 
 namespace MiiEngine {
@@ -68,11 +70,8 @@ namespace MiiEngine {
         /// <returns>変換に成功した場合はtrue</returns>
         static bool FromString(const std::string& str, ParticleParameter& outParam);
 
-        /// <summary>
-        /// パラメータの説明を表示用の文字列として返す。
-        /// </summary>
-        /// <param name="param">説明を取得するパラメータ</param>
-        /// <returns>パラメータの説明文</returns>
+    public: ///===Getter===///
+        // パラメータの説明を表示用の文字列として返す。
         static std::string GetDescription(ParticleParameter param);
     };
 }

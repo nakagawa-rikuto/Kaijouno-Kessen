@@ -1,9 +1,10 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Engine
 #include "Engine/DataInfo/CData.h"
 #include "Engine/DataInfo/ParticleData.h"
 #include "Engine/DataInfo/BlendModeData.h"
+// 関連ヘッダー
 #include "ParticleParameter.h"
 // c++
 #include <string>
@@ -32,16 +33,12 @@ namespace MiiEngine {
 
         /// ===JSON変換=== ///
 
+    public:
         /// <summary>
         /// 単一エミッターの基本・物理・見た目・発生設定を JSON に変換する。
         /// </summary>
         /// <returns>変換されたJSONオブジェクト</returns>
         nlohmann::json ToJson() const;
-
-        /// <summary>
-        /// 指定したパラメータに有効な数値を反映する。
-        /// </summary>
-        void SetParameter(ParticleParameter param, float value);
 
         /// <summary>
         /// 単一エミッターの JSON を読み込み、記載がない項目には既定値を使う。
@@ -50,7 +47,11 @@ namespace MiiEngine {
         /// <returns>生成されたParticleDefinition</returns>
         static ParticleDefinition FromJson(const nlohmann::json& json);
 
-    private:
+    public: ///===Setter===///
+        // 指定したパラメータに有効な数値を反映する。
+        void SetParameter(ParticleParameter param, float value);
+
+    private: ///===メンバ関数===///
         /// ===JSONヘルパー関数=== ///
 
         /// <summary>
@@ -130,9 +131,8 @@ namespace MiiEngine {
             { 0.0f, { 1.0f, 1.0f, 1.0f, 0.0f } }, { 1.0f, { 0.5f, 0.5f, 0.5f, 0.0f } }
         };
 
-        /// <summary>
-        /// エミッター設定を変更し、色の端点を編集したときはカーブにも反映する。
-        /// </summary>
+    public: ///===Setter===///
+        // エミッター設定を変更し、色の端点を編集したときはカーブにも反映する。
         void SetParameter(ParticleParameter param, float value);
     };
 

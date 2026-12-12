@@ -1,5 +1,7 @@
 #pragma once
 
+///===Include===///
+// エンジン
 #include "Engine/DataInfo/CData.h"
 
 class GroundOcean;
@@ -7,11 +9,6 @@ class GroundOcean;
 // 中心を原点とする箱で浮力を近似する。寸法はスケール適用後のワールド単位。
 class OceanBuoyancy {
 public:
-	/// <summary>
-	/// 箱の半サイズと水に対する密度を検証し、浮力計算に使う形状を設定する。
-	/// </summary>
-	bool SetShape(const Vector3& halfSize, float relativeDensity);
-
 	/// <summary>
 	/// 並進速度を指定値に設定し、角速度をゼロに戻す。
 	/// </summary>
@@ -22,7 +19,11 @@ public:
 	/// </summary>
 	void Update(MiiEngine::QuaternionTransform& transform, const GroundOcean& ocean, float deltaTime);
 
-private:
+public: ///===Setter===///
+	// 箱の半サイズと水に対する密度を検証し、浮力計算に使う形状を設定する。
+	bool SetShape(const Vector3& halfSize, float relativeDensity);
+
+private: ///===メンバ変数===///
 	Vector3 halfSize_{1.0f, 0.5f, 1.0f};
 	float relativeDensity_ = 0.55f; // 水を 1 とする物体の密度
 

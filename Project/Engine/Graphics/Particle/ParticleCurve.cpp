@@ -1,4 +1,7 @@
+///===Include===///
+// 対応するヘッダー
 #include "ParticleCurve.h"
+// 数学
 #include "Math/sMath.h"
 
 namespace MiiEngine {

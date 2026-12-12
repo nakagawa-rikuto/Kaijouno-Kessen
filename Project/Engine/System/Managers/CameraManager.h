@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // CameraCommon
 #include "Engine/Camera/Base/CameraCommon.h"
 // C++
@@ -12,7 +12,7 @@ namespace MiiEngine {
 	/// カメラマネージャ
 	///=====================================================///
 	class CameraManager {
-	public:/// ===基本的な関数=== ///
+	public:
 		/// <summary>
 		/// 登録カメラとアクティブカメラを持たない状態で管理を開始する。
 		/// </summary>
@@ -28,7 +28,6 @@ namespace MiiEngine {
 		/// </summary>
 		void UpdateAllCameras();
 
-	public:/// ===関数=== ///
 		/// <summary>
 		/// 指定名でカメラを登録し、アクティブカメラが未設定ならそのカメラを選ぶ。
 		/// </summary>
@@ -42,30 +41,19 @@ namespace MiiEngine {
 		/// <param name="name">削除対象のカメラの名前。</param>
 		void RemoveCamera(const std::string& name);
 
-		/// <summary>
-		/// 指定名がカメラの登録一覧にあるか確認する。
-		/// </summary>
-		/// <param name="name">確認対象のカメラ名。存在を識別するための文字列参照。</param>
-		/// <returns>指定した名前のカメラが存在する場合は true、存在しない場合は false。</returns>
-		bool HasCamera(const std::string& name) const;
-
-	public:/// ===Setter・Getter=== ///
-		/// <summary>
-		/// 指定名のカメラを取得し、登録がなければ nullptr を返す。
-		/// </summary>
-		CameraCommon* GetCamera(const std::string& name) const;
-
-		/// <summary>
-		/// 現在のアクティブカメラを指すポインターを返す。
-		/// </summary>
-		CameraCommon* GetActiveCamera() const;
-
-		/// <summary>
-		/// 名前で登録を検索し、描画に使うアクティブカメラを切り替える。
-		/// </summary>
+	public: ///===Setter===///
+		// 名前で登録を検索し、描画に使うアクティブカメラを切り替える。
 		void SetActiveCamera(const std::string& name);
 
-	private:
+	public: ///===Getter===///
+		// 指定名がカメラの登録一覧にあるか確認する。
+		bool HasCamera(const std::string& name) const;
+		// 指定名のカメラを取得し、登録がなければ nullptr を返す。
+		CameraCommon* GetCamera(const std::string& name) const;
+		// 現在のアクティブカメラを指すポインターを返す。
+		CameraCommon* GetActiveCamera() const;
+
+	private: ///===メンバ変数===///
 		// カメラ名と非所有ポインターの対応
 		std::unordered_map<std::string, CameraCommon*> cameras_;
 

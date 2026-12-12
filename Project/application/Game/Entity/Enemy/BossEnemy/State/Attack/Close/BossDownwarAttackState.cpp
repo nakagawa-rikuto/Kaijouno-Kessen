@@ -1,4 +1,7 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossDownwarAttackState.h"
+// サービス
 #include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
@@ -199,7 +202,9 @@ void BossDownwarAttackState::UpdateStrike() {
 		const auto& bossTransform = boss_->GetTransform();
 		const auto strikeWorld = Math::MakeAffineQuaternionMatrix(bossTransform.scale, state_.rotation,bossTransform.translate + state_.velocity);
 		const Vector3 impactPosition = Math::TransformCoordinates(state_.weaponPosition, strikeWorld);
-		boss_->GetGroundOcean()->AddImpactSplash(impactPosition, 3.0f, 1.5f	);
+		constexpr float kImpactRadius = 3.0f;
+		constexpr float kImpactStrength = 1.5f;
+		boss_->GetGroundOcean()->AddImpactSplash(impactPosition, kImpactRadius, kImpactStrength);
 
 		// タイマーをリセット
 		state_.phaseTimer = 0.0f;

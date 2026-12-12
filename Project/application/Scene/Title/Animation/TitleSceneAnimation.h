@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// 数学
 #include "Math/Vector3.h"
 // RadiusBlurEffect
 #include "Engine/Graphics/OffScreen/Effect/RadiusBlurEffect.h"
@@ -10,13 +11,19 @@
 /// ===前方宣言=== ///
 class Object3d;
 
-///=====================================================/// 
+///=====================================================///
 /// タイトルシーンのアニメーション管理クラス
 ///=====================================================///
 class TitleSceneAnimation {
 public:
-
+	/// <summary>
+	/// コンストラクタ。
+	/// </summary>
 	TitleSceneAnimation() = default;
+
+	/// <summary>
+	/// デストラクタ。
+	/// </summary>
 	~TitleSceneAnimation() = default;
 
 	/// <summary>
@@ -34,19 +41,17 @@ public:
 	/// </summary>
 	void UpdateRadiusBlurAnimation();
 
-public: /// ===Getter=== ///
-	/// <summary>
-	/// フェードアウト開始フラグを取得します。
-	/// </summary>
-	/// <returns></returns>
+public: ///===Getter===///
+	// フェードアウト開始フラグを取得します。
 	bool GetStartFadeOut() const;
-
 	// TorusLineのデータを取得
 	std::vector<Quaternion> GetRotations() const { return ringRotations_; }
+	// アニメーションの現在の拡大率を返す。
 	const float GetSize() const { return size_; }
+	// 現在の描画色を返す。
 	const Vector4 GetColor() const { return color_; }
 
-private:
+private: ///===メンバ変数===///
 
 	/// ===Rotation=== ///
 	std::vector<Quaternion> ringRotations_;                    // Ringごとの現在回転
@@ -73,7 +78,7 @@ private:
 	/// ===ラジアスブラーのデータ=== ///
 	MiiEngine::RadiusBlurData radiusBlurData_{};
 
-private:
+private: ///===メンバ関数===///
 
 	/// <summary>
 	/// ランダムなRGB色（アルファ=1）を生成して返す

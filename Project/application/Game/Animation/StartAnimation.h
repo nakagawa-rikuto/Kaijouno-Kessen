@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/DataInfo/CData.h"
 
 /// ===前方宣言=== ///
@@ -8,12 +9,19 @@ namespace MiiEngine {
 	class FollowCamera;
 }
 
-///=====================================================/// 
+///=====================================================///
 /// StartAnimation
 ///=====================================================///
 class StartAnimation {
 public:
+	/// <summary>
+	/// コンストラクタ。
+	/// </summary>
 	StartAnimation() = default;
+
+	/// <summary>
+	/// デストラクタ
+	/// </summary>
 	~StartAnimation();
 
 	/// <summary>
@@ -33,13 +41,11 @@ public:
 	/// </summary>
 	void Draw();
 
-public: /// ===Getter=== ///
-	/// <summary>
-	/// アニメーション完了フラグを取得
-	/// </summary>
+public: ///===Getter===///
+	// アニメーション完了フラグを取得
 	bool IsCompleted() const { return isCompleted_; }
 
-private:
+private: ///===メンバ変数===///
 	/// ===ポインタ=== ///
 	Player* player_ = nullptr;
 	MiiEngine::FollowCamera* camera_ = nullptr;
@@ -79,7 +85,7 @@ private:
 	/// ===デルタタイム=== ///
 	float kDeltaTime_ = 0.0f;
 
-private:
+private: ///===メンバ関数===///
 
 	/// <summary>
 	/// プレイヤーの降下アニメーション更新処理

@@ -1,16 +1,23 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 // Engine
 #include "Engine/DataInfo/FunctionData.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// マテリアル3D
 	///=====================================================///
 	class Material3D {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		Material3D() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~Material3D();
 
 		/// <summary>
@@ -24,13 +31,11 @@ namespace MiiEngine {
 		/// <param name="material"></param>
 		void WriteData(MaterialData3D* material);
 
-		/// <summary>
-		/// リソースの取得
-		/// </summary>
-		/// <returns></returns>
+	public: ///===Getter===///
+		// リソースの取得
 		ID3D12Resource* GetBuffer();
 
-	private:
+	private: ///===メンバ変数===///
 		// リソース
 		ComPtr<ID3D12Resource> buffer_;
 

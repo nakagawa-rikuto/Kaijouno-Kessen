@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "GameScene.h"
 // SceneManager
 #include "Engine/System/Managers/SceneManager.h"
@@ -14,7 +16,7 @@
 #include "Service/Input.h"
 #endif // USE_IMGUI
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// コンストラクタ
 ///-------------------------------------------///
 GameScene::GameScene() {
@@ -22,32 +24,39 @@ GameScene::GameScene() {
 	LoadParticle();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// デストラクタ
 ///-------------------------------------------///
 GameScene::~GameScene() {
 	// Colliderのリセット
 	Service::Collision::Reset();
+
 	// Camera
 	Service::Camera::Remove("Game");
+
 	// State
 	if (currentState_) {
 		currentState_->Finalize();
 		currentState_.reset();
 	}
+
 	// Enemy
 	enemy_.reset();
+
 	// Player
 	player_.reset();
+
 	// PlayerState の終了処理が参照するカメラは、Player の後に破棄する。
 	camera_.reset();
+
 	// Ground
 	stage_.reset();
+
 	// Entityやステージが参照するパーティクルを最後に削除する。
 	Service::Particle::RemoveAllParticles();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化
 ///-------------------------------------------///
 void GameScene::Initialize() {
@@ -58,6 +67,7 @@ void GameScene::Initialize() {
 	camera_ = std::make_unique<MiiEngine::FollowCamera>();
 	camera_->Initialize();
 	SetUpCamera();
+
 	// Managerに追加,アクティブに
 	Service::Camera::AddCamera("Game", camera_.get());
 	Service::Camera::SetActiveCamera("Game");
@@ -80,14 +90,13 @@ void GameScene::Initialize() {
 
 	/// ===Playerの生成=== ///
 	player_ = std::make_unique<Player>();
-	Vector3 translation = { 0.0f, 2.0f, -30.0f };
-	player_->InitGame(translation, camera_.get());
+	player_->InitGame(kPlayerSpawnPosition, camera_.get());
 	player_->SetGroundOcean(stage_->GetGroundOcean());
 	player_->SetMovementArea(stage_->GetMovementArea());
 
 	/// ===EnemyManagerの生成=== ///
 	enemy_ = std::make_unique<BossEnemy>();
-	enemy_->InitGameScene({ 0.0f, 8.0f, 30.0f });
+	enemy_->InitGameScene(kBossSpawnPosition);
 	enemy_->SetPlayer(player_.get());
 	enemy_->SetGroundOcean(stage_->GetGroundOcean());
 
@@ -96,11 +105,11 @@ void GameScene::Initialize() {
 	ChangState(std::make_unique<GameSceneInitializeState>());
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新
 ///-------------------------------------------///
 void GameScene::Update() {
-	/// ===デバック用ImGui=== ///
+	/// ===デバッグ用 ImGui=== ///
 #ifdef USE_IMGUI
 	ImGui::Begin("GameScene");
 	ImGui::End();
@@ -125,6 +134,7 @@ void GameScene::Update() {
 
 	// Player
 	player_->Information();
+
 	// Enemy
 	enemy_->Information();
 
@@ -144,7 +154,7 @@ void GameScene::Update() {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 描画
 ///-------------------------------------------///
 void GameScene::Draw() {
@@ -159,50 +169,52 @@ void GameScene::Draw() {
 
 	/// ===Stateの管理=== ///
 	if (currentState_) {
-		// 各Stateの更新
+		// 現在のステートの演出を描画する。
 		currentState_->Draw();
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// Stateの変更処理
 ///-------------------------------------------///
 void GameScene::ChangState(std::unique_ptr<GameSceneFadeState> newState) {
 	if (currentState_) {
-		// 古い状態を解放  
+		// 古い状態を解放
 		currentState_->Finalize();
 		currentState_.reset();
 	}
 
-	// 新しい状態をセット  
+	// 新しい状態をセット
 	camera_->SetLockOnTarget(std::nullopt);
 	currentState_ = std::move(newState);
+
 	// SceneManagerの設定
 	currentState_->SetSceneManager(sceneManager_);
-	// 新しい状態の初期化  
+
+	// 新しい状態の初期化
 	currentState_->Enter(this);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// カメラの初期設定
 ///-------------------------------------------///
 void GameScene::SetUpCamera() {
 	/// ===カメラの初期設定=== ///
 	// カメラの追従設定
 	camera_->SetFollowCamera(MiiEngine::FollowCameraType::Orbiting);
-	camera_->SetOrbitingOffset({ 0.0f, 2.0f, -40.0f });
-	camera_->SetFollowSpeed(1.0f);
+	camera_->SetOrbitingOffset(cameraInfo_.orbitingOffset);
+	camera_->SetFollowSpeed(cameraInfo_.followSpeed);
 	camera_->SetDebugWheelZoomEnabled(false);
 
 	// 開始演出の俯瞰ポーズ
-	camera_->SetTranslate({ 0.0f, 150.0f, -140.0f });
-	camera_->SetRotate(Normalize(Quaternion{ 0.5f, 0.0f, 0.0f, 1.1f }));
+	camera_->SetTranslate(cameraInfo_.openingPosition);
+	camera_->SetRotate(Normalize(cameraInfo_.openingRotation));
 
 	// 開始演出が終わるまで追従を止める
 	camera_->SetFollowEnabled(false);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// パーティクルの読み込み
 ///-------------------------------------------///
 void GameScene::LoadParticle() {

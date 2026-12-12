@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// 関連ヘッダー
 #include "Base/PlayerState.h"
 // Math
 #include "Math/Vector3.h"
@@ -36,7 +37,7 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ変数===///
 	/// ===状態=== ///
 	struct State {
 		Vector3 knockbackDirection; // ノックバックの方向
@@ -44,7 +45,7 @@ private:
 	};
 	State state_{};
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// 被弾方向を水平面で正規化し、ノックバック速度を設定する。
 	/// </summary>

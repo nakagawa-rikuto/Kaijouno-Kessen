@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossEnemy.h"
 // Object3D
 #include "application/Drawing/3d/Object3d.h"
@@ -10,12 +12,17 @@
 #include "State/Move/BossMoveState.h"
 #include "State/HItReaction/BossHitReactionState.h"
 #include "State/Attack/Long/BossDangerAreaAttackState.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 // ImGui
 #ifdef USE_IMGUI
+// 外部ライブラリ・Windows SDK
 #include <imgui.h>
+// C++ 標準ライブラリ
 #include <span>
+// 数学
 #include "Math/sMath.h"
+// 関連ヘッダー
 #include "State/Attack/Close/BossDiveAttackState.h"
 #include "State/Attack/Close/BossDownwarAttackState.h"
 #include "State/Attack/Close/BossJumpSmashAttackState.h"
@@ -51,6 +58,30 @@ namespace {
 #endif // USE_IMGUI
 
 ///-------------------------------------------///
+/// JSON から戦闘パラメータを読み込み、ジャンプ攻撃の移動距離に射程を反映する
+///-------------------------------------------///
+void BossEnemy::SetComponentConfig() {
+	// Jsonファイルからパラメータを読み込む
+	BossComponent::LoadFromJson(kParameterFilePath_, parameters_);
+
+	// jumpSmashAttackの距離は攻撃射程と連動させる
+	parameters_.jumpSmashAttack.minDistance = parameters_.attackRange.jumpSmashMin;
+	parameters_.jumpSmashAttack.maxDistance = parameters_.attackRange.jumpSmashMax;
+}
+
+///-------------------------------------------///
+/// 通常戦闘または手動確認で、空中戦側の行動を使うかを返す。
+///-------------------------------------------///
+bool BossEnemy::IsFirstPhase() const {
+#ifdef USE_IMGUI
+	if (debugAttackMode_) {
+		return debugPhase_ == 0;
+	}
+#endif
+	return battlePhase_ != BattlePhase::Ground;
+}
+
+///-------------------------------------------///
 /// 現在の行動を終了し、武器と描画オブジェクトを解放する
 ///-------------------------------------------///
 BossEnemy::~BossEnemy() {
@@ -81,7 +112,8 @@ void BossEnemy::InitGameScene(const Vector3& translate) {
 	SetComponentConfig();
 
 	// 共通の方向光に、Boss追従の補助ポイントライトを加える
-	ConfigureCharacterLighting({ 0.0f, 12.0f, -30.0f });
+	constexpr Vector3 kPointLightOffset{ 0.0f, 12.0f, -30.0f };
+	ConfigureCharacterLighting(kPointLightOffset);
 
 	// BulletManagerの初期化
 	bulletManager_ = std::make_unique<BossBulletManager>();
@@ -425,18 +457,6 @@ void BossEnemy::BeginGroundBattle() {
 	}
 #endif
 	battlePhase_ = BattlePhase::Ground;
-}
-
-///-------------------------------------------///
-/// JSON から戦闘パラメータを読み込み、ジャンプ攻撃の移動距離に射程を反映する
-///-------------------------------------------///
-void BossEnemy::SetComponentConfig() {
-	// Jsonファイルからパラメータを読み込む
-	BossComponent::LoadFromJson(kParameterFilePath_, parameters_);
-
-	// jumpSmashAttackの距離は攻撃射程と連動させる
-	parameters_.jumpSmashAttack.minDistance = parameters_.attackRange.jumpSmashMin;
-	parameters_.jumpSmashAttack.maxDistance = parameters_.attackRange.jumpSmashMax;
 }
 
 ///-------------------------------------------///

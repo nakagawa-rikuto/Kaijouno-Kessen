@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 // Engine
 #include "Engine/Core/ComPtr.h"
@@ -13,13 +14,19 @@ namespace MiiEngine {
 	/// ===前方宣言=== ///
 	class DXCommon;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// Graphics用ルートシグネイチャ
 	///=====================================================///
 	class GSRootSignature {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		GSRootSignature() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~GSRootSignature();
 
 		/// <summary>
@@ -29,13 +36,11 @@ namespace MiiEngine {
 		/// <param name="Type">作成するパイプラインの種類を指定する PipelineType 値（例: グラフィックス、コンピュート）。</param>
 		void Create(DXCommon* dxCommon, PipelineType Type);
 
-		/// <summary>
-		/// ルートシグネイチャの取得
-		/// </summary>
-		/// <returns></returns>
+	public: ///===Getter===///
+		// ルートシグネイチャの取得
 		ID3D12RootSignature* GetRootSignature()const;
 
-	private:
+	private: ///===メンバ変数===///
 
 		ComPtr<ID3D12RootSignature> rootSignature_; // ルートシグネイチャ
 	};

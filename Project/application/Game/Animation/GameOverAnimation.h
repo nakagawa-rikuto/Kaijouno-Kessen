@@ -1,6 +1,8 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// ゲーム
 #include "application/Drawing/2d/Object2d.h"
+// C++ 標準ライブラリ
 #include <memory>
 #include <vector>
 
@@ -9,12 +11,19 @@ namespace MiiEngine{
 	class FollowCamera;
 }
 
-///-------------------------------------------/// 
-/// GameOverAnimation 
+///-------------------------------------------///
+/// GameOverAnimation
 ///-------------------------------------------///
 class GameOverAnimation {
 public:
+	/// <summary>
+	/// コンストラクタ。
+	/// </summary>
 	GameOverAnimation() = default;
+
+	/// <summary>
+	/// デストラクタ。
+	/// </summary>
 	~GameOverAnimation() = default;
 
 	/// <summary>
@@ -38,11 +47,11 @@ public:
 	/// </summary>
 	void Reset();
 
-public: /// ===Getter=== ///
+public: ///===Getter===///
 	// アニメーション完了フラグの取得
 	bool IsCompleted() const { return isCompleted_; }
 
-private:
+private: ///===メンバ変数===///
 	/// ===ポインタ=== ///
 	MiiEngine::FollowCamera* camera_ = nullptr;  // カメラ
 
@@ -74,7 +83,7 @@ private:
 	};
 	Phase phase_ = Phase::AooroachCamera;
 
-private:
+private: ///===メンバ関数===///
 
 	/// <summary>
 	/// ApproachCameraフェーズの更新処理

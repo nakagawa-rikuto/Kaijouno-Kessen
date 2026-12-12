@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // C++
 #include <iostream>
 #include <fstream>
@@ -10,13 +10,19 @@
 #include "Engine/DataInfo/LevelData.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// LevelManager
 	///=====================================================///
 	class LevelManager {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		LevelManager() = default;
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~LevelManager() = default;
 
 		/// <summary>
@@ -26,16 +32,16 @@ namespace MiiEngine {
 		/// <param name="file_path">読み込む JSON ファイルへのパス（basePath を基準とする相対パス、または絶対パス）。</param>
 		void LoadLevelJson(const std::string& basePath, const std::string& file_path);
 
-	public: /// ===Getter=== ///
+	public: ///===Getter===///
 		// レベルデータの取得
 		LevelData* GetLevelData(const std::string& file_path);
 
-	private:
+	private: ///===メンバ変数===///
 
 		// 格納データ
 		std::map<std::string, std::unique_ptr<LevelData>> m_objectMap;
 
-	private:
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// nlohmann::json のオブジェクトを再帰的に読み込み、LevelData に反映する。

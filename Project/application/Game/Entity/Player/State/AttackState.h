@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// 関連ヘッダー
 #include "Base/PlayerState.h"
 // C++
 #include <array>
@@ -15,6 +16,7 @@ class AttackState : public PlayerState {
 public:
 	enum class Type { Melee, Beam };
 
+public:
 	/// <summary>
 	/// 攻撃種別とコンボ・踏み込みの初期値を設定する。
 	/// </summary>
@@ -24,11 +26,6 @@ public:
 	/// 攻撃ステートを破棄する。
 	/// </summary>
 	~AttackState() override = default;
-
-	/// <summary>
-	/// ステートで実行する攻撃種別を返す。
-	/// </summary>
-	Type GetType() const { return type_; }
 
 	/// <summary>
 	/// ビームの発射または近接コンボの初段を開始する。
@@ -47,7 +44,14 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+public: ///===Getter===///
+	// ステートで実行する攻撃種別を返す。
+	Type GetType() const { return type_; }
+
+private: ///===メンバ変数===///
+	// 攻撃中の移動に適用する減速率
+	static constexpr float kAttackDeceleration = 0.4f;
+
 	Type type_;
 	float beamRecoveryRemaining_ = 0.0f;
 
@@ -80,7 +84,7 @@ private:
 	// マウスの方向を向くサイの補間速度
 	float rotationLerpSpeed_ = 55.0f;
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// 指定段の近接攻撃アニメーションと武器の追従を開始する。
 	/// </summary>

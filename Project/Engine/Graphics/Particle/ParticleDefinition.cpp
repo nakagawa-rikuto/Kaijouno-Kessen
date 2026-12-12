@@ -1,9 +1,145 @@
+///===Include===///
+// 対応するヘッダー
 #include "ParticleDefinition.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
 namespace MiiEngine {
+    ///-------------------------------------------///
+    /// 指定したパラメータに有効な数値を反映する
+    ///-------------------------------------------///
+    void ParticleDefinition::SetParameter(ParticleParameter param, float value) {
+        if (!std::isfinite(value)) return;
+        switch (param) {
+            // 物理パラメータ
+        case ParticleParameter::Gravity:
+            physics.gravity = value;
+            break;
+        case ParticleParameter::ExplosionRadiusX:
+            physics.explosionRange.x = value;
+            break;
+        case ParticleParameter::ExplosionRadiusY:
+            physics.explosionRange.y = value;
+            break;
+        case ParticleParameter::ExplosionRadiusZ:
+            physics.explosionRange.z = value;
+            break;
+        case ParticleParameter::UpwardForce:
+            physics.upwardForce = value;
+            break;
+        case ParticleParameter::AccelerationX:
+            physics.acceleration.x = value;
+            break;
+        case ParticleParameter::AccelerationY:
+            physics.acceleration.y = value;
+            break;
+        case ParticleParameter::AccelerationZ:
+            physics.acceleration.z = value;
+            break;
+
+            // 発生パラメータ
+        case ParticleParameter::EmissionRate:
+            emission.emissionRate = value;
+            break;
+        case ParticleParameter::Frequency:
+            emission.frequency = value;
+            break;
+        case ParticleParameter::LifetimeMin:
+            emission.lifetimeMin = value;
+            break;
+        case ParticleParameter::LifetimeMax:
+            emission.lifetimeMax = value;
+            break;
+        case ParticleParameter::BurstCount:
+            emission.burstCount = static_cast<uint32_t>(std::clamp(static_cast<double>(value), 0.0, static_cast<double>(UINT32_MAX)));
+            break;
+
+            // 見た目パラメータ
+        case ParticleParameter::StartColorR:
+            appearance.startColor.x = value;
+            break;
+        case ParticleParameter::StartColorG:
+            appearance.startColor.y = value;
+            break;
+        case ParticleParameter::StartColorB:
+            appearance.startColor.z = value;
+            break;
+        case ParticleParameter::StartColorA:
+            appearance.startColor.w = value;
+            break;
+        case ParticleParameter::EndColorR:
+            appearance.endColor.x = value;
+            break;
+        case ParticleParameter::EndColorG:
+            appearance.endColor.y = value;
+            break;
+        case ParticleParameter::EndColorB:
+            appearance.endColor.z = value;
+            break;
+        case ParticleParameter::EndColorA:
+            appearance.endColor.w = value;
+            break;
+
+            // 回転パラメータ
+        case ParticleParameter::RotationSpeedX:
+            rotation.rotationSpeedMin.x = value;
+            break;
+        case ParticleParameter::RotationSpeedY:
+            rotation.rotationSpeedMin.y = value;
+            break;
+        case ParticleParameter::RotationSpeedZ:
+            rotation.rotationSpeedMin.z = value;
+            break;
+
+            // 速度パラメータ
+        case ParticleParameter::VelocityMinX:
+            physics.velocityMin.x = value;
+            break;
+        case ParticleParameter::VelocityMinY:
+            physics.velocityMin.y = value;
+            break;
+        case ParticleParameter::VelocityMinZ:
+            physics.velocityMin.z = value;
+            break;
+        case ParticleParameter::VelocityMaxX:
+            physics.velocityMax.x = value;
+            break;
+        case ParticleParameter::VelocityMaxY:
+            physics.velocityMax.y = value;
+            break;
+        case ParticleParameter::VelocityMaxZ:
+            physics.velocityMax.z = value;
+            break;
+        }
+    }
+
+    ///-------------------------------------------///
+    /// エミッター設定を変更し、色の端点を編集したときはカーブにも反映する
+    ///-------------------------------------------///
+    void ParticleEmitterDefinition::SetParameter(ParticleParameter param, float value) {
+        if (!std::isfinite(value)) return;
+        settings.SetParameter(param, value);
+
+        // 既存の色パラメータ操作をカーブの始点・終点にも反映する。
+        if (!colorKeys.empty()) {
+            auto& start = colorKeys.front().value;
+            auto& end = colorKeys.back().value;
+            switch (param) {
+            case ParticleParameter::StartColorR: start.x = value; break;
+            case ParticleParameter::StartColorG: start.y = value; break;
+            case ParticleParameter::StartColorB: start.z = value; break;
+            case ParticleParameter::StartColorA: start.w = value; break;
+            case ParticleParameter::EndColorR: end.x = value; break;
+            case ParticleParameter::EndColorG: end.y = value; break;
+            case ParticleParameter::EndColorB: end.z = value; break;
+            case ParticleParameter::EndColorA: end.w = value; break;
+            default: break;
+            }
+        }
+    }
+
 	///-------------------------------------------///
 	/// 単一エミッターの基本・物理・見た目・発生設定を JSON に変換する
 	///-------------------------------------------///
@@ -193,6 +329,7 @@ namespace MiiEngine {
 	/// 渦巻き・追従・回転・速度減衰などの動作設定を JSON に変換する
 	///-------------------------------------------///
 	nlohmann::json ParticleDefinition::MotionSettingsToJson(const ParticleMotionSettings& motion) {
+		// 速度や回転などの運動設定を JSON に書き出す。
 		return {
 			{"enableSwirling", motion.enableSwirling},
 			{"swirlingSpeed", motion.swirlingSpeed},
@@ -211,6 +348,7 @@ namespace MiiEngine {
 	/// JSON の動作設定を読み込み、省略された値には既定値を使う
 	///-------------------------------------------///
 	ParticleMotionSettings ParticleDefinition::JsonToMotionSettings(const nlohmann::json& json) {
+		// JSON から運動設定を読み込み、未指定の項目には既定値を使う。
 		ParticleMotionSettings motion;
 		if (json.contains("enableSwirling")) motion.enableSwirling = json["enableSwirling"];
 		if (json.contains("swirlingSpeed")) motion.swirlingSpeed = json["swirlingSpeed"];
@@ -299,139 +437,6 @@ namespace MiiEngine {
 		return animation;
 	}
 
-    ///-------------------------------------------///
-    /// 指定したパラメータに有効な数値を反映する
-    ///-------------------------------------------///
-    void ParticleDefinition::SetParameter(ParticleParameter param, float value) {
-        if (!std::isfinite(value)) return;
-        switch (param) {
-            // 物理パラメータ
-        case ParticleParameter::Gravity:
-            physics.gravity = value;
-            break;
-        case ParticleParameter::ExplosionRadiusX:
-            physics.explosionRange.x = value;
-            break;
-        case ParticleParameter::ExplosionRadiusY:
-            physics.explosionRange.y = value;
-            break;
-        case ParticleParameter::ExplosionRadiusZ:
-            physics.explosionRange.z = value;
-            break;
-        case ParticleParameter::UpwardForce:
-            physics.upwardForce = value;
-            break;
-        case ParticleParameter::AccelerationX:
-            physics.acceleration.x = value;
-            break;
-        case ParticleParameter::AccelerationY:
-            physics.acceleration.y = value;
-            break;
-        case ParticleParameter::AccelerationZ:
-            physics.acceleration.z = value;
-            break;
-
-            // 発生パラメータ
-        case ParticleParameter::EmissionRate:
-            emission.emissionRate = value;
-            break;
-        case ParticleParameter::Frequency:
-            emission.frequency = value;
-            break;
-        case ParticleParameter::LifetimeMin:
-            emission.lifetimeMin = value;
-            break;
-        case ParticleParameter::LifetimeMax:
-            emission.lifetimeMax = value;
-            break;
-        case ParticleParameter::BurstCount:
-            emission.burstCount = static_cast<uint32_t>(std::clamp(static_cast<double>(value), 0.0, static_cast<double>(UINT32_MAX)));
-            break;
-
-            // 見た目パラメータ
-        case ParticleParameter::StartColorR:
-            appearance.startColor.x = value;
-            break;
-        case ParticleParameter::StartColorG:
-            appearance.startColor.y = value;
-            break;
-        case ParticleParameter::StartColorB:
-            appearance.startColor.z = value;
-            break;
-        case ParticleParameter::StartColorA:
-            appearance.startColor.w = value;
-            break;
-        case ParticleParameter::EndColorR:
-            appearance.endColor.x = value;
-            break;
-        case ParticleParameter::EndColorG:
-            appearance.endColor.y = value;
-            break;
-        case ParticleParameter::EndColorB:
-            appearance.endColor.z = value;
-            break;
-        case ParticleParameter::EndColorA:
-            appearance.endColor.w = value;
-            break;
-
-            // 回転パラメータ
-        case ParticleParameter::RotationSpeedX:
-            rotation.rotationSpeedMin.x = value;
-            break;
-        case ParticleParameter::RotationSpeedY:
-            rotation.rotationSpeedMin.y = value;
-            break;
-        case ParticleParameter::RotationSpeedZ:
-            rotation.rotationSpeedMin.z = value;
-            break;
-
-            // 速度パラメータ
-        case ParticleParameter::VelocityMinX:
-            physics.velocityMin.x = value;
-            break;
-        case ParticleParameter::VelocityMinY:
-            physics.velocityMin.y = value;
-            break;
-        case ParticleParameter::VelocityMinZ:
-            physics.velocityMin.z = value;
-            break;
-        case ParticleParameter::VelocityMaxX:
-            physics.velocityMax.x = value;
-            break;
-        case ParticleParameter::VelocityMaxY:
-            physics.velocityMax.y = value;
-            break;
-        case ParticleParameter::VelocityMaxZ:
-            physics.velocityMax.z = value;
-            break;
-        }
-    }
-
-    ///-------------------------------------------///
-    /// エミッター設定を変更し、色の端点を編集したときはカーブにも反映する
-    ///-------------------------------------------///
-    void ParticleEmitterDefinition::SetParameter(ParticleParameter param, float value) {
-        if (!std::isfinite(value)) return;
-        settings.SetParameter(param, value);
-
-        // 既存の色パラメータ操作をカーブの始点・終点にも反映する。
-        if (!colorKeys.empty()) {
-            auto& start = colorKeys.front().value;
-            auto& end = colorKeys.back().value;
-            switch (param) {
-            case ParticleParameter::StartColorR: start.x = value; break;
-            case ParticleParameter::StartColorG: start.y = value; break;
-            case ParticleParameter::StartColorB: start.z = value; break;
-            case ParticleParameter::StartColorA: start.w = value; break;
-            case ParticleParameter::EndColorR: end.x = value; break;
-            case ParticleParameter::EndColorG: end.y = value; break;
-            case ParticleParameter::EndColorB: end.z = value; break;
-            case ParticleParameter::EndColorA: end.w = value; break;
-            default: break;
-            }
-        }
-    }
-
     namespace {
         using Json = nlohmann::json;
 
@@ -450,6 +455,7 @@ namespace MiiEngine {
         /// JSON のキー数・時刻の範囲と順序・値を検証してカーブを読み込む
         ///-------------------------------------------///
         std::vector<ParticleCurveKey> ReadKeys(const Json& json) {
+            // カーブのキー数を検証してから各キーを読み込む。
             if (!json.is_array() || json.empty() || json.size() > ParticleUpdateProgram::kMaxKeys) {
                 throw std::invalid_argument("A particle curve requires 1 to 8 keys");
             }
@@ -473,6 +479,7 @@ namespace MiiEngine {
     /// エフェクトのバージョン・名前・各エミッターの設定を JSON に変換する
     ///-------------------------------------------///
     nlohmann::json ParticleEffectDefinition::ToJson() const {
+        // パーティクル定義の保存項目を JSON に書き出す。
         Json list = Json::array();
         for (const auto& emitter : emitters) {
             list.push_back({

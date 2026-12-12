@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "ParticleManager.h"
 // c++
 #include <fstream>
@@ -5,6 +7,106 @@
 #include <cassert>
 
 namespace MiiEngine {
+	///-------------------------------------------///
+	/// 指定名の定義と稼働中のグループにテクスチャを設定する
+	///-------------------------------------------///
+	void ParticleManager::SetTexture(const std::string& name, const std::string& textureName) {
+		// 定義を更新
+		auto defIt = definitions_.find(name);
+		if (defIt != definitions_.end()) {
+			for (auto& emitter : defIt->second.emitters) emitter.settings.appearance.texturePath = textureName;
+		}
+
+		// アクティブなパーティクルにも適用
+		for (auto& particle : activeParticles_) {
+			if (particle->GetDefinition().name == name) {
+				particle->SetTexture(textureName);
+			}
+		}
+	}
+
+	///-------------------------------------------///
+	/// 指定名の定義と稼働中のグループにパラメータを設定する
+	///-------------------------------------------///
+	void ParticleManager::SetParameter(const std::string& name, ParticleParameter param, float value) {
+		// 定義を更新
+		auto defIt = definitions_.find(name);
+		if (defIt != definitions_.end()) {
+			for (auto& emitter : defIt->second.emitters) emitter.SetParameter(param, value);
+		}
+
+		// アクティブなパーティクルにも適用
+		for (auto& particle : activeParticles_) {
+			if (particle->GetDefinition().name == name) {
+				particle->SetParameter(param, value);
+			}
+		}
+	}
+
+	///-------------------------------------------///
+	/// 指定名のエフェクトの先頭エミッターの定義を取得する
+	///-------------------------------------------///
+	const ParticleDefinition* ParticleManager::GetDefinition(const std::string& name) const {
+		auto it = definitions_.find(name);
+		if (it != definitions_.end()) {
+			return &it->second.emitters.front().settings;
+		}
+		return nullptr;
+	}
+
+	///-------------------------------------------///
+	/// 指定名のエフェクトの定義が登録済みか確認する
+	///-------------------------------------------///
+	bool ParticleManager::HasDefinition(const std::string& name) const {
+		return definitions_.find(name) != definitions_.end();
+	}
+
+	///-------------------------------------------///
+	/// 指定名で稼働中のグループの生存粒子数を合計する
+	///-------------------------------------------///
+	uint32_t ParticleManager::GetActiveParticleCount(const std::string& name) const {
+		uint32_t totalCount = 0;
+
+		// vectorを線形探索して該当する名前のパーティクルをカウント
+		for (const auto& particle : activeParticles_) {
+			if (particle && particle->GetDefinition().name == name) {
+				totalCount += particle->GetActiveParticleCount();
+			}
+		}
+
+		return totalCount;
+	}
+
+	///-------------------------------------------///
+	/// 登録済みエフェクトの名前を一覧で返す
+	///-------------------------------------------///
+	std::vector<std::string> ParticleManager::GetDefinitionNames() const {
+		std::vector<std::string> names;
+		names.reserve(definitions_.size());
+
+		for (const auto& [name, def] : definitions_) {
+			names.push_back(name);
+		}
+
+		return names;
+	}
+
+	///-------------------------------------------///
+	/// 指定名で稼働中のグループ数を数える
+	///-------------------------------------------///
+	size_t ParticleManager::GetActiveGroupCount(const std::string& name) const {
+		size_t count = 0;
+
+		// vectorを線形探索して該当する名前のグループをカウント
+		for (const auto& particle : activeParticles_) {
+			if (particle && particle->GetDefinition().name == name) {
+				++count;
+			}
+		}
+
+		return count;
+	}
+
 	///-------------------------------------------///
 	/// 管理中のグループと定義を解放する
 	///-------------------------------------------///
@@ -170,105 +272,5 @@ namespace MiiEngine {
 	///-------------------------------------------///
 	void ParticleManager::RemoveAllParticles() {
 		activeParticles_.clear();
-	}
-
-	///-------------------------------------------///
-	/// 指定名の定義と稼働中のグループにテクスチャを設定する
-	///-------------------------------------------///
-	void ParticleManager::SetTexture(const std::string& name, const std::string& textureName) {
-		// 定義を更新
-		auto defIt = definitions_.find(name);
-		if (defIt != definitions_.end()) {
-			for (auto& emitter : defIt->second.emitters) emitter.settings.appearance.texturePath = textureName;
-		}
-
-		// アクティブなパーティクルにも適用
-		for (auto& particle : activeParticles_) {
-			if (particle->GetDefinition().name == name) {
-				particle->SetTexture(textureName);
-			}
-		}
-	}
-
-	///-------------------------------------------///
-	/// 指定名の定義と稼働中のグループにパラメータを設定する
-	///-------------------------------------------///
-	void ParticleManager::SetParameter(const std::string& name, ParticleParameter param, float value) {
-		// 定義を更新
-		auto defIt = definitions_.find(name);
-		if (defIt != definitions_.end()) {
-			for (auto& emitter : defIt->second.emitters) emitter.SetParameter(param, value);
-		}
-
-		// アクティブなパーティクルにも適用
-		for (auto& particle : activeParticles_) {
-			if (particle->GetDefinition().name == name) {
-				particle->SetParameter(param, value);
-			}
-		}
-	}
-
-	///-------------------------------------------///
-	/// 指定名のエフェクトの先頭エミッターの定義を取得する
-	///-------------------------------------------///
-	const ParticleDefinition* ParticleManager::GetDefinition(const std::string& name) const {
-		auto it = definitions_.find(name);
-		if (it != definitions_.end()) {
-			return &it->second.emitters.front().settings;
-		}
-		return nullptr;
-	}
-
-	///-------------------------------------------///
-	/// 指定名のエフェクトの定義が登録済みか確認する
-	///-------------------------------------------///
-	bool ParticleManager::HasDefinition(const std::string& name) const {
-		return definitions_.find(name) != definitions_.end();
-	}
-
-	///-------------------------------------------///
-	/// 指定名で稼働中のグループの生存粒子数を合計する
-	///-------------------------------------------///
-	uint32_t ParticleManager::GetActiveParticleCount(const std::string& name) const {
-		uint32_t totalCount = 0;
-
-		// vectorを線形探索して該当する名前のパーティクルをカウント
-		for (const auto& particle : activeParticles_) {
-			if (particle && particle->GetDefinition().name == name) {
-				totalCount += particle->GetActiveParticleCount();
-			}
-		}
-
-		return totalCount;
-	}
-
-	///-------------------------------------------///
-	/// 登録済みエフェクトの名前を一覧で返す
-	///-------------------------------------------///
-	std::vector<std::string> ParticleManager::GetDefinitionNames() const {
-		std::vector<std::string> names;
-		names.reserve(definitions_.size());
-
-		for (const auto& [name, def] : definitions_) {
-			names.push_back(name);
-		}
-
-		return names;
-	}
-
-	///-------------------------------------------///
-	/// 指定名で稼働中のグループ数を数える
-	///-------------------------------------------///
-	size_t ParticleManager::GetActiveGroupCount(const std::string& name) const {
-		size_t count = 0;
-
-		// vectorを線形探索して該当する名前のグループをカウント
-		for (const auto& particle : activeParticles_) {
-			if (particle && particle->GetDefinition().name == name) {
-				++count;
-			}
-		}
-
-		return count;
 	}
 }

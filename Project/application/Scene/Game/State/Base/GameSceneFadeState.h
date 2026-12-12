@@ -5,11 +5,14 @@ namespace MiiEngine {
 }
 class GameScene;
 
-///=====================================================/// 
+///=====================================================///
 /// ゲームシーンフェード状態
 ///=====================================================///
 class GameSceneFadeState {
 public:
+	/// <summary>
+	/// デストラクタ。
+	/// </summary>
 	virtual ~GameSceneFadeState() = default;
 
 	/// <summary>
@@ -33,11 +36,11 @@ public:
 	/// </summary>
 	virtual void Finalize();
 
-public: /// ===Setter=== ///
+public: ///===Setter===///
 	// SceneManagerの設定
 	void SetSceneManager(MiiEngine::SceneManager* sceneManager) { sceneManager_ = sceneManager; }
 
-protected:
+protected: ///===メンバ変数===///
 	// ゲームシーン
 	GameScene* gameScene_ = nullptr; 
 	// SceneManager

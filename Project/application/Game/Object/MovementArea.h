@@ -1,5 +1,8 @@
 #pragma once
+///===Include===///
+// 数学
 #include "Math/Vector3.h"
+// C++ 標準ライブラリ
 #include <array>
 #include <memory>
 
@@ -29,7 +32,7 @@ public:
 	/// </summary>
 	void Constrain(Vector3& position, Vector3& velocity) const;
 
-private:
+private: ///===メンバ変数===///
 	// 境界パーティクルのアセットと表示高さ
 	static constexpr char kBoundaryParticle_[] = "MovementBoundary";
 	static constexpr float kBoundaryBaseOffset_ = 0.15f;
@@ -53,7 +56,7 @@ private:
 	// XZ 平面上の四辺に配置する境界パーティクル
 	std::array<BoundarySide, 4> sides_;
 
-private:
+private: ///===メンバ関数===///
 
 	/// <summary>
 	/// 指定された軸の位置を上下限に収め、境界から外向きの速度をゼロにする。

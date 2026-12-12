@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "ParticleEditorScene.h"
 // SceneManager
 #include "Engine/System/Managers/SceneManager.h"
@@ -128,6 +130,7 @@ namespace MiiEngine {
 	/// パーティクルエディターの使い方を表示する
 	///-------------------------------------------///
 	void ParticleEditorScene::RenderHelpWindow() {
+		// ヘルプウィンドウに操作手順を表示する。
 		ImGui::Begin("使い方", &showHelp_);
 
 		ImGui::TextColored(ImVec4(1.0f, 1.0f, 0.0f, 1.0f), "パーティクルエディターの使い方");

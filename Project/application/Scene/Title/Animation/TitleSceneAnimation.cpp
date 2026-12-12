@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "TitleSceneAnimation.h"
 // Object
 #include "application/Drawing/3d/Object3d.h"
@@ -7,7 +9,7 @@
 // Math
 #include "Math/sMath.h"
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// Getter
 ///-------------------------------------------///
 bool TitleSceneAnimation::GetStartFadeOut() const {
@@ -18,7 +20,7 @@ bool TitleSceneAnimation::GetStartFadeOut() const {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化
 ///-------------------------------------------///
 void TitleSceneAnimation::Initialize() {
@@ -47,7 +49,7 @@ void TitleSceneAnimation::Initialize() {
 	};
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// オブジェクトの回転と色をまとめて更新
 ///-------------------------------------------///
 void TitleSceneAnimation::UpdateObjectsAnimation() {
@@ -91,7 +93,7 @@ void TitleSceneAnimation::UpdateObjectsAnimation() {
 	size_ = Math::Lerp(ringScaleXZFrom_, ringScaleXZTo_, ringScaleT_);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// ラジアスブラーの更新処理
 ///-------------------------------------------///
 void TitleSceneAnimation::UpdateRadiusBlurAnimation() {
@@ -102,12 +104,12 @@ void TitleSceneAnimation::UpdateRadiusBlurAnimation() {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// ランダムなRGB色（アルファ=1）を生成して返す
 ///-------------------------------------------///
 Vector4 TitleSceneAnimation::GenerateRandomColor() { return { colorDist_(randomEngine_), colorDist_(randomEngine_), colorDist_(randomEngine_), 1.0f }; }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 5〜30 の範囲でランダムなスケール値を生成して返す
 ///-------------------------------------------///
 float TitleSceneAnimation::GenerateRandomScale() { return scaleDist_(randomEngine_); }

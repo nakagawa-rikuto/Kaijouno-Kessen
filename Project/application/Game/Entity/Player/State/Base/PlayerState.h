@@ -1,4 +1,6 @@
 #pragma once
+///===Include===///
+// 数学
 #include "Math/Vector2.h"
 
 /// ===前方宣言=== ///
@@ -40,7 +42,7 @@ public:
 	/// <param name="deceleration">減速率</param>
 	void ApplyDeceleration(const float& deceleration);
 
-protected:
+protected: ///===メンバ変数===///
 	Player* player_ = nullptr; // Player
 	MiiEngine::CameraCommon* camera_ = nullptr; // Camera
 

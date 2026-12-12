@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 // C++
 #include <memory>
@@ -36,11 +37,15 @@ namespace MiiEngine {
 	///=====================================================///
 	class Mii {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		Mii() = default;
-		~Mii() = default;
 
-	public:/// ===開発者用関数(システム)=== ///
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
+		~Mii() = default;
 
 		/// <summary>
 		/// システム全体の初期化処理
@@ -76,7 +81,7 @@ namespace MiiEngine {
 		/// <returns>処理結果を表す整数値（意味は実装に依存します）。</returns>
 		int ProcessMessage();
 
-	public:/// ===開発者用関数(Getter)=== ///
+	public: ///===Getter===///
 		// DXCommonの取得
 		DXCommon* GetDXCommon();
 		// WinAppの取得
@@ -114,7 +119,7 @@ namespace MiiEngine {
 		// InputTrackerの取得
 		InputTracker* GetInputTracker();
 
-	private:/// ===Variables(変数)=== ///
+	private: ///===メンバ変数===///
 		// Core
 		std::unique_ptr<WinApp> winApp_;                     // WinApp
 		std::unique_ptr<DXCommon> dXCommon_;                 // DirectXCommon
@@ -144,22 +149,16 @@ namespace MiiEngine {
 		// Level
 		std::unique_ptr<LevelManager> levelManager_;		   // LevelLoader
 
-	private:
-		///=====================================================/// 
+	private: ///===メンバ変数===///
+		///=====================================================///
 		/// ReportLiveObjects()
 		///=====================================================///
 		struct D3DResourceLeakChecker {
 
-			~D3DResourceLeakChecker() {
-
-				// リソースリークチェック
-				ComPtr<IDXGIDebug1> debug;
-				if (SUCCEEDED(DXGIGetDebugInterface1(0, IID_PPV_ARGS(&debug)))) {
-					debug->ReportLiveObjects(DXGI_DEBUG_ALL, DXGI_DEBUG_RLO_ALL);
-					debug->ReportLiveObjects(DXGI_DEBUG_APP, DXGI_DEBUG_RLO_ALL);
-					debug->ReportLiveObjects(DXGI_DEBUG_D3D12, DXGI_DEBUG_RLO_ALL);
-				}
-			}
+			/// <summary>
+			/// デストラクタ。
+			/// </summary>
+			~D3DResourceLeakChecker();
 		};
 
 		// ReportLiveObjects

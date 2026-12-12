@@ -1,8 +1,11 @@
+///===Include===///
+// 対応するヘッダー
 #include "GameOverAnimation.h"
 // Camera
 #include "Engine/Camera/FollowCamera.h"
 // Service
 #include "Service/Sprite.h"
+// ゲーム
 #include "application/Game/UI/UILayout.h"
 // C++
 #include <algorithm>
@@ -26,7 +29,7 @@ namespace {
     constexpr float SHAKE_DURATION = 140.0f;            // シェイク時間(フレーム)
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化
 ///-------------------------------------------///
 void GameOverAnimation::Initialize(MiiEngine::FollowCamera* camera) {
@@ -68,7 +71,7 @@ void GameOverAnimation::Initialize(MiiEngine::FollowCamera* camera) {
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新
 ///-------------------------------------------///
 void GameOverAnimation::Update() {
@@ -99,7 +102,7 @@ void GameOverAnimation::Update() {
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 描画
 ///-------------------------------------------///
 void GameOverAnimation::Draw() {
@@ -122,7 +125,7 @@ void GameOverAnimation::Draw() {
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// リセット
 ///-------------------------------------------///
 void GameOverAnimation::Reset() {
@@ -151,12 +154,13 @@ void GameOverAnimation::Reset() {
     // カメラのシェイクを停止
     if (camera_) {
         camera_->StopShake();
+
         // オフセットを初期値に戻す
         camera_->SetOrbitingOffset(initialCameraOffset_);
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// ApproachCameraフェーズの更新
 ///-------------------------------------------///
 void GameOverAnimation::UpdateApproachCamera() {
@@ -195,7 +199,7 @@ void GameOverAnimation::UpdateApproachCamera() {
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// DrawSpriteフェーズの更新
 ///-------------------------------------------///
 void GameOverAnimation::UpdateDrawSprite() {
@@ -216,7 +220,7 @@ void GameOverAnimation::UpdateDrawSprite() {
     }
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// ShakeSpriteフェーズの更新
 ///-------------------------------------------///
 void GameOverAnimation::UpdateShakeSprite() {

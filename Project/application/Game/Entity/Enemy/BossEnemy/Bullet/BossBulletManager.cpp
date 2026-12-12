@@ -1,9 +1,13 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossBulletManager.h"
+// サービス
 #include "Service/Audio.h"
 // Component
 #include "application/Game/Entity/Enemy/BossEnemy/Component/BossComponent.h"
 #include "application/Game/Entity/Player/Player.h"
 #include "application/Game/Object/GameGround/GroundOcean.h"
+// 数学
 #include "Math/sMath.h"
 // C++
 #include <algorithm>
@@ -64,7 +68,8 @@ void BossBulletManager::SpawnMissile(const MiiEngine::QuaternionTransform& bossT
 	// 最初は背中側に抜け、その後は弾ごとに異なる高さと横幅で旋回する。
 	missile.launchControl = missile.start + Math::RotateVector(
 		{ lane * 8.0f, 12.0f + pathVariation(missileRandom_) * 4.0f, -14.0f }, bossTransform.rotate);
-	missile.turnControl = Math::Lerp(missile.start, missile.target, 0.55f)
+	constexpr float kTurnProgress = 0.55f;
+	missile.turnControl = Math::Lerp(missile.start, missile.target, kTurnProgress)
 		+ right * (lane * 14.0f + pathVariation(missileRandom_) * 12.0f)
 		+ Vector3{ 0.0f, 24.0f + pathVariation(missileRandom_) * 8.0f, 0.0f };
 	missile.flightDuration = duration * (1.0f + pathVariation(missileRandom_) * 0.12f);
@@ -85,6 +90,9 @@ void BossBulletManager::ClearMissiles() {
 	missiles_.clear();
 }
 
+///-------------------------------------------///
+/// 放物線攻撃の弾を生成し、寿命と更新を管理する。
+///-------------------------------------------///
 std::uint64_t BossBulletManager::SpawnParabolicBullet(const Vector3& position, float lifeTime, float radius) {
 	auto bullet = std::make_unique<BossEnemyBullet>();
 	bullet->Initialize();
@@ -95,6 +103,9 @@ std::uint64_t BossBulletManager::SpawnParabolicBullet(const Vector3& position, f
 	return id;
 }
 
+///-------------------------------------------///
+/// 管理中の放物線弾の位置を更新する。寿命切れなどで弾がない場合は何もしない。
+///-------------------------------------------///
 void BossBulletManager::UpdateParabolicBulletPosition(std::uint64_t bulletId, const Vector3& position) {
 	const auto bullet = std::find_if(parabolicBullets_.begin(), parabolicBullets_.end(),
 		[bulletId](const ParabolicBullet& managedBullet) { return managedBullet.id == bulletId; });
@@ -103,13 +114,21 @@ void BossBulletManager::UpdateParabolicBulletPosition(std::uint64_t bulletId, co
 	}
 }
 
+///-------------------------------------------///
+/// 指定した放物線弾を管理対象から削除する。
+///-------------------------------------------///
 void BossBulletManager::RemoveParabolicBullet(std::uint64_t bulletId) {
 	if (bulletId == 0) return;
+
+	// 寿命が尽きた放物弾を管理対象から外す。
 	std::erase_if(parabolicBullets_, [bulletId](const ParabolicBullet& managedBullet) {
 		return managedBullet.id == bulletId;
 	});
 }
 
+///-------------------------------------------///
+/// 放物線攻撃の弾を更新し、寿命が切れた弾を解放する。
+///-------------------------------------------///
 void BossBulletManager::UpdateParabolicBullets() {
 	for (auto& managedBullet : parabolicBullets_) {
 		managedBullet.bullet->Update();
@@ -221,7 +240,9 @@ void BossBulletManager::UpdateMissiles(Player& player, GroundOcean& ground, floa
 		missile.bullet.reset();
 		const auto& impactPosition = missile.impactArea.GetPosition();
 		Service::Audio::StartSound("BossMissileSplash");
-		ground.AddImpactSplash(impactPosition, 3.0f, 1.5f);
+		constexpr float kImpactRadius = 3.0f;
+		constexpr float kImpactStrength = 1.5f;
+		ground.AddImpactSplash(impactPosition, kImpactRadius, kImpactStrength);
 		if (missile.impactArea.Contains(playerPosition)) {
 			player.ReceiveDamage(1, impactPosition);
 		}

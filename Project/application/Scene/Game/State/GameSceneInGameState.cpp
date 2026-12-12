@@ -1,4 +1,7 @@
+///===Include===///
+// 対応するヘッダー
 #include "GameSceneInGameState.h"
+// サービス
 #include "Service/Audio.h"
 // SceneManager
 #include "Engine/System/Managers/SceneManager.h"
@@ -13,9 +16,12 @@
 #include "Service/Input.h"
 #include "Service/DeltaTime.h"
 #include "Service/Particle.h"
+// エンジン
 #include "Engine/Graphics/Particle/ParticleSetUp.h"
+// 数学
 #include "Math/sMath.h"
 #include "Math/MatrixMath.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
 #include <optional>
@@ -26,9 +32,12 @@ namespace {
 		float exit;
 	};
 
-	// OBBを構成する3組の平行面で、レイが箱の内部を通る区間を絞り込む。
+	///-------------------------------------------///
+	/// OBBを構成する3組の平行面で、レイが箱の内部を通る区間を絞り込む。
+	///-------------------------------------------///
 	std::optional<RayBoxIntersection> IntersectRayWithBox(const Vector3& origin, const Vector3& direction,
 		float range, const MiiEngine::OBB& box) {
+		// レイの始点をボックス中心からの相対位置に変換する。
 		const Vector3 offset = origin - box.center;
 		const float halfSizes[] = { box.halfSize.x, box.halfSize.y, box.halfSize.z };
 		float enter = 0.0f;
@@ -54,7 +63,7 @@ namespace {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// デストラクタ
 ///-------------------------------------------///
 GameSceneInGameState::~GameSceneInGameState() {
@@ -62,12 +71,13 @@ GameSceneInGameState::~GameSceneInGameState() {
 	ui_.reset();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化処理
 ///-------------------------------------------///
 void GameSceneInGameState::Enter(GameScene* gameScene) {
 	Service::Audio::StartSound("game", true);
-	Service::Audio::VolumeSound("game", 0.4f);
+	constexpr float kBgmVolume = 0.4f;
+	Service::Audio::VolumeSound("game", kBgmVolume);
 
 	// ゲームシーンのポインタを保存
 	gameScene_ = gameScene;
@@ -82,10 +92,11 @@ void GameSceneInGameState::Enter(GameScene* gameScene) {
 	optionUI_->Initialize(OptionUI::Context::Game);
 	isOptionActive_ = false;
 
-	gameScene_->GetCamera()->SetFollowSpeed(1.0f);
+	constexpr float kFollowSpeed = 1.0f;
+	gameScene_->GetCamera()->SetFollowSpeed(kFollowSpeed);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新処理
 ///-------------------------------------------///
 void GameSceneInGameState::Update() {
@@ -135,7 +146,11 @@ void GameSceneInGameState::Update() {
 	}
 }
 
+///-------------------------------------------///
+/// プレイヤーとボスの状態に応じてカメラのロックオンを更新する。
+///-------------------------------------------///
 void GameSceneInGameState::UpdateCameraLockOn() {
+	// プレイヤーと敵の生存状態を確認してロックオン先を決める。
 	auto* camera = gameScene_->GetCamera();
 	const auto* enemy = gameScene_->GetEnemy();
 	if (enemy->GetIsDead() || gameScene_->GetPlayer()->GetIsDead()) {
@@ -143,11 +158,14 @@ void GameSceneInGameState::UpdateCameraLockOn() {
 		return;
 	}
 
+	// 操作入力でロックオンの有効状態を切り替える。
 	bool lockOn = camera->HasLockOnTarget();
 	if (Service::Camera::GetActiveCamera() == camera &&
 		(Service::Input::TriggerKey(DIK_Q) || Service::Input::TriggerButton(0, ControllerButtonType::RightStick))) {
 		lockOn = !lockOn;
 	}
+
+	// ロックオン中はボスの当たり判定の中心を注視する。
 	if (lockOn) {
 		camera->SetLockOnTarget(enemy->GetOBB().center);
 	} else {
@@ -155,6 +173,9 @@ void GameSceneInGameState::UpdateCameraLockOn() {
 	}
 }
 
+///-------------------------------------------///
+/// ビームの当たり判定を行い、命中した対象にダメージを適用する。
+///-------------------------------------------///
 void GameSceneInGameState::ResolveBeamShot(const Vector3& origin) {
 	auto* player = gameScene_->GetPlayer();
 	auto* enemy = gameScene_->GetEnemy();
@@ -164,10 +185,12 @@ void GameSceneInGameState::ResolveBeamShot(const Vector3& origin) {
 	const auto lockTarget = camera == gameScene_->GetCamera()
 		? gameScene_->GetCamera()->GetLockOnTarget() : std::nullopt;
 
+	// カメラの前方から狙い先を決め、ロックオン中はその対象を優先する。
 	const auto& cameraWorld = camera->GetWorldMatrix();
-	const Vector3 cameraOrigin = Math::TransformCoordinates({ 0.0f, 0.0f, 0.0f }, cameraWorld);
+	const Vector3 cameraOrigin = Math::TransformCoordinates(Vector3{}, cameraWorld);
+	constexpr Vector3 kCameraForward{ 0.0f, 0.0f, 1.0f };
 	const Vector3 cameraForward = Normalize(
-		Math::TransformCoordinates({ 0.0f, 0.0f, 1.0f }, cameraWorld) - cameraOrigin);
+		Math::TransformCoordinates(kCameraForward, cameraWorld) - cameraOrigin);
 	Vector3 target;
 	if (lockTarget) {
 		target = *lockTarget;
@@ -178,13 +201,15 @@ void GameSceneInGameState::ResolveBeamShot(const Vector3& origin) {
 		target = cameraOrigin + cameraForward * aimDistance;
 	}
 
+	// 発射方向を求め、プレイヤーの向きをビームに合わせる。
 	const Vector3 toTarget = target - origin;
 	const float targetDistance = Length(toTarget);
 	const Vector3 direction = targetDistance > 0.0001f ? toTarget / targetDistance : cameraForward;
 	const float horizontalLength = std::hypot(direction.x, direction.z);
 	const float yaw = horizontalLength > 0.0001f ? std::atan2(direction.x, direction.z) : 0.0f;
 	if (horizontalLength > 0.0001f) {
-		player->SetRotate(Math::MakeRotateAxisAngle({ 0.0f, 1.0f, 0.0f }, yaw));
+		constexpr Vector3 kUpAxis{ 0.0f, 1.0f, 0.0f };
+		player->SetRotate(Math::MakeRotateAxisAngle(kUpAxis, yaw));
 	}
 
 	// ロックオンした相手への発射は命中扱いにする。フリーエイムは射程内で当たり判定を行う。
@@ -201,7 +226,7 @@ void GameSceneInGameState::ResolveBeamShot(const Vector3& origin) {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 描画処理
 ///-------------------------------------------///
 void GameSceneInGameState::Draw() {
@@ -211,7 +236,7 @@ void GameSceneInGameState::Draw() {
 	ui_->UpdateAim(lockTarget, !isOptionActive_);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 終了処理
 ///-------------------------------------------///
 void GameSceneInGameState::Finalize() {

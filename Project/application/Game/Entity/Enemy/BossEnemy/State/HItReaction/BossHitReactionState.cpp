@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossHitReactionState.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"

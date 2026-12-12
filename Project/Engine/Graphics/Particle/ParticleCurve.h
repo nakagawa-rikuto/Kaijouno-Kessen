@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // C++
 #include <vector>
 #include <algorithm>

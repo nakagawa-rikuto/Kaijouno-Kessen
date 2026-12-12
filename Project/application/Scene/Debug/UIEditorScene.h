@@ -1,8 +1,12 @@
 #pragma once
 
 #ifdef USE_IMGUI
+///===Include===///
+// エンジン
 #include "Engine/Scene/IScene.h"
+// ゲーム
 #include "application/Game/UI/UILayout.h"
+// C++ 標準ライブラリ
 #include <array>
 #include <optional>
 
@@ -23,7 +27,7 @@ public:
 	/// </summary>
 	void Draw() override {}
 
-private:
+private: ///===メンバ変数===///
 	struct Document {
 		UILayout::Layout layout;
 		std::optional<std::size_t> selected;
@@ -33,6 +37,7 @@ private:
 		std::string status;
 	};
 
+private: ///===メンバ関数===///
 	/// <summary>
 	/// 現在の画面のレイアウトを読み直し、選択と編集状態を初期化する。
 	/// </summary>
@@ -68,6 +73,7 @@ private:
 	/// </summary>
 	void DrawPreview(Document& document);
 
+private: ///===メンバ変数===///
 	UILayout::Screen screen_ = UILayout::Screen::Game;
 	std::array<Document, static_cast<std::size_t>(UILayout::Screen::Count)> documents_;
 	std::vector<std::string> textureKeys_;

@@ -1,15 +1,21 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // IScene
 #include "Engine/Scene/IScene.h"
 
-///=====================================================/// 
+///=====================================================///
 /// ゲームオーバーシーン
 ///=====================================================///
 class GameOverScene : public MiiEngine::IScene {
 public:/// ===メンバ関数=== ///
 
+	/// <summary>
+	/// コンストラクタ。
+	/// </summary>
 	GameOverScene() = default;
+	/// <summary>
+	/// デストラクタ
+	/// </summary>
 	~GameOverScene();
 
 	/// <summary>

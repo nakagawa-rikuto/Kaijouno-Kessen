@@ -1,6 +1,8 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// 数学
 #include "Math/Vector3.h"
+// C++ 標準ライブラリ
 #include <memory>
 
 namespace MiiEngine {
@@ -32,6 +34,7 @@ public:
 	/// </summary>
 	BossDangerArea& operator=(BossDangerArea&& other) noexcept;
 
+public:
 	/// <summary>
 	/// 半径に合った大きさで危険範囲の予告を表示する。
 	/// </summary>
@@ -42,29 +45,21 @@ public:
 	/// </summary>
 	void Hide();
 
-public:/// ===Setter=== ///
-	/// <summary>
-	/// 危険範囲の中心を設定し、表示中の予告を移動させる。
-	/// </summary>
+public: ///===Setter===///
+	// 危険範囲の中心を設定し、表示中の予告を移動させる。
 	void SetPosition(const Vector3& position);
-
-	/// <summary>
-	/// 危険範囲の半径を 0 以上に丸めて設定する。
-	/// </summary>
+	// 危険範囲の半径を 0 以上に丸めて設定する。
 	void SetRadius(float radius);
-
 	/// <summary>
 	/// 指定位置が危険範囲の XZ 平面上の円内にあるか判定する。
 	/// </summary>
 	bool Contains(const Vector3& position) const;
 
-public:/// ===Getter=== ///
-	/// <summary>
-	/// 危険範囲の中心のワールド座標を返す。
-	/// </summary>
+public: ///===Getter===///
+	// 危険範囲の中心のワールド座標を返す。
 	const Vector3& GetPosition() const { return position_; }
 
-private:
+private: ///===メンバ変数===///
 	// 地面に埋まらないように着弾予告を少し上に表示する。
 	static constexpr Vector3 kParticleOffset_{ 0.0f, 0.05f, 0.0f };
 

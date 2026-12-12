@@ -1,15 +1,22 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/DataInfo/FunctionData.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// IndexBuffer2D
 	///=====================================================///
 	class IndexBuffer2D {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		IndexBuffer2D() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~IndexBuffer2D();
 
 		/// <summary>
@@ -19,19 +26,13 @@ namespace MiiEngine {
 		/// <param name="sizeInBytes"></param>
 		void Create(ID3D12Device* device, size_t sizeInBytes);
 
-		/// <summary>
-		/// リソースの取得
-		/// </summary>
-		/// <returns></returns>
+	public: ///===Getter===///
+		// リソースの取得
 		ID3D12Resource* GetBuffer();
-
-		/// <summary>
-		/// データの取得
-		/// </summary>
-		/// <returns></returns>
+		// データの取得
 		uint32_t* GetData();
 
-	private:
+	private: ///===メンバ変数===///
 
 		ComPtr<ID3D12Resource> buffer_;
 

@@ -1,14 +1,21 @@
 
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// ゲーム
 #include "application/Game/Object/GameObject/GameObject.h"
 
-///=====================================================/// 
+///=====================================================///
 /// Ground
 ///=====================================================///
 class Ground : public GameObject<MiiEngine::OBBCollider> {
 public:
+	/// <summary>
+	/// コンストラクタ。
+	/// </summary>
 	Ground() = default;
+	/// <summary>
+	/// デストラクタ
+	/// </summary>
 	~Ground();
 
 	/// <summary>

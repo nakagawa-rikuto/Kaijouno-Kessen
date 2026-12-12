@@ -1,32 +1,19 @@
+///===Include===///
+// 対応するヘッダー
 #include "InputTracker.h"
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// Getter
 ///-------------------------------------------///
 // アクティブなデバイスを取得
 DeviceType MiiEngine::InputTracker::GetActiveDevice() const { return activeDevice_; }
-// デバイスが変更されたかどうかを取得
+
+///-------------------------------------------///
+/// デバイスが変更されたかどうかを取得
+///-------------------------------------------///
 bool MiiEngine::InputTracker::IsDeviceChanged() const { return isChanged_; }
 
-///-------------------------------------------/// 
-/// 更新
 ///-------------------------------------------///
-void MiiEngine::InputTracker::Update(const Keyboard& keyboard, const Mouse& mouse, const Controller& controller) {
-	// デバイスの状態を保存
-	preDevice_ = activeDevice_;
-
-	// コントローラーを優先して判定
-	if (HasControllerInput(controller)) {
-		activeDevice_ = DeviceType::Controller;
-	} else if (mouse.GetMouseDeltaX() != 0 || mouse.GetMouseDeltaY() != 0 || mouse.GetMouseDeltaScroll() != 0 ||
-		mouse.PushMouseButton(MouseButtonType::Left) || mouse.PushMouseButton(MouseButtonType::Right) || keyboard.HasAnyKeyInput()) {
-		activeDevice_ = DeviceType::Keyboard;
-	}
-
-	isChanged_ = (activeDevice_ != preDevice_);
-}
-
-///-------------------------------------------/// 
 /// コントローラー入力があるかどうかを判定
 ///-------------------------------------------///
 bool MiiEngine::InputTracker::HasControllerInput(const Controller & controller) const {
@@ -48,4 +35,22 @@ bool MiiEngine::InputTracker::HasControllerInput(const Controller & controller) 
         if (state.Gamepad.bLeftTrigger > 30 || state.Gamepad.bRightTrigger > 30) return true;
     }
     return false;
+}
+
+///-------------------------------------------///
+/// 更新
+///-------------------------------------------///
+void MiiEngine::InputTracker::Update(const Keyboard& keyboard, const Mouse& mouse, const Controller& controller) {
+	// デバイスの状態を保存
+	preDevice_ = activeDevice_;
+
+	// コントローラーを優先して判定
+	if (HasControllerInput(controller)) {
+		activeDevice_ = DeviceType::Controller;
+	} else if (mouse.GetMouseDeltaX() != 0 || mouse.GetMouseDeltaY() != 0 || mouse.GetMouseDeltaScroll() != 0 ||
+		mouse.PushMouseButton(MouseButtonType::Left) || mouse.PushMouseButton(MouseButtonType::Right) || keyboard.HasAnyKeyInput()) {
+		activeDevice_ = DeviceType::Keyboard;
+	}
+
+	isChanged_ = (activeDevice_ != preDevice_);
 }

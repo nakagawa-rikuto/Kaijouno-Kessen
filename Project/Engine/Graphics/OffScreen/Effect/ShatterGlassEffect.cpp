@@ -1,14 +1,36 @@
+///===Include===///
+// 対応するヘッダー
 #include "ShatterGlassEffect.h"
 // Service
 #include "Service/Render.h"
+// C++ 標準ライブラリ
 #include <cstdlib>
 // ImGui
 #ifdef USE_IMGUI
+// 外部ライブラリ・Windows SDK
 #include <imgui.h>
 #endif
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Setter
+	///-------------------------------------------///
+	void ShatterGlassEffect::SetData(ShatterGlassData data) {
+		data_->progress = data.progress;
+		data_->impactX = data.impactX;
+		data_->impactY = data.impactY;
+		data_->crackDensity = data.crackDensity;
+		data_->dispersion = data.dispersion;
+		data_->rotation = data.rotation;
+		data_->fadeOut = data.fadeOut;
+	}
+
+	///-------------------------------------------///
+	/// テクスチャの設定
+	///-------------------------------------------///
+	void ShatterGlassEffect::SetGlassTexture(const std::string& textureName) { textureKeyName_ = textureName; }
+
+	///-------------------------------------------///
 	/// 初期化　
 	///-------------------------------------------///
 	void ShatterGlassEffect::Initialize(ID3D12Device* device, std::shared_ptr<RenderTexture> RenderTexture) {
@@ -34,14 +56,14 @@ namespace MiiEngine {
 		data_->randomSeed = 0.0f;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画前処理
 	///-------------------------------------------///
 	void ShatterGlassEffect::PreDraw(ID3D12GraphicsCommandList* commandList, D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle) {
 		RenderPass::PreDraw(commandList, dsvHandle);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画
 	///-------------------------------------------///
 	void ShatterGlassEffect::Draw(ID3D12GraphicsCommandList* commandList) {
@@ -59,11 +81,12 @@ namespace MiiEngine {
 		commandList->DrawInstanced(3, 1, 0, 0);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ImGui情報
 	///-------------------------------------------///
 	void ShatterGlassEffect::ImGuiInfo() {
 	#ifdef USE_IMGUI
+		// ガラス破砕の進行度と描画パラメーターを調整する。
 		if (ImGui::TreeNode("Shatter Glass Parameters")) {
 			ImGui::SliderFloat("Progress", &data_->progress, 0.0f, 1.0f);
 			ImGui::SliderFloat("Impact X", &data_->impactX, 0.0f, 1.0f);
@@ -88,29 +111,11 @@ namespace MiiEngine {
 	#endif
 	}
 
-	///-------------------------------------------/// 
-	/// Setter
 	///-------------------------------------------///
-	void ShatterGlassEffect::SetData(ShatterGlassData data) {
-		data_->progress = data.progress;
-		data_->impactX = data.impactX;
-		data_->impactY = data.impactY;
-		data_->crackDensity = data.crackDensity;
-		data_->dispersion = data.dispersion;
-		data_->rotation = data.rotation;
-		data_->fadeOut = data.fadeOut;
-	}
-
-	///-------------------------------------------/// 
 	/// 新しいランダムパターンを生成
 	///-------------------------------------------///
 	void ShatterGlassEffect::GenerateNewPattern() {
 		// 0.0 ~ 1000.0 の範囲でランダムなシード値を生成
 		data_->randomSeed = static_cast<float>(rand() % 10000) / 10.0f;
 	}
-
-	///-------------------------------------------/// 
-	/// テクスチャの設定
-	///-------------------------------------------///
-	void ShatterGlassEffect::SetGlassTexture(const std::string& textureName) { textureKeyName_ = textureName; }
 }

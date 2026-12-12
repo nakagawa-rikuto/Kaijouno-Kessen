@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "ModelManager.h"
 // c++
 #include <fstream>
@@ -8,14 +10,30 @@
 #include "Math/MatrixMath.h"
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Getter
+	///-------------------------------------------///
+	ModelData ModelManager::GetModelData(const std::string& directorPath) {
+		assert(modelDates_.contains(directorPath));
+		return modelDates_.at(directorPath);
+	}
+
+	///-------------------------------------------///
+	/// 指定したモデルの既定テクスチャのキーを返す。
+	///-------------------------------------------///
+	std::string ModelManager::GetDefaultTextureKey(const std::string& modelName) const {
+		const auto model = modelDates_.find(modelName);
+		return model == modelDates_.end() ? std::string{} : model->second.material.textureFilePath;
+	}
+
+	///-------------------------------------------///
 	/// デストラクタ
 	///-------------------------------------------///
 	ModelManager::~ModelManager() {
 		modelDates_.clear();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 初期化
 	///-------------------------------------------///
 	void ModelManager::Initialize(TextureManager* texture) {
@@ -23,7 +41,7 @@ namespace MiiEngine {
 		textureManager_ = texture;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ファイルの読み込み
 	///-------------------------------------------///
 	void ModelManager::Load(const std::string& baseDirectoryPath, const std::string& Key, const std::string& filename) {
@@ -35,6 +53,7 @@ namespace MiiEngine {
 
 		// Dataの宣言
 		ModelData modelDate;
+
 		// モデル読み込み
 		modelDate = LoadObjFile(baseDirectoryPath, filename);
 
@@ -48,20 +67,7 @@ namespace MiiEngine {
 		modelDates_[Key] = modelDate;
 	}
 
-	///-------------------------------------------/// 
-	/// Getter
 	///-------------------------------------------///
-	ModelData ModelManager::GetModelData(const std::string& directorPath) {
-		assert(modelDates_.contains(directorPath));
-		return modelDates_.at(directorPath);
-	}
-
-	std::string ModelManager::GetDefaultTextureKey(const std::string& modelName) const {
-		const auto model = modelDates_.find(modelName);
-		return model == modelDates_.end() ? std::string{} : model->second.material.textureFilePath;
-	}
-
-	///-------------------------------------------/// 
 	/// .mltファイルの読み込み
 	///-------------------------------------------///
 	MaterialData ModelManager::LoadMaterialTemplateFile(const std::string& directorPath, const std::string& filename) {
@@ -70,6 +76,7 @@ namespace MiiEngine {
 		std::string line; // ファイルから読んだ1行を格納するもの
 		std::ifstream file(directorPath + "/" + filename); // ファイルを開く
 		assert(file.is_open()); // とりあえず開けなかったら止める
+
 		//materialData.textureFilePath = directorPath + "/" + filename; // テクスチャファイルパスを入れる
 
 		/// ===ファイルを読み、MaterialDataを構築=== ///
@@ -92,7 +99,7 @@ namespace MiiEngine {
 		return materialData;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// .objファイルの読み込み
 	///-------------------------------------------///
 	ModelData ModelManager::LoadObjFile(const std::string& directoryPath, const std::string& filename) {
@@ -115,45 +122,55 @@ namespace MiiEngine {
 			assert(mesh->HasNormals()); // 法線がないMeshは今回非対応
 			assert(mesh->HasTextureCoords(0)); // TexcoordがないMeshは今回非対応
 			modelData.vertices.resize(mesh->mNumVertices); // 最初に頂点数分のメモリを確保しておく
+
 			/// ===頂点を解析する=== ///
 			for (uint32_t vertexIndex = 0; vertexIndex < mesh->mNumVertices; ++vertexIndex) {
 				aiVector3D& position = mesh->mVertices[vertexIndex];
 				aiVector3D& normal = mesh->mNormals[vertexIndex];
 				aiVector3D& texcoord = mesh->mTextureCoords[0][vertexIndex];
+
 				// 右手系->左手系への変換を忘れずに
 				modelData.vertices[vertexIndex].position = { -position.x, position.y, position.z, 1.0f };
 				modelData.vertices[vertexIndex].normal = { -normal.x, normal.y, normal.z };
 				modelData.vertices[vertexIndex].texcoord = { texcoord.x, texcoord.y };
 			}
+
 			/// ===Meshの中身（face）を解析する=== ///
 			for (uint32_t faceIndex = 0; faceIndex < mesh->mNumFaces; ++faceIndex) {
 				aiFace& face = mesh->mFaces[faceIndex];
 				assert(face.mNumIndices == 3); // 三角形のみサポート
+
 				/// ===Faceの中身（index）を解析する=== ///
 				for (uint32_t element = 0; element < face.mNumIndices; ++element) {
 					uint32_t vertexIndex = face.mIndices[element];
 					modelData.indices.push_back(vertexIndex);
 				}
 			}
+
 			// Boneがあるかどうかを確認
 			if (mesh->HasBones()) {
 				modelData.haveBone = true;
+
 				/// ===Boneの解析=== ///
 				for (uint32_t boneIndex = 0; boneIndex < mesh->mNumBones; ++boneIndex) {
 					/// ===Jointごとの格納領域を作成=== ///
 					aiBone* bone = mesh->mBones[boneIndex];
 					std::string jointName = bone->mName.C_Str();
 					jointWeightData& jointWeightData = modelData.skinClusterData[jointName];
+
 					/// ===InverseBindPoseMatrixの抽出=== ///
 					aiMatrix4x4 bindPoseMatrixAssimp = bone->mOffsetMatrix.Inverse(); // BindPoseMatrixに戻す
 					aiVector3D scale, translate;
 					aiQuaternion rotate;
 					bindPoseMatrixAssimp.Decompose(scale, rotate, translate); // 成分を抽出
+
 					// 左手系のBindPoseMatrixを作成
 					Matrix4x4 bindPoseMatrix = Math::MakeAffineQuaternionMatrix(
 						{ scale.x, scale.y, scale.z }, { rotate.x, -rotate.y, -rotate.z, rotate.w }, { -translate.x, translate.y, translate.z });
+
 					// InverseBindMatrixにする
 					jointWeightData.inverseBindPoseMatrix = Math::Inverse4x4(bindPoseMatrix);
+
 					/// ===Weight情報を取り出す=== ///
 					for (uint32_t weightIndex = 0; weightIndex < bone->mNumWeights; ++weightIndex) {
 						jointWeightData.vertexWeights.push_back({ bone->mWeights[weightIndex].mWeight, bone->mWeights[weightIndex].mVertexId });
@@ -162,24 +179,28 @@ namespace MiiEngine {
 			} else {
 				modelData.haveBone = false;
 			}
+
 			/// ===materialを解析する=== ///
 			for (uint32_t materialIndex = 0; materialIndex < scene->mNumMaterials; ++materialIndex) {
 				aiMaterial* material = scene->mMaterials[materialIndex];
 				if (material->GetTextureCount(aiTextureType_DIFFUSE) != 0) {
 					aiString textureFilePath;
 					material->GetTexture(aiTextureType_DIFFUSE, 0, &textureFilePath);
+
 					// モデルと同じディレクトリにあるテクスチャのパスを構築
 					modelData.material.textureFilePath = modelDirectory + "/" + textureFilePath.C_Str();
 				}
 			}
 		}
+
 		/// ===assimpでNodeを解析する=== ///
 		modelData.rootNode = ReadNode(scene->mRootNode);
+
 		// ModelDataを返す
 		return modelData;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 構造体Nodeに変換するための関数
 	///-------------------------------------------///
 	Node ModelManager::ReadNode(aiNode* node) {

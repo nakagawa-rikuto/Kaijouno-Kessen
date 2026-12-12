@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Sprite
 #include "application/Drawing/2d/Object2d.h"
 #include "application/Game/UI/Option/OptionUI.h"
@@ -33,7 +33,7 @@ public:
 	/// </summary>
 	void Update();
 
-private: /// ===メンバ変数=== ///
+private: ///===メンバ変数===///
 	// オプションUI
 	std::unique_ptr<OptionUI> optionUI_;
 
@@ -86,20 +86,13 @@ private: /// ===メンバ変数=== ///
 	// スロットの各スロットが表すメニュー項目のインデックス
 	int slotIndex_[selectionIndex_] = { 2, 0, 1 };
 
-public: /// ===Getter=== ///
-	/// <summary>
-	/// メニュー項目と選択マークのスプライトへの参照を返す。
-	/// </summary>
-	/// <returns>選択スプライトへの参照。</returns>
+public: ///===Getter===///
+	// メニュー項目と選択マークのスプライトへの参照を返す。
 	SelectSprite& GetSelectSprite() { return selectSprite_; }
-
-	/// <summary>
-	/// ゲーム開始が選択されたかを返す。
-	/// </summary>
-	/// <returns>ゲームが開始されている場合は true、それ以外の場合は false。</returns>
+	// ゲーム開始が選択されたかを返す。
 	bool IsGameStart() const { return isGameStart_; }
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// メニュー移動の経過時間を進め、位置と拡大率を補間する。
 	/// </summary>

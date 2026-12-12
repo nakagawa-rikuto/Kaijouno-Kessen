@@ -1,15 +1,22 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/DataInfo/FunctionData.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// Transform2D
 	///=====================================================///
 	class Transform2D {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		Transform2D() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~Transform2D();
 
 		/// <summary>
@@ -23,24 +30,17 @@ namespace MiiEngine {
 		/// <param name="transform"></param>
 		void WriteData(TransformationMatrix2D* data);
 
-		/// <summary>
-		/// リソースの取得
-		/// </summary>
-		/// <returns></returns>
-		ID3D12Resource* GetBuffer();
-
-		/// <summary>
-		/// データの取得
-		/// </summary>
-		/// <returns></returns>
-		TransformationMatrix2D* GetData();
-
-		/// <summary>
-		/// データのセット
-		/// </summary>
+	public: ///===Setter===///
+		// データのセット
 		void SetData(TransformationMatrix2D* data);
 
-	private:
+	public: ///===Getter===///
+		// リソースの取得
+		ID3D12Resource* GetBuffer();
+		// データの取得
+		TransformationMatrix2D* GetData();
+
+	private: ///===メンバ変数===///
 
 		ComPtr<ID3D12Resource> buffer_;
 

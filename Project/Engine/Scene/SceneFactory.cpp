@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "SceneFactory.h"
 // 各シーン
 #include "application/Scene/Title/TitleScene.h"
@@ -6,15 +8,18 @@
 #include "application/Scene/Clear/ClearScene.h"
 #include "application/Scene/GameOver/GameOverScene.h"
 #ifdef _DEBUG
+// エンジン
 #include "Engine/Scene/ParticleEditor/ParticleEditorScene.h"
+// ゲーム
 #include "application/Scene/Debug/AttackEditorScene.h"
 #endif // _DEBUG
 #ifdef USE_IMGUI
+// ゲーム
 #include "application/Scene/Debug/UIEditorScene.h"
 #endif
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// シーン生成
 	///-------------------------------------------///
 	std::unique_ptr<IScene> SceneFactory::CreateScene(SceneType type) {

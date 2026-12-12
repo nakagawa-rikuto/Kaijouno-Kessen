@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 // Engine
 #include "Engine/Core/ComPtr.h"
@@ -17,16 +18,20 @@ namespace MiiEngine {
 	/// ===前方宣言=== ///
 	class TextureManager;
 
-	///=====================================================///  
+	///=====================================================///
 	/// モデルマネージャ
 	///=====================================================///
 	class ModelManager {
-	public:/// ===基本的な関数=== ///
-
+	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		ModelManager() = default;
-		~ModelManager();
 
-	public:/// ===Functions(関数)=== ///
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
+		~ModelManager();
 
 		/// <summary>
 		/// 初期化処理
@@ -42,15 +47,13 @@ namespace MiiEngine {
 		/// <param name="filename">基準ディレクトリ内で読み込むファイルの名前（const std::string&）。</param>
 		void Load(const std::string& Key, const std::string& baseDirectoryPath, const std::string& filename);
 
-		/// <summary>
-		/// モデルデータの取得
-		/// </summary>
-		/// <param name="filename">読み込むモデルファイルのパスまたはファイル名（const std::string&）。</param>
-		/// <returns>読み込まれたモデル情報を含む ModelData オブジェクト。読み込み失敗時の挙動（例: 例外を投げる、空の ModelData を返すなど）は実装依存です。</returns>
+	public: ///===Getter===///
+		// モデルデータの取得
 		ModelData GetModelData(const std::string& filename);
+		// 指定したモデルの既定テクスチャのキーを返す。
 		std::string GetDefaultTextureKey(const std::string& modelName) const;
 
-	private:/// ===Variables(変数)=== ///
+	private: ///===メンバ変数===///
 
 		// テクスチャマネージャ
 		TextureManager* textureManager_ = nullptr;
@@ -58,7 +61,7 @@ namespace MiiEngine {
 		// モデルデータ
 		std::map<std::string, ModelData> modelDates_;
 
-	private:/// ===Functions(関数)=== ///
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// 指定したディレクトリとファイル名からマテリアルテンプレートファイルを読み込み、MaterialData を返します。

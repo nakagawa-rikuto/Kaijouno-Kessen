@@ -1,15 +1,22 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Collider/Base/Collider.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// SphereCollider
 	///=====================================================///
 	class SphereCollider : public Collider {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		SphereCollider() = default;
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~SphereCollider() = default;
 
 		/// <summary>
@@ -33,22 +40,21 @@ namespace MiiEngine {
 		/// </summary>
 		virtual void Information()override;
 
-	public: /// ===衝突=== ///
 		/// <summary>
 		/// 衝突処理
 		/// </summary>
 		/// <param name="collider">衝突対象のコライダへのポインタ。衝突したオブジェクトの情報にアクセスするために使用される。</param>
 		virtual void OnCollision(Collider* collider) override;
 
-	public: /// ===Setter=== ///
+	public: ///===Setter===///
 		// Sphereの設定
 		void SetRadius(const float& radius);
 
-	public: /// ===Getter=== ///
+	public: ///===Getter===///
 		// Sphereの取得
 		Sphere GetSphere()const;
 
-	private:
+	private: ///===メンバ変数===///
 		Sphere sphere_;
 	};
 }

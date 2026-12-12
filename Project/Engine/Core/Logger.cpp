@@ -1,7 +1,9 @@
+///===Include===///
+// 対応するヘッダー
 #include "Logger.h"
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 出力ウィンドウの文字表示
 	///-------------------------------------------///
 	void Log(const std::string& message) {
@@ -9,7 +11,7 @@ namespace MiiEngine {
 		OutputDebugStringA(message.c_str());
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 出力ウィンドウの文字表示
 	///-------------------------------------------///
 	void Log(const std::wstring& message) {
@@ -17,11 +19,12 @@ namespace MiiEngine {
 		OutputDebugStringW(message.c_str());
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// string->wstringに変換
 	///-------------------------------------------///
 	std::wstring ConvertString(const std::string& str) {
 
+		// 出力に必要な文字数を確認してから文字コードを変換する。
 		if (str.empty()) {
 			return std::wstring();
 		}
@@ -35,11 +38,12 @@ namespace MiiEngine {
 		return result;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// wstring->stringに変換
 	///-------------------------------------------///
 	std::string ConvertString(const std::wstring& str) {
 
+		// 出力に必要な文字数を確認してから文字コードを変換する。
 		if (str.empty()) {
 			return std::string();
 		}

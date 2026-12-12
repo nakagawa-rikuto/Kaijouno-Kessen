@@ -1,7 +1,12 @@
+///===Include===///
+// 対応するヘッダー
 #include "DepthStencil.h"
 
 namespace MiiEngine {
 	namespace {
+		///-------------------------------------------///
+		/// 深度テストと深度書き込みの設定を生成する。
+		///-------------------------------------------///
 		D3D12_DEPTH_STENCIL_DESC CreateDepthDesc(bool enable, D3D12_DEPTH_WRITE_MASK writeMask = D3D12_DEPTH_WRITE_MASK_ZERO, D3D12_COMPARISON_FUNC func = D3D12_COMPARISON_FUNC_ALWAYS, bool stencilEnable = false) {
 			D3D12_DEPTH_STENCIL_DESC desc{};
 			desc.DepthEnable = enable;
@@ -50,7 +55,12 @@ namespace MiiEngine {
 
 
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Getter
+	///-------------------------------------------///
+	D3D12_DEPTH_STENCIL_DESC DepthStencil::GetDepthStencilDesc() const { return depthStencilDesc_; }
+
+	///-------------------------------------------///
 	/// デプスステンシルの生成
 	///-------------------------------------------///
 	void DepthStencil::Create(PipelineType Type) {
@@ -61,9 +71,4 @@ namespace MiiEngine {
 			depthStencilDesc_ = {}; // fallback to default
 		}
 	}
-
-	///-------------------------------------------/// 
-	/// Getter
-	///-------------------------------------------///
-	D3D12_DEPTH_STENCIL_DESC DepthStencil::GetDepthStencilDesc() const { return depthStencilDesc_; }
 }

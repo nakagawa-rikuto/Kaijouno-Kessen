@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // DirectX
 #include <d3d12.h>
 // c++
@@ -12,13 +12,19 @@ namespace MiiEngine {
 	/// ===前方宣言=== ///
 	class DXCommon;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// RTVManager
 	///=====================================================///
 	class RTVManager {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		RTVManager() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~RTVManager();
 
 		/// <summary>
@@ -60,20 +66,17 @@ namespace MiiEngine {
 		/// </summary>
 		void CreateSwapChainRenderTargetView();
 
-	public: /// ===Getter=== ///
+	public: ///===Getter===///
 		// Heap
 		ID3D12DescriptorHeap* GetDescriptorHeap() const;
 		// CPU
 		D3D12_CPU_DESCRIPTOR_HANDLE GetCPUDescriptorHandle(uint32_t index) const;
 		// GPU
 		D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDescriptorHandle(uint32_t index) const;
-
-	public:/// ===定数=== ///
-
 		// RTVの数
 		static const uint32_t kMaxRTVCount_ = 16;
 
-	private:
+	private: ///===メンバ変数===///
 		// DXCommon
 		DXCommon* dxcommon_ = nullptr;
 		// ヒープ

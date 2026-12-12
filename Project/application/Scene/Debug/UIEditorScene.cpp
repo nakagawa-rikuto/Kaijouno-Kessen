@@ -1,12 +1,18 @@
+///===Include===///
+// 対応するヘッダー
 #include "UIEditorScene.h"
 
 #ifdef USE_IMGUI
+// エンジン
 #include "Engine/System/Editor/TexturePicker.h"
+// サービス
 #include "Service/Locator.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
 #include <numbers>
 #include <utility>
+// 外部ライブラリ・Windows SDK
 #include <imgui.h>
 
 namespace {
@@ -14,6 +20,7 @@ namespace {
 	/// 既定スプライトの ID を編集画面用の表示名に変換する
 	///-------------------------------------------///
 	const char* SpriteLabel(const char* id) {
+		// 内部 ID から編集画面に表示する名前を引く。
 		constexpr std::pair<std::string_view, const char*> labels[] = {
 			{ "player.move", "移動アイコン" },
 			{ "player.lockOn", "ロックオンアイコン" },
@@ -92,6 +99,7 @@ namespace {
 	/// 基準点と回転を適用し、プレビュー上の四隅の座標を求める
 	///-------------------------------------------///
 	std::array<ImVec2, 4> SpriteCorners(const UILayout::Sprite& sprite, ImVec2 origin, float scale) {
+		// スプライトのサイズ・基準点・回転から四隅を求める。
 		const float angle = sprite.rotation * (std::numbers::pi_v<float> / 180.0f);
 		const float cosAngle = std::cos(angle);
 		const float sinAngle = std::sin(angle);
@@ -341,6 +349,7 @@ void UIEditorScene::DrawProperties(Document& document) {
 /// 削除した既定スプライトを一覧から復元する
 ///-------------------------------------------///
 void UIEditorScene::DrawRestoreSprite(Document& document) {
+	// 標準レイアウトに復元できる非表示項目を判定する。
 	const auto canRestore = [](const UILayout::Sprite& sprite) {
 		return !sprite.included && !UILayout::IsCustom(sprite.id);
 	};
@@ -416,6 +425,7 @@ void UIEditorScene::DrawAddSprite(Document& document) {
 /// テクスチャの候補とプレビューを表示し、選択の変更を反映する
 ///-------------------------------------------///
 bool UIEditorScene::DrawTexturePicker(std::string& texture) {
+	// テクスチャ一覧を取得し、選択を編集中のスプライトに反映する。
 	auto& textures = *Service::Locator::GetTextureManager();
 	bool changed = false;
 	if (ImGui::BeginCombo("テクスチャ", texture.c_str(), ImGuiComboFlags_HeightLarge)) {

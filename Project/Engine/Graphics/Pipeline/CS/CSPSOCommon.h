@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// 関連ヘッダー
 #include "CSRootSignature.h"
 // PipelineType
 #include "Engine/DataInfo/PipelineStateObjectType.h"
@@ -19,13 +20,19 @@ namespace MiiEngine {
 	class DXCommon;
 	class CSCompiler;
 
-	///=====================================================/// 
+	///=====================================================///
 	/// ComputePipelineStateObjectCommon
 	///=====================================================///
 	class CSPSOCommon {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		CSPSOCommon() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~CSPSOCommon();
 
 		/// <summary>
@@ -37,13 +44,11 @@ namespace MiiEngine {
 		/// <param name="kernelName">カーネルの名前。</param>
 		void Create(DXCommon* dxcommon, CSCompiler* compiler, CSPipelineType Type, const std::wstring& kernelName = L"main");
 
-		/// <summary>
-		/// PSOの設定処理
-		/// </summary>
-		/// <param name="commandList">PSO を設定する対象の ID3D12GraphicsCommandList へのポインタ。有効なコマンドリストを渡してください。</param>
+	public: ///===Setter===///
+		// PSOの設定処理
 		void SetPSO(ID3D12GraphicsCommandList* commandList);
 
-	private: /// ===変数=== ///
+	private: ///===メンバ変数===///
 
 		/// ===PSOに必要な情報=== ///
 		std::unique_ptr<CSRootSignature> rootSignature_;    // RootSignature
@@ -52,7 +57,7 @@ namespace MiiEngine {
 		ComPtr<ID3D12PipelineState> computePipelineState_;
 		D3D12_COMPUTE_PIPELINE_STATE_DESC computePipelineStateDesc_{};
 
-	private: /// ===関数=== ///
+	private: ///===メンバ関数===///
 
 		/// <summary>
 		/// パイプラインステートを作成します。

@@ -1,10 +1,11 @@
 #pragma once
+///===Include===///
 // c++
 #include <cstdint>
 #include <array>
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// BlendMode
 	///-------------------------------------------///
 	enum BlendMode {
@@ -30,6 +31,9 @@ namespace MiiEngine {
 		kCountOfBlendMode,
 	};
 
+	/// <summary>
+	/// 定義済みのブレンドモードを配列で返す。
+	/// </summary>
 	constexpr std::array<BlendMode, static_cast<size_t>(BlendMode::kCountOfBlendMode)> AllBlendModes() {
 		return { BlendMode::kBlendModeNone, BlendMode::KBlendModeNormal, BlendMode::kBlendModeAdd,
 				 BlendMode::kBlendModeSubtract, BlendMode::kBlendModeMultily, BlendMode::kBlendModeScreen };

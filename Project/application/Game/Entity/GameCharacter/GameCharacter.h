@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Collider
 #include "Engine/Collider/OBBCollider.h"
 #include "Engine/Collider/SphereCollider.h"
@@ -10,14 +10,20 @@
 /// ===前方宣言=== ///
 class GroundOcean;
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// GameCharacterBase
 ///-------------------------------------------///
 template<typename TCollider> requires IsCollider<TCollider>
 class GameCharacter : public TCollider {
 public:
-
+    /// <summary>
+    /// コンストラクタ
+    /// </summary>
     GameCharacter();
+
+    /// <summary>
+    /// デストラクタ
+    /// </summary>
     virtual ~GameCharacter();
 
     /// <summary>
@@ -45,31 +51,14 @@ public:
     /// 更新処理の前処理
     /// </summary>
     void PreUpdate();
-   
 
-public: /// ===衝突判定=== ///
     /// <summary>
     /// 衝突時の処理
     /// </summary>
     /// <param name="collider">衝突した相手を表す Collider へのポインター。</param>
     virtual void OnCollision(MiiEngine::Collider* collider) override;
 
-public: /// ===Getter=== ///
-    // Velocity
-    Vector3 GetVelocity() const { return baseInfo_.velocity; }
-    // isDead
-    bool GetIsDead() const { return baseInfo_.isDead; };
-    // deltaTime
-    float GetDeltaTime() const { return baseInfo_.deltaTime; };
-    // HP
-    uint32_t GetHP() const { return baseInfo_.HP; }
-    // GroundOcean
-    GroundOcean* GetGroundOcean() const { return groundOcean_; }
-    // GroundInfo
-	float GetGroundYPos() const { return groundInfo_.currentGroundYPos; }
-	bool GetIsGrounded() const { return groundInfo_.isGrounded; }
-   
-public: /// ===Setter=== ///
+public: ///===Setter===///
     // Velocity
     void SetVelocity(const Vector3 vel) { baseInfo_.velocity = vel; };
     // isDead
@@ -81,7 +70,23 @@ public: /// ===Setter=== ///
     // キャラクター共通の方向光と追従ポイントライトを設定する
     void ConfigureCharacterLighting(const Vector3& pointOffset);
 
-protected:
+public: ///===Getter===///
+    // Velocity
+    Vector3 GetVelocity() const { return baseInfo_.velocity; }
+    // isDead
+    bool GetIsDead() const { return baseInfo_.isDead; };
+    // deltaTime
+    float GetDeltaTime() const { return baseInfo_.deltaTime; };
+    // HP
+    uint32_t GetHP() const { return baseInfo_.HP; }
+    // GroundOcean
+    GroundOcean* GetGroundOcean() const { return groundOcean_; }
+	// GroundInfo
+	float GetGroundYPos() const { return groundInfo_.currentGroundYPos; }
+	// 地面に接触しているかを返す。
+	bool GetIsGrounded() const { return groundInfo_.isGrounded; }
+
+protected: ///===メンバ変数===///
     // GroundOcean
     GroundOcean* groundOcean_ = nullptr;
 
@@ -101,7 +106,7 @@ protected:
     BaseInfo baseInfo_;
     Vector3 characterLightOffset_{};
 
-private: /// ===地面との衝突処理=== ///
+private: ///===メンバ変数===///
 
     // キャラクターの半サイズY軸
     float characterHalfSizeY_ = 0.0f;   
@@ -113,6 +118,7 @@ private: /// ===地面との衝突処理=== ///
     };
 	GroundInfo groundInfo_;
 
+private: ///===メンバ関数===///
     /// <summary>
     /// 指定した中心位置と半サイズを持つオブジェクトの地面との衝突を検出して処理します。
     /// </summary>

@@ -1,14 +1,21 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Graphics/OffScreen/RenderPass.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// GrayscaleEffect
 	///=====================================================///
 	class GrayscaleEffect : public RenderPass {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		GrayscaleEffect() = default;
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~GrayscaleEffect() = default;
 
 		/// <summary>

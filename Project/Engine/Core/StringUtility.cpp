@@ -1,12 +1,16 @@
+///===Include===///
+// 対応するヘッダー
 #include "StringUtility.h"
 
+// 外部ライブラリ・Windows SDK
 #include <windows.h>
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// string->wstring
 	///-------------------------------------------///
 	std::wstring StringUtility::ConvertString(const std::string& str) {
+		// 出力に必要な文字数を確認してから文字コードを変換する。
 		if (str.empty()) {
 			return std::wstring();
 		}
@@ -20,10 +24,11 @@ namespace MiiEngine {
 		return result;
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// wstring->string
 	///-------------------------------------------///
 	std::string StringUtility::ConvertString(const std::wstring& str) {
+		// 出力に必要な文字数を確認してから文字コードを変換する。
 		if (str.empty()) {
 			return std::string();
 		}

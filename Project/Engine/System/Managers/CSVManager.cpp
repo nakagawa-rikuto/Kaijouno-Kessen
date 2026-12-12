@@ -1,10 +1,12 @@
+///===Include===///
+// 対応するヘッダー
 #include "CSVManager.h"
 // c++
 #include <thread>
 #include <cassert>
 
 namespace MiiEngine {
-    ///-------------------------------------------/// 
+    ///-------------------------------------------///
     /// CSVの読み込み関数
     ///-------------------------------------------///
     void CSVManager::Load(const std::string& file_path) {

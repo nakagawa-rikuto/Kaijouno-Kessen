@@ -1,7 +1,10 @@
 #pragma once
+///===Include===///
+// エンジン
 #include "Engine/Core/ComPtr.h"
 #include "Engine/DataInfo/ParticleData.h"
 #include "Engine/Graphics/3d/Base/Material3D.h"
+// C++ 標準ライブラリ
 #include <array>
 #include <memory>
 #include <vector>
@@ -72,7 +75,7 @@ namespace MiiEngine {
 		/// </summary>
 		void Bind(ID3D12GraphicsCommandList* commandList);
 
-	private:
+	private: ///===メンバ変数===///
 		std::unique_ptr<Material3D> material_;
 		std::array<ComPtr<ID3D12Resource>, 2> particleBuffers_;
 		size_t readBuffer_ = 0;

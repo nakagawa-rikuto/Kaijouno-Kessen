@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// 関連ヘッダー
 #include "Base/PlayerState.h"
 
 ///=====================================================///
@@ -29,7 +30,7 @@ public:
 	/// </summary>
 	void Finalize() override;
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// マウスまたは右スティックの入力を追従カメラに渡す。
 	/// </summary>

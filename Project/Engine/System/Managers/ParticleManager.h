@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 // ParticleGroup
 #include "Engine/Graphics/Particle/ParticleGroup.h"
@@ -82,64 +83,32 @@ namespace MiiEngine {
 		/// </summary>
 		void RemoveAllParticles();
 
-	public: /// ===設定=== ///
-		/// <summary>
-		/// 指定名の定義と稼働中のグループにテクスチャを設定する。
-		/// </summary>
-		/// <param name="name">テクスチャを設定するパーティクルの名前</param>
-		/// <param name="textureName">設定するテクスチャの名前</param>
+	public: ///===Setter===///
+		// 指定名の定義と稼働中のグループにテクスチャを設定する。
 		void SetTexture(const std::string& name, const std::string& textureName);
-
-		/// <summary>
-		/// 指定名の定義と稼働中のグループにパラメータを設定する。
-		/// </summary>
-		/// <param name="name">対象パーティクルの名前</param>
-		/// <param name="param">変更するパラメータ</param>
-		/// <param name="value">設定する値</param>
+		// 指定名の定義と稼働中のグループにパラメータを設定する。
 		void SetParameter(const std::string& name, ParticleParameter param, float value);
 
-	public: /// ===情報取得=== ///
-		/// <summary>
-		/// 指定名のエフェクトの先頭エミッターの定義を取得する。
-		/// </summary>
-		/// <param name="name">取得するパーティクルの名前</param>
-		/// <returns>パーティクル定義へのポインタ（存在しない場合はnullptr）</returns>
+	public: ///===Getter===///
+		// 指定名のエフェクトの先頭エミッターの定義を取得する。
 		const ParticleDefinition* GetDefinition(const std::string& name) const;
-
-		/// <summary>
-		/// 指定名のエフェクトの定義が登録済みか確認する。
-		/// </summary>
-		/// <param name="name">確認するパーティクルの名前</param>
-		/// <returns>登録されている場合はtrue</returns>
+		// 指定名のエフェクトの定義が登録済みか確認する。
 		bool HasDefinition(const std::string& name) const;
-
-		/// <summary>
-		/// 指定名で稼働中のグループの生存粒子数を合計する。
-		/// </summary>
-		/// <param name="name">対象パーティクルの名前</param>
-		/// <returns>アクティブなパーティクルの総数</returns>
+		// 指定名で稼働中のグループの生存粒子数を合計する。
 		uint32_t GetActiveParticleCount(const std::string& name) const;
-
-		/// <summary>
-		/// 登録済みエフェクトの名前を一覧で返す。
-		/// </summary>
-		/// <returns>定義名のリスト</returns>
+		// 登録済みエフェクトの名前を一覧で返す。
 		std::vector<std::string> GetDefinitionNames() const;
-
-		/// <summary>
-		/// 指定名で稼働中のグループ数を数える。
-		/// </summary>
-		/// <param name="name">対象パーティクルの名前</param>
-		/// <returns>アクティブなグループ数</returns>
+		// 指定名で稼働中のグループ数を数える。
 		size_t GetActiveGroupCount(const std::string& name) const;
 
-	private:
+	private: ///===メンバ変数===///
 		// 定義ベース
 		std::map<std::string, ParticleEffectDefinition> definitions_;
 
 		// アクティブなパーティクル
 		std::vector<std::shared_ptr<ParticleGroup>> activeParticles_;
 
+	private: ///===メンバ関数===///
 		/// <summary>
 		/// 指定した定義と位置でグループを作り、管理一覧に追加する。
 		/// </summary>

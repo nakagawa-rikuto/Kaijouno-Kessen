@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "Primitive3DCommon.h"
 // Math
 #include "Math/MatrixMath.h"
@@ -8,7 +10,12 @@
 #include "Engine/Camera/Base/CameraCommon.h"
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Setter
+	///-------------------------------------------///
+	void Primitive3DCommon::SetLightType(LightType type) { common_->SetLightType(type); }
+
+	///-------------------------------------------///
 	/// コンストラクタ・デストラクタ
 	///-------------------------------------------///
 	Primitive3DCommon::~Primitive3DCommon() {
@@ -17,12 +24,7 @@ namespace MiiEngine {
 		common_.reset();
 	}
 
-	///-------------------------------------------/// 
-	/// Setter
 	///-------------------------------------------///
-	void Primitive3DCommon::SetLightType(LightType type) { common_->SetLightType(type); }
-
-	///-------------------------------------------/// 
 	/// 初期化
 	///-------------------------------------------///
 	void Primitive3DCommon::Create(ID3D12Device* device, LightType type) {
@@ -49,7 +51,7 @@ namespace MiiEngine {
 		common_->Initialize(device, type);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 更新
 	///-------------------------------------------///
 	void Primitive3DCommon::Update() {
@@ -58,17 +60,21 @@ namespace MiiEngine {
 
 		// MaterialDataの書き込み
 		MaterialDataWrite();
+
 		// Transform情報の書き込み
 		TransformDataWrite();
+
 		// Lightの書き込み
 		LightDataWrite();
+
 		// Cameraの書き込み
 		CameraDataWrite();
+
 		// 環境マップの書き込み
 		EnvironmentMapDataWrite();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画
 	///-------------------------------------------///
 	void Primitive3DCommon::Bind(ID3D12GraphicsCommandList* commandList) {
@@ -78,7 +84,7 @@ namespace MiiEngine {
 		common_->Bind(commandList);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// MaterialDataの書き込み
 	///-------------------------------------------///
 	void Primitive3DCommon::MaterialDataWrite() {
@@ -95,7 +101,7 @@ namespace MiiEngine {
 		);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// Transform情報の書き込み
 	///-------------------------------------------///
 	void Primitive3DCommon::TransformDataWrite() {
@@ -116,7 +122,7 @@ namespace MiiEngine {
 
 	}
 
-	///-------------------------------------------///  
+	///-------------------------------------------///
 	///　ライトの書き込み
 	///-------------------------------------------///
 	void Primitive3DCommon::LightDataWrite() {
@@ -149,14 +155,14 @@ namespace MiiEngine {
 		);
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// カメラの書き込み
 	///-------------------------------------------///
 	void Primitive3DCommon::CameraDataWrite() {
 		common_->SetCameraForGPU(camera_->GetTranslate()); // カメラの位置をワールド座標系で取得
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 環境マップの書き込み
 	///-------------------------------------------///
 	void Primitive3DCommon::EnvironmentMapDataWrite() {

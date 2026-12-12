@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "CameraCommon.h"
 // Math
 #include "Math/sMath.h"
@@ -8,46 +10,19 @@
 #include "Service/DeltaTime.h"
 // ImGui
 #ifdef USE_IMGUI
+// 関連ヘッダー
 #include "imgui.h"
 #endif // USE_IMGUI
 // Debug
 #ifdef _DEBUG
+// サービス
 #include "Service/Input.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
 #endif // _DEBUG
 
 namespace MiiEngine {
-	///-------------------------------------------///
-	/// シェイクを反映したカメラのワールド行列を返す
-	///-------------------------------------------///
-	const Matrix4x4& CameraCommon::GetWorldMatrix() const { return worldMatrix_; }
-
-	///-------------------------------------------///
-	/// ワールド座標をカメラ座標へ変換するビュー行列を返す
-	///-------------------------------------------///
-	const Matrix4x4& CameraCommon::GetViewMatrix() const { return viewMatrix_; }
-
-	///-------------------------------------------///
-	/// 現在の透視投影行列を返す
-	///-------------------------------------------///
-	const Matrix4x4& CameraCommon::GetProjectionMatrix() const { return projectionMatrix_; }
-
-	///-------------------------------------------///
-	/// ビュー行列と投影行列の積を返す
-	///-------------------------------------------///
-	const Matrix4x4& CameraCommon::GetViewProjectionMatrix() const { return viewProjectionMatrix_; }
-
-	///-------------------------------------------///
-	/// シェイクを加える前のカメラの基準位置を返す
-	///-------------------------------------------///
-	const Vector3& CameraCommon::GetTranslate() const { return transform_.translate; }
-
-	///-------------------------------------------///
-	/// カメラの回転をクォータニオンで返す
-	///-------------------------------------------///
-	const Quaternion& CameraCommon::GetRotate() const { return transform_.rotate; }
-
 	///-------------------------------------------///
 	/// カメラの基準位置を設定する
 	///-------------------------------------------///
@@ -77,6 +52,36 @@ namespace MiiEngine {
 	/// 透視投影の奥側のクリップ距離を設定する
 	///-------------------------------------------///
 	void CameraCommon::SetFarClip(const float& farClip) { farClip_ = farClip; }
+
+	///-------------------------------------------///
+	/// シェイクを反映したカメラのワールド行列を返す
+	///-------------------------------------------///
+	const Matrix4x4& CameraCommon::GetWorldMatrix() const { return worldMatrix_; }
+
+	///-------------------------------------------///
+	/// ワールド座標をカメラ座標へ変換するビュー行列を返す
+	///-------------------------------------------///
+	const Matrix4x4& CameraCommon::GetViewMatrix() const { return viewMatrix_; }
+
+	///-------------------------------------------///
+	/// 現在の透視投影行列を返す
+	///-------------------------------------------///
+	const Matrix4x4& CameraCommon::GetProjectionMatrix() const { return projectionMatrix_; }
+
+	///-------------------------------------------///
+	/// ビュー行列と投影行列の積を返す
+	///-------------------------------------------///
+	const Matrix4x4& CameraCommon::GetViewProjectionMatrix() const { return viewProjectionMatrix_; }
+
+	///-------------------------------------------///
+	/// シェイクを加える前のカメラの基準位置を返す
+	///-------------------------------------------///
+	const Vector3& CameraCommon::GetTranslate() const { return transform_.translate; }
+
+	///-------------------------------------------///
+	/// カメラの回転をクォータニオンで返す
+	///-------------------------------------------///
+	const Quaternion& CameraCommon::GetRotate() const { return transform_.rotate; }
 
 	///-------------------------------------------///
 	/// カメラの姿勢と透視投影の初期値を設定し、行列を作る

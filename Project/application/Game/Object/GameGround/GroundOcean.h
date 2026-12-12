@@ -1,18 +1,25 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Collider
 #include "application/Game/Object/GameObject/GameObject.h"
 // Ocean
 #include "Engine/Graphics/Ocean/FFT/FFTOceanGenerator.h"
+// ゲーム
 #include "application/Drawing/3d/Object3d.h"
 
-///=====================================================/// 
+///=====================================================///
 /// GroundOcean
 ///=====================================================///
 class GroundOcean : public GameObject<MiiEngine::AABBCollider> {
-public: 
-
+public:
+	/// <summary>
+	/// コンストラクタ。
+	/// </summary>
 	GroundOcean() = default;
+
+	/// <summary>
+	/// デストラクタ
+	/// </summary>
 	~GroundOcean();
 
 	/// <summary>
@@ -37,19 +44,13 @@ public:
 	void ShowImGui();
 
 	/// <summary>
-	/// 
-	/// </summary>
-	/// <param name="enabled"></param>
-	void SetGerstnerEnabled(bool enabled) { fftOcean_->SetGerstnerEnabled(enabled); }
-
-	/// <summary>
 	/// 波紋を追加します。
 	/// </summary>
 	/// <param name="pos">波紋の位置。</param>
 	/// <param name="radius">波紋の半径。</param>
 	/// <param name="strength">波紋の強度。</param>
 	void AddRipple(const Vector3& pos, float radius, float strength);
-	
+
 	/// <summary>
 	/// XZ から広がる波。波長、振幅、速度、寿命を指定する。
 	/// </summary>
@@ -82,20 +83,22 @@ public:
 	/// <param name="strength"></param>
 	void AddImpactSplash(const Vector3& pos, float radius, float strength);
 
-public: /// ===衝突処理=== ///
-
 	/// <summary>
 	/// 衝突処理
 	/// </summary>
 	/// <param name="collider">衝突先のCollider</param>
 	void OnCollision(MiiEngine::Collider* collider)override;
 
-public: /// ===Setter=== ///
-
+public: ///===Setter===///
+	/// <summary>
+	///
+	/// </summary>
+	/// <param name="enabled"></param>
+	void SetGerstnerEnabled(bool enabled) { fftOcean_->SetGerstnerEnabled(enabled); }
 	// 位置
 	void SetTranslate(const Vector3& translate) override;
 
-private:
+private: ///===メンバ変数===///
 
 	/// ===オーシャン=== ///
 	std::unique_ptr<MiiEngine::FFTOceanGenerator> fftOcean_;

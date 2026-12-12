@@ -1,12 +1,26 @@
+///===Include===///
+// 対応するヘッダー
 #include "GameClearAnimation.h"
+// ゲーム
 #include "application/Game/Entity/Player/Player.h"
+// エンジン
 #include "Engine/Camera/FollowCamera.h"
+// 数学
 #include "Math/EasingMath.h"
 #include "Math/sMath.h"
+// サービス
 #include "Service/DeltaTime.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+
+///-------------------------------------------///
+/// カメラの周回と正面での待機時間が終わったかを返す
+///-------------------------------------------///
+bool GameClearAnimation::IsCompleted() const {
+	return elapsed_ >= orbitDuration_ + kFrontHoldSeconds_;
+}
 
 ///-------------------------------------------///
 /// クリア演出用のカメラを設定し、現在の視点からプレイヤーの正面へ戻る周回経路を求める
@@ -62,11 +76,4 @@ void GameClearAnimation::Update() {
 	const float lookBlend = Easing::EaseInOutSine(std::clamp(elapsed_ / kLookBlendSeconds_, 0.0f, 1.0f));
 	camera_->SetTranslate(position);
 	camera_->SetRotate(Math::SLerp(startRotation_, lookRotation, lookBlend));
-}
-
-///-------------------------------------------///
-/// カメラの周回と正面での待機時間が終わったかを返す
-///-------------------------------------------///
-bool GameClearAnimation::IsCompleted() const {
-	return elapsed_ >= orbitDuration_ + kFrontHoldSeconds_;
 }

@@ -1,8 +1,11 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// ゲーム
 #include "application/Game/UI/Game/PlayerUI.h"
 #include "application/Game/UI/Game/BossUI.h"
+// 数学
 #include "Math/Vector3.h"
+// C++ 標準ライブラリ
 #include <array>
 #include <optional>
 #include <vector>
@@ -48,7 +51,7 @@ public:
 	/// </summary>
 	void UpdateAim(const std::optional<Vector3>& lockTarget, bool isVisible);
 
-private:
+private: ///===メンバ変数===///
 	Player* player_ = nullptr;
 	Object2d lockOnIcon_;
 	Vector4 lockOnBaseColor_{};

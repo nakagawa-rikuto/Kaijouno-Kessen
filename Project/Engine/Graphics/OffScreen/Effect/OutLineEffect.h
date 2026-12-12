@@ -1,14 +1,21 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Graphics/OffScreen/RenderPass.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// OutLineEffect
 	///=====================================================///
 	class OutLineEffect : public RenderPass {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		OutLineEffect() = default;
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~OutLineEffect() = default;
 
 		/// <summary>

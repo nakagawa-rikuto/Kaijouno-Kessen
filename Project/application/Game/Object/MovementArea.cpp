@@ -1,5 +1,9 @@
+///===Include===///
+// 対応するヘッダー
 #include "MovementArea.h"
+// サービス
 #include "Service/Particle.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
 #include <numbers>

@@ -1,9 +1,14 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossComponent.h"
+// C++ 標準ライブラリ
 #include <fstream>
 #include <json.hpp>
 
 #ifdef USE_IMGUI
+// 外部ライブラリ・Windows SDK
 #include <imgui.h>
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <limits>
 #endif // USE_IMGUI
@@ -92,6 +97,7 @@ void BossComponent::Information(const Parameters& parameters) {
 /// 選択した攻撃の設定を編集する ImGui コントロールを表示する
 ///-------------------------------------------///
 void BossComponent::EditAttackParameters(Attack selectedAttack, Parameters& parameters) {
+	// 選択した攻撃に合わせて調整項目を表示する。
 	switch (selectedAttack) {
 	case Attack::Dive: {
 		auto& attack = parameters.diveAttack;

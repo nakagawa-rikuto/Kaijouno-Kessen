@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "CSCompiler.h"
 // Engine
 #include "Engine/Core/Logger.h"
@@ -7,7 +9,24 @@
 #include <format>
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Getter
+	///-------------------------------------------///
+	// カーネル名を指定してBlobを取得する
+	IDxcBlob* CSCompiler::GetKernel(const std::wstring& entryPoint) {
+		auto it = kernels_.find(entryPoint);
+		assert(it != kernels_.end() && "Kernel not found");
+		return it->second.Get();
+	}
+
+	///-------------------------------------------///
+	/// 登録されている全カーネル名のリストを取得する
+	///-------------------------------------------///
+	const std::vector<std::wstring>& CSCompiler::GetKernelNames() const {
+		return kernelNames_;
+	}
+
+	///-------------------------------------------///
 	/// デストラクタ
 	///-------------------------------------------///
 	CSCompiler::~CSCompiler() {
@@ -16,7 +35,7 @@ namespace MiiEngine {
 	}
 
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// テーブルの定義
 	///-------------------------------------------///
 	namespace {
@@ -39,7 +58,7 @@ namespace MiiEngine {
 	}
 
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	///	初期化
 	///-------------------------------------------///
 	void CSCompiler::Initialize(DXCommon* dxCommon, CSPipelineType type) {
@@ -64,23 +83,7 @@ namespace MiiEngine {
 		}
 	}
 
-
-	///-------------------------------------------/// 
-	/// Getter
 	///-------------------------------------------///
-	// カーネル名を指定してBlobを取得する
-	IDxcBlob* CSCompiler::GetKernel(const std::wstring& entryPoint) {
-		auto it = kernels_.find(entryPoint);
-		assert(it != kernels_.end() && "Kernel not found");
-		return it->second.Get();
-	}
-	// 登録されている全カーネル名のリストを取得する
-	const std::vector<std::wstring>& CSCompiler::GetKernelNames() const {
-		return kernelNames_;
-	}
-
-
-	///-------------------------------------------/// 
 	/// シェーダーカーネルをコンパイルします。
 	///-------------------------------------------///
 	ComPtr<IDxcBlob> CSCompiler::CompileKernel(const std::wstring& filePath, const std::wstring& entryPoint, IDxcUtils* dxcUtils, IDxcCompiler3* dxcCompiler, IDxcIncludeHandler* includeHandler) {
@@ -96,6 +99,7 @@ namespace MiiEngine {
 		// hlslファイルを読む
 		ComPtr<IDxcBlobEncoding> shaderSource;
 		HRESULT hr = dxcUtils->LoadFile(shaderFileName.c_str(), nullptr, &shaderSource);
+
 		// 読めなかったら止める
 		assert(SUCCEEDED(hr));
 

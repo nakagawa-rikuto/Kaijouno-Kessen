@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "HitReactionState.h"
 // Player
 #include <application/Game/Entity/Player/Player.h>

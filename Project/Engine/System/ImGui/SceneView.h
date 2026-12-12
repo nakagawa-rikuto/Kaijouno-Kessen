@@ -1,25 +1,24 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// 外部ライブラリ・Windows SDK
 #include <d3dx12.h>
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// SceneView
 	///-------------------------------------------///
 	class SceneView {
 	public:
 		/// <summary>
-		/// テクスチャの設定
-		/// </summary>
-		/// <param name="handle">ハンドル</param>
-		void SetTextureHandle(D3D12_GPU_DESCRIPTOR_HANDLE handle);
-
-		/// <summary>
 		/// 描画処理
 		/// </summary>
 		void Draw();
 
-	private:
+	public: ///===Setter===///
+		// テクスチャの設定
+		void SetTextureHandle(D3D12_GPU_DESCRIPTOR_HANDLE handle);
+
+	private: ///===メンバ変数===///
 		D3D12_GPU_DESCRIPTOR_HANDLE textureHandle_{};
 	};
 }

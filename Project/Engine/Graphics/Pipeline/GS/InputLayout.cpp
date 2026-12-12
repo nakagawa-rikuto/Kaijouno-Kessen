@@ -1,13 +1,17 @@
+///===Include===///
+// 対応するヘッダー
 #include "InputLayout.h"
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// テーブルで使用するDescを作成し設定
 	///-------------------------------------------///
 	namespace {
 		/// ===配列が２つ=== ///
 		static D3D12_INPUT_ELEMENT_DESC inputElementDescs2[2] = {};
-		// デスクに対応した設定
+		///-------------------------------------------///
+		/// デスクに対応した設定
+		///-------------------------------------------///
 		void InitLayout2Array() {
 			inputElementDescs2[0].SemanticName = "POSITION";
 			inputElementDescs2[0].SemanticIndex = 0;
@@ -22,8 +26,11 @@ namespace MiiEngine {
 
 		/// ===Line3D用=== ///
 		static D3D12_INPUT_ELEMENT_DESC inputElementDescsLine[2] = {};
-		// デスクに対応した設定
+		///-------------------------------------------///
+		/// デスクに対応した設定
+		///-------------------------------------------///
 		void InitLayoutLine3D() {
+			// ライン頂点の位置と色を入力レイアウトに登録する。
 			inputElementDescsLine[0].SemanticName = "POSITION";
 			inputElementDescsLine[0].SemanticIndex = 0;
 			inputElementDescsLine[0].Format = DXGI_FORMAT_R32G32B32_FLOAT;
@@ -43,7 +50,11 @@ namespace MiiEngine {
 
 		/// ===配列が3つ=== ///
 		static D3D12_INPUT_ELEMENT_DESC inputElementDescs3[3] = {};
+		///-------------------------------------------///
+		/// 3 要素の頂点入力レイアウトを設定する。
+		///-------------------------------------------///
 		void InitLayout3Array() {
+			// 位置・テクスチャ座標・法線を入力レイアウトに登録する。
 			inputElementDescs3[0].SemanticName = "POSITION";
 			inputElementDescs3[0].SemanticIndex = 0;
 			inputElementDescs3[0].Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
@@ -69,7 +80,11 @@ namespace MiiEngine {
 
 		/// ===配列が5つ=== ///
 		static D3D12_INPUT_ELEMENT_DESC inputElementDescs5[5] = {};
+		///-------------------------------------------///
+		/// 5 要素の頂点入力レイアウトを設定する。
+		///-------------------------------------------///
 		void InitLayout5Array() {
+			// モデル描画に渡す頂点属性とセマンティクスを対応付ける。
 			inputElementDescs5[0].SemanticName = "POSITION";
 			inputElementDescs5[0].SemanticIndex = 0;
 			inputElementDescs5[0].Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
@@ -140,7 +155,12 @@ namespace MiiEngine {
 
 
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Getter
+	///-------------------------------------------///
+	D3D12_INPUT_LAYOUT_DESC InputLayout::GetInputLayout() const { return inputLayoutDesc_; }
+
+	///-------------------------------------------///
 	/// InputLayoutの生成
 	///-------------------------------------------///
 	void InputLayout::Create(PipelineType Type) {
@@ -154,9 +174,4 @@ namespace MiiEngine {
 			inputLayoutDesc_.NumElements = 0;
 		}
 	}
-
-	///-------------------------------------------/// 
-	/// Getter
-	///-------------------------------------------///
-	D3D12_INPUT_LAYOUT_DESC InputLayout::GetInputLayout() const { return inputLayoutDesc_; }
 }

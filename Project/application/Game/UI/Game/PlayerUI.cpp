@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "PlayerUI.h"
 // Player
 #include "application/Game/Entity/Player/Player.h"
@@ -5,7 +7,9 @@
 #include <Service/Input.h>
 // Math
 #include <Math/MatrixMath.h>
+// 数学
 #include "Math/EasingMath.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -23,6 +27,7 @@ PlayerUI::~PlayerUI() {
 /// レイアウトから HP ゲージと移動・回避・攻撃の表示を初期化する
 ///-------------------------------------------///
 void PlayerUI::Initialize(Player* player, const UILayout::Layout& layout, Vector2 scale) {
+	// プレイヤーを参照し、レイアウトから各アイコンを登録する。
 	player_ = player;
 
 	const auto createSprite = [&](const char* id) {
@@ -102,6 +107,7 @@ void PlayerUI::SpriteUpdate() {
 /// 回避中かどうかに応じて回避ガイドの色を更新する
 ///-------------------------------------------///
 void PlayerUI::UpdateDodgeUI() {
+	// 回避の状態に合わせてアイコンの表示を更新する。
 	if (player_->GetActiveDodgeFlag()) {
 		dodgeUI_->SetSize(dodgeSize_ * 1.2f);
 		dodgeUI_->SetColor(activeColor_);

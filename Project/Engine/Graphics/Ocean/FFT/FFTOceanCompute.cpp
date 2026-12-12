@@ -1,12 +1,61 @@
+///===Include===///
+// 対応するヘッダー
 #include "FFTOceanCompute.h"
 // SRVManager
 #include "Engine/System/Managers/SRVManager.h"
 // Service
 #include "Service/Locator.h"
 #include "Service/Render.h"
+// C++ 標準ライブラリ
 #include <cassert>
 
 namespace MiiEngine {
+	///-------------------------------------------///
+	/// FFT 計算パラメータを設定し、グリッド幅を波紋側と同期する
+	///-------------------------------------------///
+	void FFTOceanCompute::SetOceanParams(const OceanParams& params) {
+		// グリッド幅が変わったら波紋側のセル幅も更新する。
+		if (ripple_ && params.gridWidth != params_.gridWidth) {
+			ripple_->SetGridWidth(params.gridWidth);
+		}
+		params_ = params;
+	}
+
+	///-------------------------------------------///
+	/// FFT 計算パラメータのグリッドサイズを設定する
+	///-------------------------------------------///
+	void FFTOceanCompute::SetGridSize(uint32_t gridSize) { params_.gridSize = gridSize; }
+
+	///-------------------------------------------///
+	/// 海面の変位マップを返す
+	///-------------------------------------------///
+	ID3D12Resource* FFTOceanCompute::GetDisplacementMap() const { return displaceResource_->GetBuffer(); }
+
+	///-------------------------------------------///
+	/// 法線と泡を格納したマップを返す
+	///-------------------------------------------///
+	ID3D12Resource* FFTOceanCompute::GetNormalFoamMap() const { return normalFoamResource_->GetBuffer(); }
+
+	///-------------------------------------------///
+	/// FFT 計算パラメータへの参照を返す
+	///-------------------------------------------///
+	OceanParams& FFTOceanCompute::GetOceanParams() { return params_; }
+
+	///-------------------------------------------///
+	/// 変位マップの SRV インデックスを返す
+	///-------------------------------------------///
+	uint32_t FFTOceanCompute::GetSRVDisplaceIndex() const { return srvDisplaceIndex_; }
+
+	///-------------------------------------------///
+	/// 法線と泡のマップの SRV インデックスを返す
+	///-------------------------------------------///
+	uint32_t FFTOceanCompute::GetSRVNormalFoamIndex() const { return srvNormalFoamIndex_; }
+
+	///-------------------------------------------///
+	/// 波紋シミュレーターを返す
+	///-------------------------------------------///
+	RippleSimulator* FFTOceanCompute::GetRippleSimulator() const { return ripple_.get(); }
+
 	///-------------------------------------------///
 	/// 波紋シミュレーターと FFT 計算用のリソースを解放する
 	///-------------------------------------------///
@@ -49,52 +98,6 @@ namespace MiiEngine {
 	}
 
 	///-------------------------------------------///
-	/// 海面の変位マップを返す
-	///-------------------------------------------///
-	ID3D12Resource* FFTOceanCompute::GetDisplacementMap() const { return displaceResource_->GetBuffer(); }
-
-	///-------------------------------------------///
-	/// 法線と泡を格納したマップを返す
-	///-------------------------------------------///
-	ID3D12Resource* FFTOceanCompute::GetNormalFoamMap() const { return normalFoamResource_->GetBuffer(); }
-
-	///-------------------------------------------///
-	/// FFT 計算パラメータへの参照を返す
-	///-------------------------------------------///
-	OceanParams& FFTOceanCompute::GetOceanParams() { return params_; }
-
-	///-------------------------------------------///
-	/// 変位マップの SRV インデックスを返す
-	///-------------------------------------------///
-	uint32_t FFTOceanCompute::GetSRVDisplaceIndex() const { return srvDisplaceIndex_; }
-
-	///-------------------------------------------///
-	/// 法線と泡のマップの SRV インデックスを返す
-	///-------------------------------------------///
-	uint32_t FFTOceanCompute::GetSRVNormalFoamIndex() const { return srvNormalFoamIndex_; }
-
-	///-------------------------------------------///
-	/// 波紋シミュレーターを返す
-	///-------------------------------------------///
-	RippleSimulator* FFTOceanCompute::GetRippleSimulator() const { return ripple_.get(); }
-
-	///-------------------------------------------///
-	/// FFT 計算パラメータを設定し、グリッド幅を波紋側と同期する
-	///-------------------------------------------///
-	void FFTOceanCompute::SetOceanParams(const OceanParams& params) {
-		// グリッド幅が変わったら波紋側のセル幅も更新する。
-		if (ripple_ && params.gridWidth != params_.gridWidth) {
-			ripple_->SetGridWidth(params.gridWidth);
-		}
-		params_ = params;
-	}
-
-	///-------------------------------------------///
-	/// FFT 計算パラメータのグリッドサイズを設定する
-	///-------------------------------------------///
-	void FFTOceanCompute::SetGridSize(uint32_t gridSize) { params_.gridSize = gridSize; }
-
-	///-------------------------------------------///
 	/// FFT 計算用のバッファとテクスチャを作り、波紋シミュレーターを初期化する
 	///-------------------------------------------///
 	void FFTOceanCompute::Initialize(ID3D12Device* device, int gridSize) {
@@ -123,18 +126,25 @@ namespace MiiEngine {
 
 		// u0: H0Texture
 		CreateTextureUAV(device, h0Resource_, h0UAV_, 0, N, N);
+
 		// u1: HktTexture
 		CreateTextureUAV(device, hktResource_, hktUAV_, 1, N, N);
+
 		// u2: DxTexture
 		CreateTextureUAV(device, dxResource_, dxUAV_, 2, N, N);
+
 		// u3: DzTexture
 		CreateTextureUAV(device, dzResource_, dzUAV_, 3, N, N);
+
 		// u4: PingTexture
 		CreateTextureUAV(device, pingResource_, pingUAV_, 4, N, N);
+
 		// u5: PongTexture
 		CreateTextureUAV(device, pongResource_, pongUAV_, 5, N, N);
+
 		// u6: DisplaceMap
 		CreateTextureUAV(device, displaceResource_, displaceUAV_, 6, N, N);
+
 		// u7: NormalFoamMap
 		CreateTextureUAV(device, normalFoamResource_, normalFoamUAV_, 7, N, N);
 
@@ -151,12 +161,16 @@ namespace MiiEngine {
 
 		// srvHeightIndex（t0）
 		CreateTextureSRV(srvHeightIndex_, pingResource_);
+
 		// srvDxIndex（t1）
 		CreateTextureSRV(srvDxIndex_, dxResource_);
+
 		// srvDzIndex（t2）
 		CreateTextureSRV(srvDzIndex_, dzResource_);
+
 		// srvDisplaceIndex（t0:VS）
 		CreateTextureSRV(srvDisplaceIndex_, displaceResource_);
+
 		// srvNormalFoamIndex（t1:VS）
 		CreateTextureSRV(srvNormalFoamIndex_, normalFoamResource_);
 

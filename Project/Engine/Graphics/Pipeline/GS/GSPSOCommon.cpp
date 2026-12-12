@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "GSPSOCommon.h"
 // Compiler
 #include "Compiler.h"
@@ -7,7 +9,23 @@
 #include <cassert>
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// パイプラインの設定
+	///-------------------------------------------///
+	void GSPSOCommon::SetPSO(ID3D12GraphicsCommandList* commandList) {
+
+		// assertチェック
+		assert(rootSignature_);
+		assert(graphicsPipelineState_);
+
+		// RootSignatureの設定
+		commandList->SetGraphicsRootSignature(rootSignature_->GetRootSignature());
+
+		// PSOの設定
+		commandList->SetPipelineState(graphicsPipelineState_.Get());
+	}
+
+	///-------------------------------------------///
 	/// デストラクタ
 	///-------------------------------------------///
 	GSPSOCommon::~GSPSOCommon() {
@@ -20,7 +38,7 @@ namespace MiiEngine {
 		graphicsPipelineState_.Reset();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// PSOの作成
 	///-------------------------------------------///
 	void GSPSOCommon::Create(DXCommon* dxCommon, Compiler* compiler, PipelineType Type, BlendMode Mode) {
@@ -52,23 +70,7 @@ namespace MiiEngine {
 		CreatePipelineState(dxCommon, Type);
 	}
 
-	///-------------------------------------------/// 
-	/// パイプラインの設定
 	///-------------------------------------------///
-	void GSPSOCommon::SetPSO(ID3D12GraphicsCommandList* commandList) {
-
-		// assertチェック
-		assert(rootSignature_);
-		assert(graphicsPipelineState_);
-
-		// RootSignatureの設定
-		commandList->SetGraphicsRootSignature(rootSignature_->GetRootSignature());
-		// PSOの設定
-		commandList->SetPipelineState(graphicsPipelineState_.Get());
-	}
-
-
-	///-------------------------------------------/// 
 	/// パイプラインの作成
 	///-------------------------------------------///
 	void GSPSOCommon::CreatePipelineState(DXCommon* dxCommon, PipelineType type) {

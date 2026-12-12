@@ -1,4 +1,5 @@
 #pragma once
+///===Include===///
 /// ===include=== ///
 #include <Engine/Graphics/Base/BufferBase.h>
 #include <Engine/Graphics/Base/UAV.h>
@@ -66,39 +67,23 @@ namespace MiiEngine {
 		/// <param name="commandList">遷移コマンドを記録するコマンドリスト。</param>
 		void TransitionToUAV(ID3D12GraphicsCommandList* commandList);
 
-	public: /// ===Getter=== ///
-		/// <summary>
-		/// 現在の波紋テクスチャの SRV インデックスを返す。
-		/// </summary>
-		uint32_t GetCurrentSRVIndex() const;
-
-		/// <summary>
-		/// 波紋の伝播速度を返す。
-		/// </summary>
-		float GetWaveSpeed() const { return params_.waveSpeed; }
-
-		/// <summary>
-		/// 波紋の減衰係数を返す。
-		/// </summary>
-		float GetDamping() const { return params_.damping; }
-
-		/// <summary>
-		/// グリッドのワールド幅を設定し、１セルの大きさを更新する。
-		/// </summary>
+	public: ///===Setter===///
+		// グリッドのワールド幅を設定し、１セルの大きさを更新する。
 		void SetGridWidth(float gridWidth);
+		// 波紋の伝播速度を設定する。
+		void SetWaveSpeed(float speed);
+		// 波紋の減衰係数を設定する。
+		void SetDamping(float damping);
 
-	public: /// ===Setter=== ///
-		/// <summary>
-		/// 波紋の伝播速度を設定する。
-		/// </summary>
-		void SetWaveSpeed(float speed) { params_.waveSpeed = speed; }
+	public: ///===Getter===///
+		// 現在の波紋テクスチャの SRV インデックスを返す。
+		uint32_t GetCurrentSRVIndex() const;
+		// 波紋の伝播速度を返す。
+		float GetWaveSpeed() const;
+		// 波紋の減衰係数を返す。
+		float GetDamping() const;
 
-		/// <summary>
-		/// 波紋の減衰係数を設定する。
-		/// </summary>
-		void SetDamping(float damping) { params_.damping = damping; }
-
-	private:
+	private: ///===メンバ変数===///
 		// スレッドグループサイズ
 		static constexpr uint32_t kThreadGroupSize_ = 16;
 		static constexpr float kFixedTimeStep_ = 1.0f / 60.0f;
@@ -137,7 +122,7 @@ namespace MiiEngine {
 		// 波紋シミュレーションのパラメータ初期化
 		RippleParams params_{};
 
-	private:
+	private: ///===メンバ関数===///
 		/// <summary>
 		/// 波紋を格納する 2D テクスチャを作り、指定スロットに UAV を登録する。
 		/// </summary>

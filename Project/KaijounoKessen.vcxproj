@@ -110,6 +110,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Engine\System\Editor\Attack\Data\AttackData.cpp" />
+    <ClCompile Include="Engine\System\Editor\TexturePicker.cpp" />
     <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\BossEnemy.cpp" />
     <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\Component\BossComponent.cpp" />
     <ClCompile Include="application\Game\Entity\Enemy\BossEnemy\State\Base\BossState.cpp" />

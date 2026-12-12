@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // Base
 #include "Base/GameSceneFadeState.h"
 // GameOverAnimation
@@ -7,12 +7,15 @@
 // C++
 #include <memory>
 
-///=====================================================/// 
+///=====================================================///
 /// ゲームシーンフェードイン状態
 ///=====================================================///
 class GameSceneGameOverAnimationState : public GameSceneFadeState {
 public:
 
+	/// <summary>
+	/// デストラクタ
+	/// </summary>
 	~GameSceneGameOverAnimationState() override;
 
 	/// <summary>
@@ -35,7 +38,7 @@ public:
 	/// オブジェクトを終了処理します。
 	/// </summary>
 	void Finalize() override;
-private:
+private: ///===メンバ変数===///
 	// GameOverAnimation
 	std::unique_ptr<GameOverAnimation> gameOverAnimation_;
 

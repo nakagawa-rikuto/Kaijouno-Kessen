@@ -1,14 +1,22 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Graphics/3d/Model/Model.h"
 #include "Engine/Graphics/3d/Model/AnimationModel.h"
 
-///=====================================================/// 
+///=====================================================///
 /// Object3D
 ///=====================================================///
 class Object3d {
 public:
+	/// <summary>
+	/// コンストラクタ。
+	/// </summary>
 	Object3d() = default;
+
+	/// <summary>
+	/// デストラクタ
+	/// </summary>
 	~Object3d();
 
 	/// <summary>
@@ -23,45 +31,28 @@ public:
 	/// 更新処理
 	/// </summary>
 	void Update();
-	
+
 	/// <summary>
 	/// 描画処理
 	/// </summary>
 	/// <param name="mode">描画に使用するブレンドモード。省略した場合は BlendMode::KBlendModeNormal が使用される。</param>
 	void Draw(MiiEngine::BlendMode mode = MiiEngine::BlendMode::KBlendModeNormal);
 
-public: /// ===親子関係=== ///
-	/// <summary>
-	/// ModelCommon 型の親オブジェクトを設定
-	/// </summary>
-	/// <param name="parent">設定する親オブジェクトへのポインタ。</param>
-	void SetParent(MiiEngine::ModelCommon* parent);
-
 	/// <summary>
 	/// 親オブジェクトへの参照をクリア
 	/// </summary>
 	void ClearParent();
 
+public: ///===Setter===///
+	// ModelCommon 型の親オブジェクトを設定
+	void SetParent(MiiEngine::ModelCommon* parent);
 	// 親からのオフセットを設定
 	void SetParentOffset(const Vector3& offset);
-	// 親からのオフセットを取得
-	const Vector3& GetParentOffset() const;
-
-public: /// ===Getter=== ///
-	// Transform（位置、回転、拡縮）を取得
-	const Vector3& GetWorldTranslate() const;
-	const Quaternion& GetWorldRotate() const;
-	const Vector3& GetWorldScale() const;
-	const MiiEngine::QuaternionTransform& GetWorldTransform() const;
-	// Color（色）を取得
-	const Vector4& GetColor() const;
-	// ModelCommonオブジェクトへのポインターを取得
-	MiiEngine::ModelCommon* GetModelCommon();
-
-public: /// ===Setter=== ///
 	// モデルTransform
 	void SetTranslate(const Vector3& translate);
+	// Rotate
 	void SetRotate(const Quaternion& rotate);
+	// Scale
 	void SetScale(const Vector3& scale);
 	// モデルColor
 	void SetColor(const Vector4& color);
@@ -72,7 +63,23 @@ public: /// ===Setter=== ///
 	// 環境マップ
 	void SetEnvironmentMapData(bool flag, float string);
 
-private: /// ===Variables(変数)=== ///
+public: ///===Getter===///
+	// 親からのオフセットを取得
+	const Vector3& GetParentOffset() const;
+	// Transform（位置、回転、拡縮）を取得
+	const Vector3& GetWorldTranslate() const;
+	// Rotate
+	const Quaternion& GetWorldRotate() const;
+	// Scale
+	const Vector3& GetWorldScale() const;
+	// Transform
+	const MiiEngine::QuaternionTransform& GetWorldTransform() const;
+	// Color（色）を取得
+	const Vector4& GetColor() const;
+	// ModelCommonオブジェクトへのポインターを取得
+	MiiEngine::ModelCommon* GetModelCommon();
+
+private: ///===メンバ変数===///
 
 	/// ===クラス=== ///
 	std::unique_ptr<MiiEngine::ModelCommon> model_;

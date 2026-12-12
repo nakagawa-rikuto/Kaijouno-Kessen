@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "GameCharacterCollision.h"
 // GameCharacter
 #include "application/Game/Entity/GameCharacter/GameCharacter.h"
@@ -6,7 +8,7 @@
 // Math
 #include "Math/sMath.h"
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// テンプレート候補の明示的インスタンス化
 ///-------------------------------------------///
 // 球体とOBBのGameCharacter衝突処理
@@ -18,7 +20,15 @@ template void GameCharacterCollision::ProcessCollision<MiiEngine::SphereCollider
 template void GameCharacterCollision::ProcessCollision<MiiEngine::OBBCollider, MiiEngine::OBBCollider>(GameCharacter<MiiEngine::OBBCollider>*, GameCharacter<MiiEngine::OBBCollider>*, float);
 template void GameCharacterCollision::ProcessCollision<MiiEngine::OBBCollider, MiiEngine::SphereCollider>(GameCharacter<MiiEngine::OBBCollider>*, GameCharacter<MiiEngine::SphereCollider>*, float);
 
-///-------------------------------------------/// 
+///-------------------------------------------///
+/// コライダー型の判定
+///-------------------------------------------///
+template<typename TCollider> requires IsCollider<TCollider>
+MiiEngine::ColliderType GameCharacterCollision::GetColliderTypeFromCharacter(GameCharacter<TCollider>* character) const {
+	return character->GetColliderType();
+}
+
+///-------------------------------------------///
 /// 球体GameCharacter同士の衝突処理
 ///-------------------------------------------///
 void GameCharacterCollision::HandleSphereSphereCollision(GameCharacter<MiiEngine::SphereCollider>* characterA, GameCharacter<MiiEngine::SphereCollider>* characterB, const float pushBackRatio) {
@@ -46,7 +56,7 @@ void GameCharacterCollision::HandleSphereSphereCollision(GameCharacter<MiiEngine
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// OBBGameCharacter同士の衝突処理
 ///-------------------------------------------///
 void GameCharacterCollision::HandleOBBOBBCollision(GameCharacter<MiiEngine::OBBCollider>* characterA, GameCharacter<MiiEngine::OBBCollider>* characterB, const float pushBackRatio) {
@@ -76,7 +86,7 @@ void GameCharacterCollision::HandleOBBOBBCollision(GameCharacter<MiiEngine::OBBC
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 球体とOBBのGameCharacter衝突処理
 ///-------------------------------------------///
 template<typename TColliderA, typename TColliderB> requires IsCollider<TColliderA>&& IsCollider<TColliderB>
@@ -85,6 +95,7 @@ void GameCharacterCollision::HandleSphereOBBCollision(GameCharacter<TColliderA>*
 	// ===キャラクターの型を判定してキャスト=== ///
 	GameCharacter<MiiEngine::OBBCollider>* obbCharacter = nullptr;
 	GameCharacter<MiiEngine::SphereCollider>* sphereCharacter = nullptr;
+
 	/// ===キャスト=== ///
 	if (GetColliderTypeFromCharacter(characterA) == MiiEngine::ColliderType::OBB) {
 		obbCharacter = dynamic_cast<GameCharacter<MiiEngine::OBBCollider>*>(characterA);
@@ -123,7 +134,7 @@ void GameCharacterCollision::HandleSphereOBBCollision(GameCharacter<TColliderA>*
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 汎用衝突処理（自動判定）
 ///-------------------------------------------///
 template<typename TColliderA, typename TColliderB> requires IsCollider<TColliderA>&& IsCollider<TColliderB>
@@ -144,19 +155,21 @@ void GameCharacterCollision::ProcessCollision(GameCharacter<TColliderA>* charact
 			GameCharacter<MiiEngine::OBBCollider>* obbB = dynamic_cast<GameCharacter<MiiEngine::OBBCollider>*>(characterB);
 			HandleOBBOBBCollision(obbA, obbB, pushBackRatio);
 		}
+
 		// 同じでない場合
 	} else if (typeA != typeB) {
 		HandleSphereOBBCollision(characterA, characterB, pushBackRatio);
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 押し戻し処理の汎用関数
 ///-------------------------------------------///
 Vector3 GameCharacterCollision::CalculatePushBackDirection(const Vector3& from, const Vector3& to, const Vector3& fallbackDirection, float epsilon, float& outDistance) const {
 	Vector3 direction = from - to;
 	float distance = Length(direction);
-	// 距離が0に近い場合は適当な方向に設定	
+
+	// 距離が0に近い場合は適当な方向に設定
 	if (distance < epsilon) {
 		direction = fallbackDirection;
 		distance = epsilon;
@@ -166,14 +179,15 @@ Vector3 GameCharacterCollision::CalculatePushBackDirection(const Vector3& from, 
 	outDistance = distance;
 	return direction;
 }
-///-------------------------------------------///	
-/// 押し戻し処理の適用（共通処理）	
-///-------------------------------------------///	
+///-------------------------------------------///
+/// 押し戻し処理の適用（共通処理）
+///-------------------------------------------///
 bool GameCharacterCollision::ApplyPushBack(Vector3& posA, Vector3& posB, const Vector3& direction, float overlap, float pushBackRatio) const {
 	if (overlap <= 0.0f) {
 		return false;
 	}
-	// 押し戻し処理	
+
+	// 押し戻し処理
 	float pushBackDistanceA = overlap * pushBackRatio;
 	float pushBackDistanceB = overlap * (1.0f - pushBackRatio);
 	posA += direction * pushBackDistanceA;
@@ -181,15 +195,7 @@ bool GameCharacterCollision::ApplyPushBack(Vector3& posA, Vector3& posB, const V
 	return true;
 }
 
-///-------------------------------------------/// 
-/// コライダー型の判定
 ///-------------------------------------------///
-template<typename TCollider> requires IsCollider<TCollider>
-MiiEngine::ColliderType GameCharacterCollision::GetColliderTypeFromCharacter(GameCharacter<TCollider>* character) const {
-	return character->GetColliderType();
-}
-
-///-------------------------------------------/// 
 /// OBB上の最近点計算（GameCharacter用）
 ///-------------------------------------------///
 Vector3 GameCharacterCollision::CalculateClosestPointOnOBBFromCharacter(const Vector3& point, GameCharacter<MiiEngine::OBBCollider>* obbCharacter) const {
@@ -203,7 +209,7 @@ Vector3 GameCharacterCollision::CalculateClosestPointOnOBBFromCharacter(const Ve
 	return CalculateClosestPointOnOBB(point, obbData);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// OBB上の最近点計算
 ///-------------------------------------------///
 Vector3 GameCharacterCollision::CalculateClosestPointOnOBB(const Vector3& point, const MiiEngine::OBB& obb) const {
@@ -227,7 +233,7 @@ Vector3 GameCharacterCollision::CalculateClosestPointOnOBB(const Vector3& point,
 	return closest;
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// OBBの軸上での重なりを計算
 ///-------------------------------------------///
 float GameCharacterCollision::CalculateOverlapOnAxis(const MiiEngine::OBB& obb1, const MiiEngine::OBB& obb2, const Vector3& axis) const {

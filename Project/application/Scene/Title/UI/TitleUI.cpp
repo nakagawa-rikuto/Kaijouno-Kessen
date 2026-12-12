@@ -1,12 +1,18 @@
+///===Include===///
+// 対応するヘッダー
 #include "TitleUI.h"
+// サービス
 #include "Service/Audio.h"
 // Service
 #include "application/Game/UI/UILayout.h"
+// サービス
 #include <Service/Sprite.h>
+// サービス
 #include "Service/Input.h"
 #include "Service/DeltaTime.h"
 // Math
 #include "Math/EasingMath.h"
+// C++ 標準ライブラリ
 #include <algorithm>
 #include <cmath>
 
@@ -214,6 +220,7 @@ void TitleUI::UpdateMenuSelection() {
 /// スロット移動の開始位置を設定し、アニメーションを始める
 ///-------------------------------------------///
 void TitleUI::StartSlotAnimation(bool isUp) {
+	// スロット切り替えに使う開始位置と終了位置を準備する。
 	for (std::size_t slot = 0; slot < selectionIndex_; ++slot) {
 		if (isUp && slot > 0) {
 			slotAnimation_.startPosition[slot] = slotPositions_[slot - 1];
@@ -234,6 +241,7 @@ void TitleUI::StartSlotAnimation(bool isUp) {
 ///-------------------------------------------///
 void TitleUI::ConfirmSelection() {
 	Service::Audio::StartSound("UiConfirm");
+
 	// Selectionに応じた処理
 	switch (currentSelection_) {
 	case MenuSelection::Start:

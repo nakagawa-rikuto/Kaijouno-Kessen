@@ -1,14 +1,21 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/Graphics/OffScreen/RenderPass.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// CopyImageEffect
 	///=====================================================///
 	class CopyImageEffect : public RenderPass {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		CopyImageEffect() = default;
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~CopyImageEffect() = default;
 
 		/// <summary>

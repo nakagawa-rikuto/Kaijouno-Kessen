@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "MyGame.h"
 // シーンファクトリー
 #include "Engine/Scene/SceneFactory.h"
@@ -16,6 +18,9 @@
 namespace {
 	class LoadingThreadCom {
 	public:
+		///-------------------------------------------///
+		/// コンストラクタ。
+		///-------------------------------------------///
 		LoadingThreadCom() {
 			const HRESULT result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 			if (FAILED(result)) {
@@ -23,8 +28,14 @@ namespace {
 			}
 		}
 
+		///-------------------------------------------///
+		/// デストラクタ。
+		///-------------------------------------------///
 		~LoadingThreadCom() { CoUninitialize(); }
 
+		///-------------------------------------------///
+		/// コンストラクタ。
+		///-------------------------------------------///
 		LoadingThreadCom(const LoadingThreadCom&) = delete;
 		LoadingThreadCom& operator=(const LoadingThreadCom&) = delete;
 	};
@@ -32,16 +43,19 @@ namespace {
 
 using namespace Service;
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// コンストラクタ、デストラクタ
 	///-------------------------------------------///
 	MyGame::MyGame() = default;
+	///-------------------------------------------///
+	/// デストラクタ。
+	///-------------------------------------------///
 	MyGame::~MyGame() {
 		sceneFactory_.reset();
 		sceneManager_.reset();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 初期化
 	///-------------------------------------------///
 	void MyGame::Initialize(const wchar_t* title) {
@@ -78,9 +92,11 @@ namespace MiiEngine {
 		/// ===シーンの作成=== ///
 		// シーンファクトリーの生成
 		sceneFactory_ = std::make_unique<SceneFactory>();
+
 		// シーンマネージャの初期化
 		sceneManager_ = std::make_unique<SceneManager>();
 		sceneManager_->Initialize(sceneFactory_.get(), spriteManager_.get());
+
 		// スタートシーンの設定
 #ifdef _DEBUG
 		sceneManager_->ChangeScene(SceneType::Game);
@@ -89,18 +105,19 @@ namespace MiiEngine {
 #endif
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 終了処理
 	///-------------------------------------------///
 	void MyGame::Finalize() {
 		// シーンの解放処理
 		sceneManager_.reset();
 		sceneFactory_.reset();
+
 		// 基底クラスの終了処理
 		Framework::Finalize();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 更新
 	///-------------------------------------------///
 	void MyGame::Update() {
@@ -111,20 +128,22 @@ namespace MiiEngine {
 		Framework::Update();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画
 	///-------------------------------------------///
 	void MyGame::Draw() {
 		// 描画前処理
 		Framework::PreDraw();
+
 		// シーンの描画
 		sceneManager_->Draw();
+
 		// 描画後処理
 		Framework::PostDraw();
 	}
 
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// エンジン用のリソースを読み込む
 	///-------------------------------------------///
 	void MyGame::LoadEngineResource() {
@@ -132,6 +151,7 @@ namespace MiiEngine {
 		Loader::LoadTexture("uvChecker", "uvChecker.png");
 		Loader::LoadTexture("monsterBall", "monsterBall.png");
 		Loader::LoadTexture("White", "WhiteTexture.png");
+
 		// Particle
 		Loader::LoadTexture("Particle", "Particle/Particle.png");
 		Loader::LoadTexture("circle", "Particle/circle.png");
@@ -146,9 +166,11 @@ namespace MiiEngine {
 		Loader::LoadTexture("Smoke", "Particle/Smoke.png");
 		Loader::LoadTexture("Solar", "Particle/Solar.png");
 		Loader::LoadTexture("Flame", "Particle/Flame.png");
+
 		// OffScreen
 		Loader::LoadTexture("noise0", "OffScreen/noise0.png");
 		Loader::LoadTexture("noise1", "OffScreen/noise1.png");
+
 		// DDS
 		Loader::LoadTexture("skyBox", "DDS/rostock_laage_airport_4k.dds");
 
@@ -165,10 +187,11 @@ namespace MiiEngine {
 #endif // _DEBUG
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// Soundの読み込み関数
 	///-------------------------------------------///
 	void MyGame::LoadAudio() {
+		// 各シーンやゲーム中で使う音源を読み込む。
 		Loader::LoadWave("title", "title.wav");
 		Loader::LoadWave("game", "game.wav");
 
@@ -184,13 +207,14 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	///	テクスチャの読み込み処理
 	///-------------------------------------------///
 	void MyGame::LoadTexture() {
 		/// ===Game=== ///
 		// SceneTransition
 		Loader::LoadTexture("ShatterGlass", "Animation/SceneTransitionSpirte.png");
+
 		// TitleUI
 		Loader::LoadTexture("TitleBG", "TitleUI/SkyBG.png");
 		Loader::LoadTexture("TitleBGKiri", "TitleUI/BGsecond.png");
@@ -199,6 +223,7 @@ namespace MiiEngine {
 		Loader::LoadTexture("Option", "TitleUI/Option.png");
 		Loader::LoadTexture("Exit", "TitleUI/Exit.png");
 		Loader::LoadTexture("OverLay", "TitleUI/OverLay.png");
+
 		// GameUI
 		Loader::LoadTexture("MoveUI", "GameUI/MoveUI.png");
 		Loader::LoadTexture("LockOnUI", "GameUI/LockOnUI.png");
@@ -226,15 +251,17 @@ namespace MiiEngine {
 		Loader::LoadTexture("HudPlayer", "GameUI/HudPlayer.png");
 		Loader::LoadTexture("HudBoss", "GameUI/HudBoss.png");
 		Loader::LoadTexture("HudOptions", "GameUI/HudOptions.png");
+
 		// OptionUI
 		Loader::LoadTexture("OptionTitle", "OptionUI/OptionTitle.png");
 		Loader::LoadTexture("OptionVolume", "OptionUI/Volume.png");
 		Loader::LoadTexture("OptionClose", "OptionUI/Close.png");
+
 		// GameAnimation
 		Loader::LoadTexture("GameOverAnimation", "Animation/GameOverAnimation.png");
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// モデルの読み込み処理
 	///-------------------------------------------///w
 	void MyGame::LoadModel() {
@@ -248,7 +275,7 @@ namespace MiiEngine {
 		Loader::LoadModel("Object", "Object/Wall/BossStageWall.gltf");						// 壁
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// アニメーションモデルの読み込み処理
 	///-------------------------------------------///
 	void MyGame::LoadAnimation() {
@@ -256,7 +283,7 @@ namespace MiiEngine {
 		Loader::LoadAnimation("AnimationPlayer", "Player/Player.gltf");
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// Jsonデータの読み込み処理
 	///-------------------------------------------///
 	void MyGame::LoadJson() {

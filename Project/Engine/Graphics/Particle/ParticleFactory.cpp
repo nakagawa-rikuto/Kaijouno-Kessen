@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "ParticleFactory.h"
 // Math
 #include "Math/sMath.h"
@@ -122,6 +124,7 @@ namespace MiiEngine {
     Vector3 ParticleFactory::GenerateRandomInitialRotation(
         const ParticleDefinition& definition,
         std::mt19937& randomEngine) {
+        // 各軸の初期回転を設定範囲から個別に抽選する。
         auto distX = Range(
             definition.rotation.initialRotationMin.x,
             definition.rotation.initialRotationMax.x);
@@ -145,6 +148,7 @@ namespace MiiEngine {
     Vector3 ParticleFactory::GenerateRandomScale(
         const ParticleDefinition& definition,
         std::mt19937& randomEngine) {
+        // 各軸の初期スケールを設定範囲から個別に抽選する。
         auto distX = Range(
             definition.appearance.startScaleMin.x,
             definition.appearance.startScaleMax.x);

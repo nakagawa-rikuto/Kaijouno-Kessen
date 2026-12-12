@@ -1,5 +1,5 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // BufferBase
 #include "Engine/Graphics/Base/BufferBase.h"
 // RenderPass
@@ -19,12 +19,19 @@ namespace MiiEngine {
 		float padding; // floatの倍数にするためのパディング
 	};
 
-	///=====================================================/// 
+	///=====================================================///
 	/// CopyImageEffect
 	///=====================================================///
 	class DissolveEffect : public RenderPass {
 	public:
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		DissolveEffect() = default;
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~DissolveEffect() = default;
 
 		/// <summary>
@@ -52,13 +59,13 @@ namespace MiiEngine {
 		/// </summary>
 		void ImGuiInfo() override;
 
-	public: /// ===Setter=== ///
+	public: ///===Setter===///
 		// データ
 		void SetData(DissolveData data);
 		// テクスチャの設定
 		void SetTexture(std::string& texuteKeyName);
 
-	private:
+	private: ///===メンバ変数===///
 
 		// テクスチャ名
 		std::string textureKeyName_ = "Dissolve";

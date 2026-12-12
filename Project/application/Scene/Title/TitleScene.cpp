@@ -1,4 +1,7 @@
+///===Include===///
+// 対応するヘッダー
 #include "TitleScene.h"
+// サービス
 #include "Service/Audio.h"
 // SceneManager
 #include "Engine/System/Managers/SceneManager.h"
@@ -15,32 +18,37 @@
 #endif // USE_IMGUI
 
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// デストラクタ
 ///-------------------------------------------///
 TitleScene::~TitleScene() {
 	Service::Audio::StopSound("title");
+
 	// TitleUIのリセット
 	titleUI_.reset();
 	lines_.clear();
+
 	// Animationのリセット
 	animation_.reset();
+
 	// Particleのリセット
 	particle_->Stop();
 	particle_ = nullptr;
+
 	// Cameraの解放
 	Service::Camera::Remove("Title");
 	camera_.reset();
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 初期化
 ///-------------------------------------------///
 void TitleScene::Initialize() {
 	// ISceneの初期化(デフォルトカメラとカメラマネージャ)
 	IScene::Initialize();
 	Service::Audio::StartSound("title", true);
-	Service::Audio::VolumeSound("title", 0.4f);
+	constexpr float kBgmVolume = 0.4f;
+	Service::Audio::VolumeSound("title", kBgmVolume);
 
 	/// ===Particle=== ///
 	Service::Particle::LoadParticleDefinition("Title.json");
@@ -56,6 +64,7 @@ void TitleScene::Initialize() {
 	camera_ = std::make_unique<MiiEngine::NormalCamera>();
 	camera_->Initialize();
 	camera_->SetTranslate({ 0.0f, 0.0f, 0.0f });
+
 	// カメラの設定
 	Service::Camera::AddCamera("Title", camera_.get());
 	Service::Camera::SetActiveCamera("Title");
@@ -79,7 +88,7 @@ void TitleScene::Initialize() {
 	Service::PostEffect::AddEffect(MiiEngine::OffScreenType::Bloom);
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 更新
 ///-------------------------------------------///
 void TitleScene::Update() {
@@ -117,7 +126,7 @@ void TitleScene::Update() {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// 描画
 ///-------------------------------------------///
 void TitleScene::Draw() {
@@ -129,7 +138,7 @@ void TitleScene::Draw() {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// フェードインの更新
 ///-------------------------------------------///
 void TitleScene::UpdateFadeIn() {
@@ -140,7 +149,7 @@ void TitleScene::UpdateFadeIn() {
 	}
 }
 
-///-------------------------------------------/// 
+///-------------------------------------------///
 /// フェードアウトの更新
 ///-------------------------------------------///
 void TitleScene::UpdateFadeOut() {
@@ -150,7 +159,8 @@ void TitleScene::UpdateFadeOut() {
 	// アニメーション終了後にフェードアウトへ移行
 	if (animation_->GetStartFadeOut() && !isStartFadeOut_) {
 		isStartFadeOut_ = true;
-		sceneManager_->StartFadeOut(TransitionType::ShatterGlass, 1.0f);
+		constexpr float kFadeOutDuration = 1.0f;
+		sceneManager_->StartFadeOut(TransitionType::ShatterGlass, kFadeOutDuration);
 	}
 
 	/// ===シーンの切り替え=== ///

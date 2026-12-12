@@ -1,4 +1,7 @@
+///===Include===///
+// 対応するヘッダー
 #include "BossJumpSmashAttackState.h"
+// サービス
 #include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
@@ -221,7 +224,9 @@ void BossJumpSmashAttackState::UpdateLeap() {
 
 	// フェーズ遷移
 	if (t >= 1.0f) {
-		boss_->GetGroundOcean()->AddImpactSplash(targetPosition_, 2.0f, 3.0f);
+		constexpr float kImpactRadius = 2.0f;
+		constexpr float kImpactStrength = 3.0f;
+		boss_->GetGroundOcean()->AddImpactSplash(targetPosition_, kImpactRadius, kImpactStrength);
 
 		// 着地時は targetPosition にスナップして誤差を除去
 		state_.position = targetPosition_;

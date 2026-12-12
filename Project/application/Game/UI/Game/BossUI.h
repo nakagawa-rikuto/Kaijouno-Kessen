@@ -1,5 +1,6 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// ゲーム
 #include <application/Drawing/2d/Object2d.h>
 #include <application/Game/UI/HP/HpUI.h>
 
@@ -32,7 +33,7 @@ public:
 	/// </summary>
 	void Update();
 
-private:
+private: ///===メンバ変数===///
 	// ボスエネミーへのポインタ
 	BossEnemy* boss_;
 

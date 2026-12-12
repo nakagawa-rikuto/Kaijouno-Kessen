@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "LineObject3D.h"
 // Service
 #include "Service/GraphicsResourceGetter.h"
@@ -12,7 +14,12 @@
 #include "Math/MatrixMath.h"
 
 namespace MiiEngine {
-	///-------------------------------------------/// 
+	///-------------------------------------------///
+	/// Getter
+	///-------------------------------------------///
+	const std::vector<Vector3> LineObject3D::GetSphereData() { return spheres_; }
+
+	///-------------------------------------------///
 	/// デストラクタ
 	///-------------------------------------------///
 	LineObject3D::~LineObject3D() {
@@ -20,12 +27,7 @@ namespace MiiEngine {
 		wvp_.reset();
 	}
 
-	///-------------------------------------------/// 
-	/// Getter
 	///-------------------------------------------///
-	const std::vector<Vector3> LineObject3D::GetSphereData() { return spheres_; }
-
-	///-------------------------------------------/// 
 	/// 初期化
 	///-------------------------------------------///
 	void LineObject3D::Initialize(ID3D12Device* device) {
@@ -42,11 +44,13 @@ namespace MiiEngine {
 		// Buffer
 		vertex_->Create(device, sizeof(LineVertexData3D) * kLineVertexCount_ * kMaxLineCount_);
 		vertex_->GetBuffer()->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
+
 		// View
 		vertexBufferView_.BufferLocation = vertex_->GetBuffer()->GetGPUVirtualAddress();
 		vertexBufferView_.StrideInBytes = sizeof(LineVertexData3D);
 		vertexBufferView_.SizeInBytes = sizeof(LineVertexData3D) * kLineVertexCount_ * kMaxLineCount_;
-		// 
+
+		//
 		SphereVertexData();
 
 		/// ===WVP=== ///
@@ -55,7 +59,7 @@ namespace MiiEngine {
 		wvpData_->WVP = Math::MakeIdentity4x4();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 更新
 	///-------------------------------------------///
 	void LineObject3D::Update() {
@@ -69,7 +73,7 @@ namespace MiiEngine {
 		wvpData_->WVP = camera_->GetViewProjectionMatrix();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 描画
 	///-------------------------------------------///
 	void LineObject3D::Draw() {
@@ -93,8 +97,10 @@ namespace MiiEngine {
 
 		// vertexBufferの設定
 		commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
+
 		// wvpMatrixBufferの設定
 		commandList->SetGraphicsRootConstantBufferView(0, wvp_->GetBuffer()->GetGPUVirtualAddress());
+
 		// DrawCall
 		commandList->DrawInstanced(lineIndex_, lineIndex_ / kLineVertexCount_, 0, 0);
 
@@ -102,15 +108,14 @@ namespace MiiEngine {
 		Reset();
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// リセット
 	///-------------------------------------------///
 	void LineObject3D::Reset() {
 		lineIndex_ = 0;
 	}
 
-
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// Lineの作成
 	///-------------------------------------------///
 	void LineObject3D::CreateLine(const Vector3& start, const Vector3& end, const Vector4& color) {
@@ -124,9 +129,7 @@ namespace MiiEngine {
 		lineIndex_ += kLineVertexCount_;
 	}
 
-
-
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// ベジェ曲線の制御点を可視化
 	///-------------------------------------------///
 	void LineObject3D::DrawBezierControlPoints(const std::vector<BezierControlPointData>& controlPoints, const Vector4& pointColor, const Vector4& lineColor, float pointSize) {
@@ -166,7 +169,7 @@ namespace MiiEngine {
 		}
 	}
 
-	///-------------------------------------------/// 
+	///-------------------------------------------///
 	/// 球の形状を計算
 	///-------------------------------------------///
 	void LineObject3D::SphereVertexData() {
@@ -178,9 +181,11 @@ namespace MiiEngine {
 		// 緯度方向
 		for (uint32_t latIndex = 0; latIndex < kSubdivision; latIndex++) {
 			float lat = -Math::Pi() / 2.0f + kLatEvery * float(latIndex);
+
 			// 経度方向
 			for (uint32_t lonIndex = 0; lonIndex < kSubdivision; lonIndex++) {
 				float lon = kLonEvery * float(lonIndex);
+
 				// 球の表面上の点を求める
 				Vector3 a, b, c;
 				a.x = cos(lat) * cos(lon);

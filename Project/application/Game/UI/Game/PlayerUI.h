@@ -1,6 +1,8 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// ゲーム
 #include "application/Drawing/2d/Object2d.h"
+// ゲーム
 #include <application/Game/UI/HP/HpUI.h>
 
 /// ===前方宣言=== ///
@@ -32,7 +34,7 @@ public:
 	/// </summary>
 	void Update(bool beamFired);
 
-private:
+private: ///===メンバ変数===///
 	// Player
 	Player* player_;
 
@@ -63,7 +65,7 @@ private:
 	Vector4 activeColor_ = { 1.0f, 0.0f, 0.0f, 1.0f };   // アクティブカラー
 	Vector4 cooldownColor_ = { 1.0f, 1.0f, 0.0f, 1.0f }; // クールダウンカラー
 
-private:
+private: ///===メンバ関数===///
 	/// <summary>
 	/// 入力デバイスと移動入力に合わせて移動ガイドの位置と大きさを更新する。
 	/// </summary>

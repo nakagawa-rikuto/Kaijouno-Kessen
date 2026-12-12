@@ -1,9 +1,13 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 #define DIRECTINPUT_VERSION   0x0800   // DirectInputのバージョン指定
+// 外部ライブラリ・Windows SDK
 #include <dinput.h>
+// 外部ライブラリ・Windows SDK
 #include <XInput.h>
+// 外部ライブラリ・Windows SDK
 #include <Windows.h>
+// 外部ライブラリ・Windows SDK
 #include <winnt.h>
 
 #pragma comment(lib, "dinput8.lib")

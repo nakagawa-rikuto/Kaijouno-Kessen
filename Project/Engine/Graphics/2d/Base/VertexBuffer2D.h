@@ -1,15 +1,22 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
+// エンジン
 #include "Engine/DataInfo/FunctionData.h"
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// VertexBuffer2D
 	///=====================================================///
 	class VertexBuffer2D {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		VertexBuffer2D() = default;
+
+		/// <summary>
+		/// デストラクタ
+		/// </summary>
 		~VertexBuffer2D();
 
 		/// <summary>
@@ -25,24 +32,17 @@ namespace MiiEngine {
 		/// <param name="transform"></param>
 		void WriteData(VertexData2D* data);
 
-		/// <summary>
-		/// リソースの取得
-		/// </summary>
-		/// <returns></returns>
-		ID3D12Resource* GetBuffer();
-
-		/// <summary>
-		/// データの取得
-		/// </summary>
-		/// <returns></returns>
-		VertexData2D* GetData();
-
-		/// <summary>
-		/// データのセット
-		/// </summary>
+	public: ///===Setter===///
+		// データのセット
 		void SetData(VertexData2D* data);
 
-	private:
+	public: ///===Getter===///
+		// リソースの取得
+		ID3D12Resource* GetBuffer();
+		// データの取得
+		VertexData2D* GetData();
+
+	private: ///===メンバ変数===///
 
 		ComPtr<ID3D12Resource> buffer_;
 

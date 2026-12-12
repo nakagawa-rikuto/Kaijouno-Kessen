@@ -1,3 +1,5 @@
+///===Include===///
+// 対応するヘッダー
 #include "DSVManager.h"
 // Engine
 #include "Engine/Core/DXCommon.h"
@@ -6,45 +8,63 @@
 #include "Service/GraphicsResourceGetter.h"
 
 namespace MiiEngine {
-    ///-------------------------------------------/// 
+
+	///-------------------------------------------///
+	/// 指定インデックスの深度バッファを返す。
+	///-------------------------------------------///
+	ID3D12Resource* DSVManager::GetDepthBuffer(uint32_t index) const {
+		return resource_[index].Get();
+	}
+
+    ///-------------------------------------------///
     /// コンストラクタ、デストラクタ
     ///-------------------------------------------///
     DSVManager::DSVManager() = default;
-    DSVManager::~DSVManager() {
-        descriptorHeap_.Reset();
-        resource_->Reset();
-    }
-
-    ///-------------------------------------------/// 
+    ///-------------------------------------------///
     /// Getter
     ///-------------------------------------------///
     // Heap
     ID3D12DescriptorHeap* DSVManager::GetDescriptorHeap() const { return descriptorHeap_.Get(); }
-    // CPU
+
+    ///-------------------------------------------///
+    /// CPU
+    ///-------------------------------------------///
     D3D12_CPU_DESCRIPTOR_HANDLE DSVManager::GetCPUDescriptorHandle(uint32_t index) const {
         D3D12_CPU_DESCRIPTOR_HANDLE handle = descriptorHeap_->GetCPUDescriptorHandleForHeapStart();
         handle.ptr += index * descriptorSize_;
         return handle;
     }
-    // GPU
+
+    ///-------------------------------------------///
+    /// GPU
+    ///-------------------------------------------///
     D3D12_GPU_DESCRIPTOR_HANDLE DSVManager::GetGPUDescriptorHandle(uint32_t index) const {
         D3D12_GPU_DESCRIPTOR_HANDLE handle = descriptorHeap_->GetGPUDescriptorHandleForHeapStart();
         handle.ptr += index * descriptorSize_;
         return handle;
     }
 
-    ///-------------------------------------------/// 
+    ///-------------------------------------------///
+    /// デストラクタ。
+    ///-------------------------------------------///
+    DSVManager::~DSVManager() {
+        descriptorHeap_.Reset();
+        resource_->Reset();
+    }
+
+    ///-------------------------------------------///
     /// 初期化
     ///-------------------------------------------///
     void DSVManager::Initialize(DXCommon* dxcommon, WinApp* winApp) {
         dxcommon_ = dxcommon;
         winApp_ = winApp;
+
         // DescriptorSizeの取得, Heapの生成
         descriptorHeap_ = dxcommon_->CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, kMaxDSVCount_, false);
         descriptorSize_ = dxcommon_->GetDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
     }
 
-    ///-------------------------------------------/// 
+    ///-------------------------------------------///
     /// クリア
     ///-------------------------------------------///
     void DSVManager::ClearDepthBufferView(ID3D12GraphicsCommandList* commandList) {
@@ -53,22 +73,29 @@ namespace MiiEngine {
         }
     }
 
-    ///-------------------------------------------/// 
+    ///-------------------------------------------///
     /// 確保関数
     ///-------------------------------------------///
     uint32_t DSVManager::Allocate() {
         /// ===上限に達していないかチェックしてassert=== ///
         assert(AssertAllocate());
+
         // return する番号をいったん記録しておく
         int index = useIndex_;
+
         // 次回のために番号を1進める
         useIndex_++;
+
         // 上で記録した番号をreturn(0番はImGuiだから+1)
         return index;
     }
+
+    ///-------------------------------------------///
+    /// メモリ割り当ての成否を検証
+    ///-------------------------------------------///
     bool DSVManager::AssertAllocate() { return useIndex_ < kMaxDSVCount_; }
 
-    ///-------------------------------------------/// 
+    ///-------------------------------------------///
     /// 生成
     ///-------------------------------------------///
     void DSVManager::CreateDepthBufferView(uint32_t index) {

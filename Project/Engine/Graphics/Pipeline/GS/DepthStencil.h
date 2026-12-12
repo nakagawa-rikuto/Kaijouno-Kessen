@@ -1,19 +1,26 @@
 #pragma once
-/// ===Include=== ///
+///===Include===///
 // PipelineType
 #include "Engine/DataInfo/PipelineStateObjectType.h"
 // directX
 #include <d3d12.h>
+// C++ 標準ライブラリ
 #include <unordered_map>
 
 namespace MiiEngine {
-	///=====================================================/// 
+	///=====================================================///
 	/// DepthStencil
 	///=====================================================///
 	class DepthStencil {
 	public:
-
+		/// <summary>
+		/// コンストラクタ。
+		/// </summary>
 		DepthStencil() = default;
+
+		/// <summary>
+		/// デストラクタ。
+		/// </summary>
 		~DepthStencil() = default;
 
 		/// <summary>
@@ -22,13 +29,11 @@ namespace MiiEngine {
 		/// <param name="Type">作成するパイプラインの種類を指定する PipelineType 型の値。</param>
 		void Create(PipelineType Type);
 
-		/// <summary>
-		/// デプスステンシルの取得
-		/// </summary>
-		/// <returns></returns>
+	public: ///===Getter===///
+		// デプスステンシルの取得
 		D3D12_DEPTH_STENCIL_DESC GetDepthStencilDesc() const;
 
-	private:
+	private: ///===メンバ変数===///
 
 		D3D12_DEPTH_STENCIL_DESC depthStencilDesc_{}; // DepthStencil
 	};
