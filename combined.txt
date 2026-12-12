@@ -326,6 +326,7 @@
 └── └── └──     ├── Plane/
 └── └── └──     ├── Sphere/
 └── └── └──     └── Triangle/
+└── └── ├── SE/
 └── └── ├── Shaders/
 └── └── └── ├── 2D/
 └── └── └── ├── 3D/
@@ -21838,12 +21839,19 @@ namespace MiiEngine {
 	/// Soundの読み込み関数
 	///-------------------------------------------///
 	void MyGame::LoadAudio() {
-#pragma region Wave
 		Loader::LoadWave("title", "title.wav");
-#pragma endregion
-#pragma region MP3
-		Loader::LoadMP3("clear", "clear.mp3");
-#pragma endregion
+		Loader::LoadWave("game", "game.wav");
+
+		for (const char* effect : {
+			"UiSelect", "UiConfirm", "OptionOpen", "VolumeUp", "VolumeDown", "TitleTransition",
+			"PlayerWaterStep", "PlayerSlash", "PlayerBeam", "BossAirMove", "BossWaterMove",
+			"BossDive", "BossDownward", "BossJumpSmash", "BossRotate", "BossMissileLaunch",
+			"BossMissileSplash", "BossPhaseWarning", "BossPhaseExplosion", "BossOrbitingOrbs",
+			"BossParabolicShot", "GameClear", "PlayerDeath", "PlayerHit", "BossHit",
+			"WeaponSwitchMelee", "WeaponSwitchRanged"
+		}) {
+			Loader::LoadSoundEffect(effect);
+		}
 	}
 
 	///-------------------------------------------/// 
@@ -27490,6 +27498,8 @@ File Path: Project/Engine/System/Managers/AudioManager.cpp
 #include "AudioManager.h"
 // C++
 #include <cassert>
+#include <cstdint>
+#include <cstring>
 #include <fstream>
 #include <vector>
 
@@ -27517,8 +27527,11 @@ namespace MiiEngine {
 	///
 	///-------------------------------------------///
 	AudioManager::~AudioManager() {
-		sourceVoices_.clear();
-		masterVoice_ = nullptr;
+		StopAll();
+		if (masterVoice_) {
+			masterVoice_->DestroyVoice();
+			masterVoice_ = nullptr;
+		}
 		xAudio2_.Reset();
 	}
 
@@ -27545,10 +27558,9 @@ namespace MiiEngine {
 		if (soundDates_.find(key) != soundDates_.end()) {
 			return; // 何もしない
 		}
-		if (isMP3) {
-			soundDates_[key] = LoadMP3(filename);
-		} else {
-			soundDates_[key] = LoadWave(filename);
+		auto sound = isMP3 ? LoadMP3(filename) : LoadWave(filename);
+		if (sound.bufferSize > 0) {
+			soundDates_.emplace(key, std::move(sound));
 		}
 	}
 
@@ -27556,6 +27568,7 @@ namespace MiiEngine {
 	/// 音声データの解放
 	///-------------------------------------------///
 	void AudioManager::Unload(const std::string& key) {
+		Stop(key);
 		auto it = soundDates_.find(key);
 		if (it != soundDates_.end()) {
 			UnloadSoundData(it->second);
@@ -27567,6 +27580,7 @@ namespace MiiEngine {
 	/// 音声データの一括開放
 	///-------------------------------------------///
 	void AudioManager::UnloadAll() {
+		StopAll();
 		for (auto& pair : soundDates_) {
 			UnloadSoundData(pair.second);
 		}
@@ -27577,83 +27591,78 @@ namespace MiiEngine {
 	/// サウンドの再生
 	///-------------------------------------------///
 	void AudioManager::Play(const std::string& key, bool loop) {
-		auto it = soundDates_.find(key); // 探したkeyを代入
+		const auto it = soundDates_.find(key);
+		if (it == soundDates_.end()) {
+			return; // BGMは曲ファイルがあるときだけ再生する。
+		}
 
-		assert(it != soundDates_.end());
-		HRESULT result;
-
-		// 再生中の音声がある場合は処理をスキップ
-		if (sourceVoices_[key]) {
-			XAUDIO2_VOICE_STATE state;
-			sourceVoices_[key]->GetState(&state);
-			if (state.BuffersQueued > 0) {
-				return; // 既存の音声が再生中なので新しい音声を再生しない
+		auto& voices = sourceVoices_[key];
+		const size_t voiceCount = loop ? 1 : voices.size();
+		for (size_t i = 0; i < voiceCount; ++i) {
+			auto& voice = voices[i];
+			if (voice) {
+				XAUDIO2_VOICE_STATE state{};
+				voice->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+				if (state.BuffersQueued > 0) {
+					continue;
+				}
 			}
-			// 既存のSourceVoiceを停止・破棄
-			sourceVoices_[key]->Stop(0);                // 再生を停止
-			sourceVoices_[key]->FlushSourceBuffers();  // バッファをクリア
-			sourceVoices_[key]->DestroyVoice();        // ボイスを解放
-			sourceVoices_[key] = nullptr;              // ポインタを無効化
+
+			const bool newVoice = voice == nullptr;
+			if (newVoice && FAILED(xAudio2_->CreateSourceVoice(&voice, &it->second.wfex))) {
+				return;
+			}
+
+			XAUDIO2_BUFFER buffer{};
+			buffer.pAudioData = it->second.pBuffer.get();
+			buffer.AudioBytes = it->second.bufferSize;
+			buffer.Flags = XAUDIO2_END_OF_STREAM;
+			buffer.LoopCount = loop ? XAUDIO2_LOOP_INFINITE : 0;
+			if (FAILED(voice->SubmitSourceBuffer(&buffer)) || (newVoice && FAILED(voice->Start()))) {
+				voice->DestroyVoice();
+				voice = nullptr;
+			}
+			return;
 		}
-
-		// 波形フォーマットを基にSourceVoiceの生成
-		result = xAudio2_->CreateSourceVoice(&sourceVoices_[key], &it->second.wfex);
-		assert(SUCCEEDED(result));
-
-		// 再生する波形データの設定
-		XAUDIO2_BUFFER buf{};
-		buf.pAudioData = it->second.pBuffer.get();
-		buf.AudioBytes = it->second.bufferSize;
-		buf.Flags = XAUDIO2_END_OF_STREAM;
-
-		// ループ再生の設定
-		if (loop) {
-			buf.LoopCount = XAUDIO2_LOOP_INFINITE; // 無限ループ
-		} else {
-			buf.LoopCount = 0; // ループなし
-		}
-
-		// 波形データの再生
-		result = sourceVoices_[key]->SubmitSourceBuffer(&buf);
-		assert(SUCCEEDED(result));
-		result = sourceVoices_[key]->Start();
-		assert(SUCCEEDED(result));
 	}
 
 	///-------------------------------------------/// 
 	/// サウンドの停止
 	///-------------------------------------------///
 	void AudioManager::Stop(const std::string& key) {
-
-		if (sourceVoices_[key]) {
-			sourceVoices_[key]->Stop();
-			sourceVoices_[key]->FlushSourceBuffers();
-			sourceVoices_[key]->DestroyVoice();        // ボイスを解放
-			sourceVoices_[key] = nullptr;              // ポインタを無効化
+		const auto it = sourceVoices_.find(key);
+		if (it == sourceVoices_.end()) {
+			return;
 		}
+		for (auto* voice : it->second) {
+			if (voice) {
+				voice->DestroyVoice();
+			}
+		}
+		sourceVoices_.erase(it);
 	}
 
 	///-------------------------------------------/// 
 	/// 全てのサウンドを停止
 	///-------------------------------------------///
 	void AudioManager::StopAll() {
-		for (auto& pair : sourceVoices_) {
-			if (pair.second) {
-				pair.second->Stop();
-				pair.second->FlushSourceBuffers();
-				pair.second->DestroyVoice();
-				pair.second = nullptr;
-			}
+		while (!sourceVoices_.empty()) {
+			Stop(sourceVoices_.begin()->first);
 		}
-		sourceVoices_.clear();
 	}
 
 	///-------------------------------------------/// 
 	/// 音量の設定
 	///-------------------------------------------///
 	void AudioManager::SetVolume(const std::string& key, float volume) {
-		if (sourceVoices_[key]) {
-			sourceVoices_[key]->SetVolume(volume);
+		const auto it = sourceVoices_.find(key);
+		if (it == sourceVoices_.end()) {
+			return;
+		}
+		for (auto* voice : it->second) {
+			if (voice) {
+				voice->SetVolume(volume);
+			}
 		}
 	}
 
@@ -27674,8 +27683,14 @@ namespace MiiEngine {
 	/// 再生速度の設定
 	///-------------------------------------------///
 	void AudioManager::SetPitch(const std::string& key, float pitch) {
-		if (sourceVoices_[key]) {
-			sourceVoices_[key]->SetFrequencyRatio(pitch);
+		const auto it = sourceVoices_.find(key);
+		if (it == sourceVoices_.end()) {
+			return;
+		}
+		for (auto* voice : it->second) {
+			if (voice) {
+				voice->SetFrequencyRatio(pitch);
+			}
 		}
 	}
 
@@ -27684,61 +27699,67 @@ namespace MiiEngine {
 	/// 音声データの読み込み(Wave)
 	///-------------------------------------------///
 	SoundData AudioManager::LoadWave(const std::string& filename) {
-		/// ===ファイルオープン=== ///
-		// ファイル入力ストリームのインスタンス
-		std::ifstream file;
-		// .wavファイルをバイナリモードで開く
-		file.open(filename, std::ios_base::binary);
-		// ファイルオープン失敗を検出する
-		assert(file.is_open());
+		std::ifstream file(filename, std::ios::binary | std::ios::ate);
+		const auto fileSize = static_cast<std::streamoff>(file.tellg());
+		file.seekg(0);
 
-		/// ===.wavデータ読み込み=== ///
-		// RIFFヘッダーの読み込み
-		RiffHeader riff;
-		file.read((char*)&riff, sizeof(riff));
-		//ファイルがRIFFかチェック
-		if (strncmp(riff.chunk.id, "RIFF", 4) != 0) {
-			assert(0);
+		RiffHeader riff{};
+		if (!file.read(reinterpret_cast<char*>(&riff), sizeof(riff)) ||
+			std::memcmp(riff.chunk.id, "RIFF", 4) != 0 || std::memcmp(riff.type, "WAVE", 4) != 0) {
+			return {};
 		}
-		// タイプAがWAVEかチェック
-		if (strncmp(riff.type, "WAVE", 4) != 0) {
-			assert(0);
+		const auto riffEnd = std::streamoff{8} + riff.chunk.size;
+		if (riffEnd > fileSize) {
+			return {};
 		}
-		// Formatチャンクの読み込み
-		FormatChunk format = {};
-		// チャンクヘッダーの確認
-		file.read((char*)&format, sizeof(ChunkHeader));
-		if (strncmp(format.chunk.id, "fmt ", 4) != 0) {
-			assert(0);
-		}
-		// チャンク本体の読み込み
-		assert(format.chunk.size <= sizeof(format.fmt));
-		file.read((char*)&format.fmt, format.chunk.size);
-		// Dataチャンクの読み込み
-		ChunkHeader data;
-		while (true) {
-			file.read((char*)&data, sizeof(data));
-			// "data" チャンクならループを抜ける
-			if (strncmp(data.id, "data", 4) == 0) {
-				break;
+
+		SoundData sound{};
+		ChunkHeader chunk{};
+		constexpr auto kPcmFormatSize = 16;
+		while (static_cast<std::streamoff>(file.tellg()) + static_cast<std::streamoff>(sizeof(chunk)) <= riffEnd &&
+			file.read(reinterpret_cast<char*>(&chunk), sizeof(chunk))) {
+			const auto chunkEnd = static_cast<std::streamoff>(file.tellg()) + chunk.size + (chunk.size & 1);
+			if (chunk.size < 0 || chunkEnd > riffEnd) {
+				return {};
 			}
-			// 読み取り位置をチャンクの終わりまで進める
-			file.seekg(data.size, std::ios_base::cur);
+
+			if (std::memcmp(chunk.id, "fmt ", 4) == 0) {
+				if (chunk.size < kPcmFormatSize ||
+					!file.read(reinterpret_cast<char*>(&sound.wfex), kPcmFormatSize) ||
+					sound.wfex.nChannels == 0 || sound.wfex.nChannels > XAUDIO2_MAX_AUDIO_CHANNELS ||
+					sound.wfex.wBitsPerSample == 0 || sound.wfex.wBitsPerSample > 32 ||
+					sound.wfex.wBitsPerSample % 8 != 0 ||
+					sound.wfex.nBlockAlign != sound.wfex.nChannels * sound.wfex.wBitsPerSample / 8 ||
+					sound.wfex.nSamplesPerSec < XAUDIO2_MIN_SAMPLE_RATE ||
+					sound.wfex.nSamplesPerSec > XAUDIO2_MAX_SAMPLE_RATE ||
+					sound.wfex.nAvgBytesPerSec != sound.wfex.nSamplesPerSec * sound.wfex.nBlockAlign) {
+					return {};
+				}
+				const bool isPcm = sound.wfex.wFormatTag == WAVE_FORMAT_PCM;
+				const bool isFloat = sound.wfex.wFormatTag == WAVE_FORMAT_IEEE_FLOAT && sound.wfex.wBitsPerSample == 32;
+				if (!isPcm && !isFloat) {
+					return {};
+				}
+			} else if (std::memcmp(chunk.id, "data", 4) == 0) {
+				if (sound.wfex.nBlockAlign == 0 || chunk.size == 0 ||
+					chunk.size % sound.wfex.nBlockAlign != 0 ||
+					static_cast<unsigned int>(chunk.size) > XAUDIO2_MAX_BUFFER_BYTES) {
+					return {};
+				}
+				auto buffer = std::make_unique<BYTE[]>(static_cast<size_t>(chunk.size));
+				if (!file.read(reinterpret_cast<char*>(buffer.get()), chunk.size)) {
+					return {};
+				}
+				sound.pBuffer = std::move(buffer);
+				sound.bufferSize = static_cast<unsigned int>(chunk.size);
+				return sound;
+			}
+
+			if (!file.seekg(chunkEnd)) {
+				return {};
+			}
 		}
-		// Dataチャンクのデータ部（波形データ）の読み込み
-		auto pBuffer = std::make_unique<BYTE[]>(data.size);
-		file.read(reinterpret_cast<char*>(pBuffer.get()), data.size);
-		// Waveファイルを閉じる
-		file.close();
-
-		/// ====読み込んだ音声データをreturn== ///
-		// returnする為の音声データ
-		SoundData soundData = {};
-		soundData.wfex = format.fmt;
-		soundData.pBuffer = std::move(pBuffer);
-		soundData.bufferSize = data.size;
-
-		return soundData;
+		return {};
 	}
 
 	///-------------------------------------------/// 
@@ -27861,6 +27882,7 @@ File Path: Project/Engine/System/Managers/AudioManager.h
 // Engine
 #include "Engine/Core/ComPtr.h"
 // C++
+#include <array>
 #include <memory>
 // waveの読み込み
 #include <xaudio2.h> 
@@ -27965,7 +27987,9 @@ namespace MiiEngine {
 	private: /// ===変数=== ///
 		ComPtr<IXAudio2> xAudio2_;
 		IXAudio2MasteringVoice* masterVoice_ = nullptr;
-		std::unordered_map<std::string, IXAudio2SourceVoice*> sourceVoices_;
+		// 短い間隔で鳴る効果音を、同じ音につき最大4つまで重ねる。
+		using SourceVoices = std::array<IXAudio2SourceVoice*, 4>;
+		std::unordered_map<std::string, SourceVoices> sourceVoices_;
 
 		// 音声データ
 		std::unordered_map<std::string, SoundData> soundDates_;
@@ -37005,7 +37029,7 @@ namespace Service {
 		/// </summary>
 		/// <param name="key">再生する音声を識別するキーを表す文字列。</param>
 		/// <param name="loop">再生をループするかどうかを指定します。true の場合はループ再生、false の場合は一度だけ再生します。</param>
-		static void StartSound(const std::string& key, bool loop);
+		static void StartSound(const std::string& key, bool loop = false);
 
 		/// <summary>
 		/// 指定したキーに対応する再生中のサウンドを停止します。
@@ -37962,6 +37986,10 @@ namespace Service {
 		Locator::GetAudioManager()->Load(key, directorPath + "/" + filename, false);
 	}
 
+	void Loader::LoadSoundEffect(const std::string& key) {
+		Locator::GetAudioManager()->Load(key, "./Resource/SE/" + key + ".wav", false);
+	}
+
 	///-------------------------------------------/// 
 	/// MP3
 	///-------------------------------------------///
@@ -38046,6 +38074,7 @@ namespace Service {
 		/// <param name="key">読み込んだ音声を識別するための一意のキー。</param>
 		/// <param name="filename">読み込むWAVファイルのパスまたはファイル名。</param>
 		static void LoadWave(const std::string& key, const std::string& filename);
+		static void LoadSoundEffect(const std::string& key);
 
 		/// <summary>
 		/// MP3ファイルの読み込み処理
@@ -40994,6 +41023,7 @@ File Path: Project/application/Game/Entity/Enemy/BossEnemy/BossEnemy.cpp
 // Player
 #include "application/Game/Entity/Player/Player.h"
 // Service
+#include "Service/Audio.h"
 #include "Service/Particle.h"
 // State
 #include "State/Move/BossMoveState.h"
@@ -41381,6 +41411,7 @@ void BossEnemy::ReceiveDamage(uint32_t amount, const Vector3& sourcePosition) {
 	// HP を減らし、被弾パーティクルと無敵時間を開始する。
 	baseInfo_.HP = amount >= baseInfo_.HP ? 0 : baseInfo_.HP - amount;
 	hitParticle_ = Service::Particle::Emit("EnemyHitEffect", transform_.translate);
+	Service::Audio::StartSound("BossHit");
 	SetInvincibleTime();
 }
 
@@ -41756,6 +41787,7 @@ private:
 File Path: Project/application/Game/Entity/Enemy/BossEnemy/Bullet/BossBulletManager.cpp
 ============================================================
 #include "BossBulletManager.h"
+#include "Service/Audio.h"
 // Component
 #include "application/Game/Entity/Enemy/BossEnemy/Component/BossComponent.h"
 #include "application/Game/Entity/Player/Player.h"
@@ -41976,6 +42008,7 @@ void BossBulletManager::UpdateMissiles(Player& player, GroundOcean& ground, floa
 		missile.impactArea.Hide();
 		missile.bullet.reset();
 		const auto& impactPosition = missile.impactArea.GetPosition();
+		Service::Audio::StartSound("BossMissileSplash");
 		ground.AddImpactSplash(impactPosition, 3.0f, 1.5f);
 		if (missile.impactArea.Contains(playerPosition)) {
 			player.ReceiveDamage(1, impactPosition);
@@ -43560,6 +43593,7 @@ private:
 File Path: Project/application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossDiveAttackState.cpp
 ============================================================
 #include "BossDiveAttackState.h"
+#include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 // Player
@@ -43752,6 +43786,7 @@ void BossDiveAttackState::UpdateFall() {
 			boss_->GetPlayer()->ReceiveDamage(1, targetPosition_);
 		}
 		impactArea_.Hide();
+		Service::Audio::StartSound("BossDive");
 		boss_->GetGroundOcean()->AddImpactSplash(targetPosition_, 4.0f, 1.5f);
 		if (landing_ == Landing::GroundBattle) {
 			phase_ = Phase::Finished;
@@ -43989,6 +44024,7 @@ private:
 File Path: Project/application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossDownwarAttackState.cpp
 ============================================================
 #include "BossDownwarAttackState.h"
+#include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 // GroundOcean
@@ -44132,6 +44168,7 @@ void BossDownwarAttackState::UpdateWindUp() {
 		state_.phaseTimer = 0.0f;
 
 		// ストライクへ遷移
+		Service::Audio::StartSound("BossDownward");
 		phase_ = Phase::Strike;
 	}
 }
@@ -44368,6 +44405,7 @@ private:
 File Path: Project/application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossJumpSmashAttackState.cpp
 ============================================================
 #include "BossJumpSmashAttackState.h"
+#include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 // Player
@@ -44596,6 +44634,7 @@ void BossJumpSmashAttackState::UpdateLeap() {
 
 		// 次のフェーズへ
 		state_.phaseTimer = 0.0f;
+		Service::Audio::StartSound("BossJumpSmash");
 		phase_ = Phase::Strike;
 	}
 }
@@ -44822,6 +44861,7 @@ private:
 File Path: Project/application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossRotateAttackState.cpp
 ============================================================
 #include "BossRotateAttackState.h"
+#include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 // GroundOcean
@@ -44957,6 +44997,7 @@ void BossRotateAttackState::UpdateWindUp() {
 
 		// 次のフェーズへ
 		state_.phaseTimer = 0.0f;
+		Service::Audio::StartSound("BossRotate");
 		phase_ = Phase::Strike;
 	}
 }
@@ -45114,6 +45155,7 @@ private:
 File Path: Project/application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossDangerAreaAttackState.cpp
 ============================================================
 #include "BossDangerAreaAttackState.h"
+#include "Service/Audio.h"
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 #include "application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossDiveAttackState.h"
 #include "application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.h"
@@ -45130,6 +45172,7 @@ File Path: Project/application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/Bos
 ///-------------------------------------------///
 void BossDangerAreaAttackState::Enter(BossEnemy* boss) {
 	boss_ = boss;
+	Service::Audio::StartSound("BossPhaseWarning");
 	boss_->SetVelocity({});
 
 	// 範囲攻撃の調整値を読み込み、時間と半径が有効になるよう補正する。
@@ -45212,6 +45255,7 @@ void BossDangerAreaAttackState::ResolveDueAreas() {
 	// 時刻に達した範囲を爆発させ、水しぶきと命中数を集計する。
 	while (!areas_.empty() && areas_.front().impactTime <= elapsed_) {
 		const auto& area = areas_.front().area;
+		Service::Audio::StartSound("BossPhaseExplosion");
 		Service::Particle::Emit("Explosion", area.GetPosition());
 		boss_->GetGroundOcean()->AddImpactSplash(area.GetPosition(), (std::max)(component_.radius, 2.0f), 2.0f);
 		if (area.Contains(playerPosition)) {
@@ -45296,6 +45340,7 @@ private:
 File Path: Project/application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossMissileAttackState.cpp
 ============================================================
 #include "BossMissileAttackState.h"
+#include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 // MoveState
@@ -45371,6 +45416,7 @@ void BossMissileAttackState::FireDueMissiles() {
 		const bool aimNearPlayer = shotsFired_ % 5 == 0;
 		boss_->GetBulletManager().SpawnMissile(boss_->GetTransform(), target,
 			boss_->GetComponentParameters().missileAttack, shotAngles_[shotsFired_], aimNearPlayer);
+		Service::Audio::StartSound("BossMissileLaunch");
 		++shotsFired_;
 	}
 }
@@ -45430,6 +45476,7 @@ private:
 File Path: Project/application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossOrbitingOrbsState.cpp
 ============================================================
 #include "BossOrbitingOrbsState.h"
+#include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 // State
@@ -45494,6 +45541,7 @@ void BossOrbitingOrbsState::Update() {
 			boss_->SetScale({ 1.0f, 1.0f, 1.0f });
 
 			// 攻撃の開始
+			Service::Audio::StartSound("BossOrbitingOrbs");
 			boss_->GetBulletManager().SpawnOrbitingBullets(boss_->GetTransform().translate,
 				boss_->GetComponentParameters().orbitingAttack);
 
@@ -45588,6 +45636,7 @@ private:
 File Path: Project/application/Game/Entity/Enemy/BossEnemy/State/Attack/Long/BossParabolicShotState.cpp
 ============================================================
 #include "BossParabolicShotState.h"
+#include "Service/Audio.h"
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 #include "application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.h"
 #include "application/Game/Entity/Player/Player.h"
@@ -45711,6 +45760,7 @@ void BossParabolicShotState::StartFlight(const Vector3& position) {
 		projectile.bulletId = boss_->GetBulletManager().SpawnParabolicBullet(
 			launchPosition_, projectile.flightDuration + 0.5f, kProjectileRadius_);
 	}
+	Service::Audio::StartSound("BossParabolicShot");
 	phase_ = Phase::Flying;
 }
 
@@ -46184,6 +46234,7 @@ private:
 File Path: Project/application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.cpp
 ============================================================
 #include "BossMoveState.h"
+#include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 // Player
@@ -46292,6 +46343,14 @@ void BossMoveState::UpdateMove() {
 		velocity.y = boss_->GetVelocity().y; // 後半は地上移動
 	}
 	boss_->SetVelocity(velocity);
+
+	const bool isAirborne = isAirBattle ||
+		bossPosition.y > boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y + 0.05f;
+	moveSoundCooldown_ -= boss_->GetDeltaTime();
+	if (moveSoundCooldown_ <= 0.0f && Length(velocity) > kDirectionEpsilon) {
+		Service::Audio::StartSound(isAirborne ? "BossAirMove" : "BossWaterMove");
+		moveSoundCooldown_ = isAirborne ? 0.62f : 0.44f;
+	}
 
 	// プレイヤーの方を徐々に向くように回転を計算
 	const Vector3 forward = { 0.0f, 0.0f, 1.0f }; // ボスの正面方向（Z軸）
@@ -46407,6 +46466,7 @@ public:
 private:
 	static constexpr float kAirOrbitRadius = 24.0f;
 	static constexpr float kGroundOrbitRadius = 12.0f;
+	float moveSoundCooldown_ = 0.0f;
 	Vector3 directionToPlayer_{ 0.0f, 0.0f, 1.0f };
 
 private:
@@ -47759,6 +47819,7 @@ File Path: Project/application/Game/Entity/Player/Player.cpp
 #include "State/HitReactionState.h"
 #include "State/DeathState.h"
 // Service
+#include "Service/Audio.h"
 #include "Service/Input.h"
 #include "Service/Camera.h"
 #include "Service/Collision.h"
@@ -47904,6 +47965,7 @@ void Player::Update() {
 		Service::Input::TriggerButton(0, ControllerButtonType::RB))) {
 		isRangedAttackSelected_ = !isRangedAttackSelected_;
 		ResetBeamCharge();
+		Service::Audio::StartSound(isRangedAttackSelected_ ? "WeaponSwitchRanged" : "WeaponSwitchMelee");
 	}
 
 	// タイマーを進める
@@ -48010,6 +48072,7 @@ bool Player::ReceiveDamage(uint32_t amount, const Vector3& sourcePosition) {
 	const Vector3 knockbackDirection = transform_.translate - sourcePosition;
 	ChangState(std::make_unique<HitReactionState>(knockbackDirection));
 	Service::Particle::Emit("PlayerHitEffect1", transform_.translate);
+	Service::Audio::StartSound("PlayerHit");
 
 	// HP を減らし、連続被弾を防ぐ無敵時間を開始する。
 	baseInfo_.HP = amount >= baseInfo_.HP ? 0 : baseInfo_.HP - amount;
@@ -48549,6 +48612,7 @@ private:
 File Path: Project/application/Game/Entity/Player/State/AttackState.cpp
 ============================================================
 #include "AttackState.h"
+#include "Service/Audio.h"
 // Service
 #include "Service/Input.h"
 // Player
@@ -48696,6 +48760,7 @@ void AttackState::StartAttack(int attackIndex) {
 	attackIndex_ = attackIndex;
 	player_->PlayAnimation(attackAnimationNames_[attackIndex_], false);
 	player_->GetWeapon()->BeginAnimationAttack();
+	Service::Audio::StartSound("PlayerSlash");
 
 	isAttacking_ = true;
 	canCombo_ = false;
@@ -49345,6 +49410,7 @@ private:
 File Path: Project/application/Game/Entity/Player/State/MoveState.cpp
 ============================================================
 #include "MoveState.h"
+#include "Service/Audio.h"
 // Service
 #include "Service/Input.h"
 #include "Service/Particle.h"
@@ -49437,6 +49503,12 @@ void MoveState::UpdateMovementSplash(const Vector3& previousPosition) {
 
 	position.y = player_->GetGroundYPos();
 
+	footstepCooldown_ -= player_->GetDeltaTime();
+	if (footstepCooldown_ <= 0.0f) {
+		Service::Audio::StartSound("PlayerWaterStep");
+		footstepCooldown_ = 0.31f;
+	}
+
 	// 発生間隔ごとに足元へ波紋を追加する。
 	constexpr float kRippleInterval = 0.1f;
 	constexpr float kRippleRadius = 0.5f;
@@ -49465,6 +49537,7 @@ void MoveState::StopMovementSplash() {
 	}
 	moveParticle_.reset();
 	rippleCooldown_ = 0.0f;
+	footstepCooldown_ = 0.0f;
 }
 
 ///-------------------------------------------///
@@ -49614,6 +49687,7 @@ private:
 
 	std::weak_ptr<MiiEngine::ParticleGroup> moveParticle_;
 	float rippleCooldown_ = 0.0f;
+	float footstepCooldown_ = 0.0f;
 
 private:
 	/// <summary>
@@ -52024,6 +52098,8 @@ void OptionUI::Initialize(Context context) {
 /// 現在のマスター音量を読み取り、音量の行を選択して画面を開く
 ///-------------------------------------------///
 void OptionUI::Open() {
+	Service::Audio::StartSound("OptionOpen");
+	volumeDirection_ = 0;
 	selectedRow_ = Row::Volume;
 	volume_ = std::clamp(static_cast<int>(std::lround(Service::Audio::GetAllVolumeSound() * kMaxVolume_)),
 		0, kMaxVolume_);
@@ -52050,7 +52126,11 @@ OptionUI::Action OptionUI::Update() {
 		Service::Input::TriggerKey(DIK_DOWN) || Service::Input::TriggerKey(DIK_S);
 	const int rowCount = static_cast<int>(context_ == Context::Game ? Row::Count : Row::Title);
 	const int nextRow = static_cast<int>(selectedRow_) + static_cast<int>(down) - static_cast<int>(up);
-	selectedRow_ = static_cast<Row>((nextRow + rowCount) % rowCount);
+	const auto row = static_cast<Row>((nextRow + rowCount) % rowCount);
+	if (row != selectedRow_) {
+		Service::Audio::StartSound("UiSelect");
+	}
+	selectedRow_ = row;
 
 	// 音量の行では左右の入力を反映し、それ以外では決定操作を受け付ける。
 	if (selectedRow_ == Row::Volume) {
@@ -52058,13 +52138,23 @@ OptionUI::Action OptionUI::Update() {
 			Service::Input::PushKey(DIK_LEFT) || Service::Input::PushKey(DIK_A);
 		const bool right = Service::Input::PushButton(kController_, ControllerButtonType::DPadRIGHT) ||
 			Service::Input::PushKey(DIK_RIGHT) || Service::Input::PushKey(DIK_D);
-		const int nextVolume = std::clamp(volume_ + static_cast<int>(right) - static_cast<int>(left), 0, kMaxVolume_);
+		const int direction = static_cast<int>(right) - static_cast<int>(left);
+		const int nextVolume = std::clamp(volume_ + direction, 0, kMaxVolume_);
 		if (nextVolume != volume_) {
 			volume_ = nextVolume;
 			Service::Audio::AllVolumeSound(static_cast<float>(volume_) / kMaxVolume_);
+
+			// オプション中も進む時計で、長押し時の試聴音を間引く。
+			const auto now = std::chrono::steady_clock::now();
+			if (direction != volumeDirection_ || now >= nextVolumeSound_) {
+				Service::Audio::StartSound(direction > 0 ? "VolumeUp" : "VolumeDown");
+				nextVolumeSound_ = now + std::chrono::milliseconds(110);
+			}
 		}
+		volumeDirection_ = direction;
 	} else if (Service::Input::TriggerButton(kController_, ControllerButtonType::A) ||
 		Service::Input::TriggerKey(DIK_SPACE) || Service::Input::TriggerKey(DIK_RETURN)) {
+		Service::Audio::StartSound("UiConfirm");
 		SetVisible(false);
 		return selectedRow_ == Row::Close ? Action::Close : Action::ReturnToTitle;
 	}
@@ -52111,6 +52201,7 @@ File Path: Project/application/Game/UI/Option/OptionUI.h
 #pragma once
 
 #include "application/Drawing/2d/Object2d.h"
+#include <chrono>
 #include <memory>
 #include <vector>
 
@@ -52158,6 +52249,8 @@ private:
 	Vector4 closeLabelColor_{};
 	Vector4 titleLabelColor_{};
 	int volume_ = kMaxVolume_;
+	int volumeDirection_ = 0;
+	std::chrono::steady_clock::time_point nextVolumeSound_{};
 
 	Object2d dimSprite_;
 	Object2d volumeLabel_;
@@ -53632,7 +53725,6 @@ File Path: Project/application/Scene/Game/GameScene.cpp
 #include "Service/Camera.h"
 #include "Service/Particle.h"
 #include "Service/Collision.h"
-#include "Service/Audio.h"
 // State
 #include "State/GameSceneInitializeState.h"
 // Math
@@ -53654,8 +53746,6 @@ GameScene::GameScene() {
 /// デストラクタ
 ///-------------------------------------------///
 GameScene::~GameScene() {
-	// BGMの停止
-	//AudioService::StopSound("title");
 	// Colliderのリセット
 	Service::Collision::Reset();
 	// Camera
@@ -53724,9 +53814,6 @@ void GameScene::Initialize() {
 	/// ===State=== ///
 	// 初期状態をInitializeStateに設定
 	ChangState(std::make_unique<GameSceneInitializeState>());
-
-	// BGMの再生
-	//AudioService::StartSound("title", true);
 }
 
 ///-------------------------------------------/// 
@@ -54105,6 +54192,7 @@ public:
 File Path: Project/application/Scene/Game/State/GameSceneGameClearState.cpp
 ============================================================
 #include "GameSceneGameClearState.h"
+#include "Service/Audio.h"
 // GameScene
 #include "application/Scene/Game/GameScene.h"
 // SceneManager
@@ -54117,6 +54205,8 @@ File Path: Project/application/Scene/Game/State/GameSceneGameClearState.cpp
 /// 初期化処理
 ///-------------------------------------------///
 void GameSceneGameClearState::Enter(GameScene* gameScene) {
+	Service::Audio::StartSound("GameClear");
+
 	// ゲームシーンのポインタを保存
 	gameScene_ = gameScene;
 
@@ -54201,6 +54291,7 @@ private:
 File Path: Project/application/Scene/Game/State/GameSceneGameOverAnimationState.cpp
 ============================================================
 #include "GameSceneGameOverAnimationState.h"
+#include "Service/Audio.h"
 // GameScene
 #include "application/Scene/Game/GameScene.h"
 // Service
@@ -54221,6 +54312,8 @@ GameSceneGameOverAnimationState::~GameSceneGameOverAnimationState() {
 /// 初期化処理
 ///-------------------------------------------///
 void GameSceneGameOverAnimationState::Enter(GameScene* gameScene) {
+	Service::Audio::StartSound("PlayerDeath");
+
 	// ゲームシーンのポインタを保存
 	gameScene_ = gameScene;
 
@@ -54325,6 +54418,7 @@ private:
 File Path: Project/application/Scene/Game/State/GameSceneInGameState.cpp
 ============================================================
 #include "GameSceneInGameState.h"
+#include "Service/Audio.h"
 // SceneManager
 #include "Engine/System/Managers/SceneManager.h"
 // GameScene
@@ -54391,6 +54485,9 @@ GameSceneInGameState::~GameSceneInGameState() {
 /// 初期化処理
 ///-------------------------------------------///
 void GameSceneInGameState::Enter(GameScene* gameScene) {
+	Service::Audio::StartSound("game", true);
+	Service::Audio::VolumeSound("game", 0.4f);
+
 	// ゲームシーンのポインタを保存
 	gameScene_ = gameScene;
 
@@ -54441,6 +54538,7 @@ void GameSceneInGameState::Update() {
 	player->Update();
 	const auto shot = player->ConsumeBeamShot();
 	if (shot) {
+		Service::Audio::StartSound("PlayerBeam");
 		ResolveBeamShot(*shot);
 	}
 	ui_->Update(shot.has_value());
@@ -54536,6 +54634,7 @@ void GameSceneInGameState::Draw() {
 /// 終了処理
 ///-------------------------------------------///
 void GameSceneInGameState::Finalize() {
+	Service::Audio::StopSound("game");
 	if (isOptionActive_) {
 		Service::DeltaTime::SetDeltaTime(deltaTimeBeforePause_);
 		isOptionActive_ = false;
@@ -55578,6 +55677,7 @@ private:
 File Path: Project/application/Scene/Title/TitleScene.cpp
 ============================================================
 #include "TitleScene.h"
+#include "Service/Audio.h"
 // SceneManager
 #include "Engine/System/Managers/SceneManager.h"
 // Service
@@ -55597,6 +55697,7 @@ File Path: Project/application/Scene/Title/TitleScene.cpp
 /// デストラクタ
 ///-------------------------------------------///
 TitleScene::~TitleScene() {
+	Service::Audio::StopSound("title");
 	// TitleUIのリセット
 	titleUI_.reset();
 	lines_.clear();
@@ -55616,6 +55717,8 @@ TitleScene::~TitleScene() {
 void TitleScene::Initialize() {
 	// ISceneの初期化(デフォルトカメラとカメラマネージャ)
 	IScene::Initialize();
+	Service::Audio::StartSound("title", true);
+	Service::Audio::VolumeSound("title", 0.4f);
 
 	/// ===Particle=== ///
 	Service::Particle::LoadParticleDefinition("Title.json");
@@ -55680,6 +55783,8 @@ void TitleScene::Update() {
 	case TitleScene::FadeState::Selecting:
 		titleUI_->Update();
 		if (titleUI_->IsGameStart()) {
+			Service::Audio::StopSound("title");
+			Service::Audio::StartSound("TitleTransition");
 			currentFade_ = FadeState::FadeOut;
 			Service::PostEffect::SetOffScreenType(MiiEngine::OffScreenType::RadiusBlur);
 		}
@@ -55821,6 +55926,7 @@ private:/// ===プライベート関数=== ///
 File Path: Project/application/Scene/Title/UI/TitleUI.cpp
 ============================================================
 #include "TitleUI.h"
+#include "Service/Audio.h"
 // Service
 #include "application/Game/UI/UILayout.h"
 #include <Service/Sprite.h>
@@ -55888,6 +55994,7 @@ void TitleUI::Initialize() {
 	currentSelection_ = MenuSelection::Start;
 	isOptionOpen_ = false;
 	isGameStart_ = false;
+	quitDelay_ = 0.0f;
 }
 
 ///-------------------------------------------///
@@ -55959,6 +56066,14 @@ void TitleUI::UpdateSlotSprites() {
 /// オプション画面が開いていれば操作を委ね、通常時は選択移動と決定を受け付ける
 ///-------------------------------------------///
 void TitleUI::UpdateSelecting() {
+	if (quitDelay_ > 0.0f) {
+		quitDelay_ -= Service::DeltaTime::GetDeltaTime();
+		if (quitDelay_ <= 0.0f) {
+			PostQuitMessage(0);
+		}
+		return;
+	}
+
 	// オプション画面の処理
 	if (isOptionOpen_) {
 		if (optionUI_->Update() == OptionUI::Action::Close) {
@@ -56014,7 +56129,11 @@ void TitleUI::UpdateMenuSelection() {
 		static const MenuSelection selMap[selectionIndex_] = {
 			MenuSelection::Start, MenuSelection::Option, MenuSelection::Exit
 		};
-		currentSelection_ = selMap[slotIndex_[1]];
+		const auto nextSelection = selMap[slotIndex_[1]];
+		if (nextSelection != currentSelection_) {
+			Service::Audio::StartSound("UiSelect");
+		}
+		currentSelection_ = nextSelection;
 	}
 }
 
@@ -56041,6 +56160,7 @@ void TitleUI::StartSlotAnimation(bool isUp) {
 /// 中央で選択されている項目の処理を実行する
 ///-------------------------------------------///
 void TitleUI::ConfirmSelection() {
+	Service::Audio::StartSound("UiConfirm");
 	// Selectionに応じた処理
 	switch (currentSelection_) {
 	case MenuSelection::Start:
@@ -56053,8 +56173,8 @@ void TitleUI::ConfirmSelection() {
 		optionUI_->Open();
 		break;
 	case MenuSelection::Exit:
-		// ゲーム終了
-		PostQuitMessage(0);
+		// 決定音を鳴らしてから終了する。
+		quitDelay_ = 0.2f;
 		break;
 	}
 }
@@ -56134,6 +56254,7 @@ private: /// ===メンバ変数=== ///
 
 	/// ===フラグ=== ///
 	bool isOptionOpen_ = false;      // オプション画面が開いているか
+	float quitDelay_ = 0.0f;
 	bool isGameStart_ = false;      // ゲーム開始フラグ
 
 	struct SlotAnimation {
