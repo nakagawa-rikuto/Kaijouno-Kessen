@@ -11,6 +11,7 @@
 #include "State/HitReactionState.h"
 #include "State/DeathState.h"
 // Service
+#include "Service/Audio.h"
 #include "Service/Input.h"
 #include "Service/Camera.h"
 #include "Service/Collision.h"
@@ -156,6 +157,7 @@ void Player::Update() {
 		Service::Input::TriggerButton(0, ControllerButtonType::RB))) {
 		isRangedAttackSelected_ = !isRangedAttackSelected_;
 		ResetBeamCharge();
+		Service::Audio::StartSound(isRangedAttackSelected_ ? "WeaponSwitchRanged" : "WeaponSwitchMelee");
 	}
 
 	// タイマーを進める
@@ -262,6 +264,7 @@ bool Player::ReceiveDamage(uint32_t amount, const Vector3& sourcePosition) {
 	const Vector3 knockbackDirection = transform_.translate - sourcePosition;
 	ChangState(std::make_unique<HitReactionState>(knockbackDirection));
 	Service::Particle::Emit("PlayerHitEffect1", transform_.translate);
+	Service::Audio::StartSound("PlayerHit");
 
 	// HP を減らし、連続被弾を防ぐ無敵時間を開始する。
 	baseInfo_.HP = amount >= baseInfo_.HP ? 0 : baseInfo_.HP - amount;

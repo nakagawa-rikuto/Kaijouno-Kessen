@@ -1,4 +1,5 @@
 #include "BossDangerAreaAttackState.h"
+#include "Service/Audio.h"
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 #include "application/Game/Entity/Enemy/BossEnemy/State/Attack/Close/BossDiveAttackState.h"
 #include "application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.h"
@@ -15,6 +16,7 @@
 ///-------------------------------------------///
 void BossDangerAreaAttackState::Enter(BossEnemy* boss) {
 	boss_ = boss;
+	Service::Audio::StartSound("BossPhaseWarning");
 	boss_->SetVelocity({});
 
 	// 範囲攻撃の調整値を読み込み、時間と半径が有効になるよう補正する。
@@ -97,6 +99,7 @@ void BossDangerAreaAttackState::ResolveDueAreas() {
 	// 時刻に達した範囲を爆発させ、水しぶきと命中数を集計する。
 	while (!areas_.empty() && areas_.front().impactTime <= elapsed_) {
 		const auto& area = areas_.front().area;
+		Service::Audio::StartSound("BossPhaseExplosion");
 		Service::Particle::Emit("Explosion", area.GetPosition());
 		boss_->GetGroundOcean()->AddImpactSplash(area.GetPosition(), (std::max)(component_.radius, 2.0f), 2.0f);
 		if (area.Contains(playerPosition)) {

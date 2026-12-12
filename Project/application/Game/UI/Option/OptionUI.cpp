@@ -54,6 +54,8 @@ void OptionUI::Initialize(Context context) {
 /// 現在のマスター音量を読み取り、音量の行を選択して画面を開く
 ///-------------------------------------------///
 void OptionUI::Open() {
+	Service::Audio::StartSound("OptionOpen");
+	volumeDirection_ = 0;
 	selectedRow_ = Row::Volume;
 	volume_ = std::clamp(static_cast<int>(std::lround(Service::Audio::GetAllVolumeSound() * kMaxVolume_)),
 		0, kMaxVolume_);
@@ -80,7 +82,11 @@ OptionUI::Action OptionUI::Update() {
 		Service::Input::TriggerKey(DIK_DOWN) || Service::Input::TriggerKey(DIK_S);
 	const int rowCount = static_cast<int>(context_ == Context::Game ? Row::Count : Row::Title);
 	const int nextRow = static_cast<int>(selectedRow_) + static_cast<int>(down) - static_cast<int>(up);
-	selectedRow_ = static_cast<Row>((nextRow + rowCount) % rowCount);
+	const auto row = static_cast<Row>((nextRow + rowCount) % rowCount);
+	if (row != selectedRow_) {
+		Service::Audio::StartSound("UiSelect");
+	}
+	selectedRow_ = row;
 
 	// 音量の行では左右の入力を反映し、それ以外では決定操作を受け付ける。
 	if (selectedRow_ == Row::Volume) {
@@ -88,13 +94,23 @@ OptionUI::Action OptionUI::Update() {
 			Service::Input::PushKey(DIK_LEFT) || Service::Input::PushKey(DIK_A);
 		const bool right = Service::Input::PushButton(kController_, ControllerButtonType::DPadRIGHT) ||
 			Service::Input::PushKey(DIK_RIGHT) || Service::Input::PushKey(DIK_D);
-		const int nextVolume = std::clamp(volume_ + static_cast<int>(right) - static_cast<int>(left), 0, kMaxVolume_);
+		const int direction = static_cast<int>(right) - static_cast<int>(left);
+		const int nextVolume = std::clamp(volume_ + direction, 0, kMaxVolume_);
 		if (nextVolume != volume_) {
 			volume_ = nextVolume;
 			Service::Audio::AllVolumeSound(static_cast<float>(volume_) / kMaxVolume_);
+
+			// オプション中も進む時計で、長押し時の試聴音を間引く。
+			const auto now = std::chrono::steady_clock::now();
+			if (direction != volumeDirection_ || now >= nextVolumeSound_) {
+				Service::Audio::StartSound(direction > 0 ? "VolumeUp" : "VolumeDown");
+				nextVolumeSound_ = now + std::chrono::milliseconds(110);
+			}
 		}
+		volumeDirection_ = direction;
 	} else if (Service::Input::TriggerButton(kController_, ControllerButtonType::A) ||
 		Service::Input::TriggerKey(DIK_SPACE) || Service::Input::TriggerKey(DIK_RETURN)) {
+		Service::Audio::StartSound("UiConfirm");
 		SetVisible(false);
 		return selectedRow_ == Row::Close ? Action::Close : Action::ReturnToTitle;
 	}

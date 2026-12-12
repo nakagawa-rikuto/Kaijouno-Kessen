@@ -54,6 +54,7 @@ private:
 
 	std::weak_ptr<MiiEngine::ParticleGroup> moveParticle_;
 	float rippleCooldown_ = 0.0f;
+	float footstepCooldown_ = 0.0f;
 
 private:
 	/// <summary>

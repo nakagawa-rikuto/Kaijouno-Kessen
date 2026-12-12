@@ -5,7 +5,6 @@
 #include "Service/Camera.h"
 #include "Service/Particle.h"
 #include "Service/Collision.h"
-#include "Service/Audio.h"
 // State
 #include "State/GameSceneInitializeState.h"
 // Math
@@ -27,8 +26,6 @@ GameScene::GameScene() {
 /// デストラクタ
 ///-------------------------------------------///
 GameScene::~GameScene() {
-	// BGMの停止
-	//AudioService::StopSound("title");
 	// Colliderのリセット
 	Service::Collision::Reset();
 	// Camera
@@ -97,9 +94,6 @@ void GameScene::Initialize() {
 	/// ===State=== ///
 	// 初期状態をInitializeStateに設定
 	ChangState(std::make_unique<GameSceneInitializeState>());
-
-	// BGMの再生
-	//AudioService::StartSound("title", true);
 }
 
 ///-------------------------------------------/// 

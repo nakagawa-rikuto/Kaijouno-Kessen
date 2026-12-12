@@ -1,4 +1,5 @@
 #include "AttackState.h"
+#include "Service/Audio.h"
 // Service
 #include "Service/Input.h"
 // Player
@@ -146,6 +147,7 @@ void AttackState::StartAttack(int attackIndex) {
 	attackIndex_ = attackIndex;
 	player_->PlayAnimation(attackAnimationNames_[attackIndex_], false);
 	player_->GetWeapon()->BeginAnimationAttack();
+	Service::Audio::StartSound("PlayerSlash");
 
 	isAttacking_ = true;
 	canCombo_ = false;

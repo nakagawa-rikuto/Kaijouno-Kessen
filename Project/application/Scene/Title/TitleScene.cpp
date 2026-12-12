@@ -1,4 +1,5 @@
 #include "TitleScene.h"
+#include "Service/Audio.h"
 // SceneManager
 #include "Engine/System/Managers/SceneManager.h"
 // Service
@@ -18,6 +19,7 @@
 /// デストラクタ
 ///-------------------------------------------///
 TitleScene::~TitleScene() {
+	Service::Audio::StopSound("title");
 	// TitleUIのリセット
 	titleUI_.reset();
 	lines_.clear();
@@ -37,6 +39,8 @@ TitleScene::~TitleScene() {
 void TitleScene::Initialize() {
 	// ISceneの初期化(デフォルトカメラとカメラマネージャ)
 	IScene::Initialize();
+	Service::Audio::StartSound("title", true);
+	Service::Audio::VolumeSound("title", 0.4f);
 
 	/// ===Particle=== ///
 	Service::Particle::LoadParticleDefinition("Title.json");
@@ -101,6 +105,8 @@ void TitleScene::Update() {
 	case TitleScene::FadeState::Selecting:
 		titleUI_->Update();
 		if (titleUI_->IsGameStart()) {
+			Service::Audio::StopSound("title");
+			Service::Audio::StartSound("TitleTransition");
 			currentFade_ = FadeState::FadeOut;
 			Service::PostEffect::SetOffScreenType(MiiEngine::OffScreenType::RadiusBlur);
 		}

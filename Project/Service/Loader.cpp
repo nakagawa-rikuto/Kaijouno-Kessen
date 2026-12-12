@@ -69,6 +69,10 @@ namespace Service {
 		Locator::GetAudioManager()->Load(key, directorPath + "/" + filename, false);
 	}
 
+	void Loader::LoadSoundEffect(const std::string& key) {
+		Locator::GetAudioManager()->Load(key, "./Resource/SE/" + key + ".wav", false);
+	}
+
 	///-------------------------------------------/// 
 	/// MP3
 	///-------------------------------------------///

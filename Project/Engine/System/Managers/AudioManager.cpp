@@ -1,6 +1,8 @@
 #include "AudioManager.h"
 // C++
 #include <cassert>
+#include <cstdint>
+#include <cstring>
 #include <fstream>
 #include <vector>
 
@@ -28,8 +30,11 @@ namespace MiiEngine {
 	///
 	///-------------------------------------------///
 	AudioManager::~AudioManager() {
-		sourceVoices_.clear();
-		masterVoice_ = nullptr;
+		StopAll();
+		if (masterVoice_) {
+			masterVoice_->DestroyVoice();
+			masterVoice_ = nullptr;
+		}
 		xAudio2_.Reset();
 	}
 
@@ -56,10 +61,9 @@ namespace MiiEngine {
 		if (soundDates_.find(key) != soundDates_.end()) {
 			return; // 何もしない
 		}
-		if (isMP3) {
-			soundDates_[key] = LoadMP3(filename);
-		} else {
-			soundDates_[key] = LoadWave(filename);
+		auto sound = isMP3 ? LoadMP3(filename) : LoadWave(filename);
+		if (sound.bufferSize > 0) {
+			soundDates_.emplace(key, std::move(sound));
 		}
 	}
 
@@ -67,6 +71,7 @@ namespace MiiEngine {
 	/// 音声データの解放
 	///-------------------------------------------///
 	void AudioManager::Unload(const std::string& key) {
+		Stop(key);
 		auto it = soundDates_.find(key);
 		if (it != soundDates_.end()) {
 			UnloadSoundData(it->second);
@@ -78,6 +83,7 @@ namespace MiiEngine {
 	/// 音声データの一括開放
 	///-------------------------------------------///
 	void AudioManager::UnloadAll() {
+		StopAll();
 		for (auto& pair : soundDates_) {
 			UnloadSoundData(pair.second);
 		}
@@ -88,83 +94,78 @@ namespace MiiEngine {
 	/// サウンドの再生
 	///-------------------------------------------///
 	void AudioManager::Play(const std::string& key, bool loop) {
-		auto it = soundDates_.find(key); // 探したkeyを代入
+		const auto it = soundDates_.find(key);
+		if (it == soundDates_.end()) {
+			return; // BGMは曲ファイルがあるときだけ再生する。
+		}
 
-		assert(it != soundDates_.end());
-		HRESULT result;
-
-		// 再生中の音声がある場合は処理をスキップ
-		if (sourceVoices_[key]) {
-			XAUDIO2_VOICE_STATE state;
-			sourceVoices_[key]->GetState(&state);
-			if (state.BuffersQueued > 0) {
-				return; // 既存の音声が再生中なので新しい音声を再生しない
+		auto& voices = sourceVoices_[key];
+		const size_t voiceCount = loop ? 1 : voices.size();
+		for (size_t i = 0; i < voiceCount; ++i) {
+			auto& voice = voices[i];
+			if (voice) {
+				XAUDIO2_VOICE_STATE state{};
+				voice->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+				if (state.BuffersQueued > 0) {
+					continue;
+				}
 			}
-			// 既存のSourceVoiceを停止・破棄
-			sourceVoices_[key]->Stop(0);                // 再生を停止
-			sourceVoices_[key]->FlushSourceBuffers();  // バッファをクリア
-			sourceVoices_[key]->DestroyVoice();        // ボイスを解放
-			sourceVoices_[key] = nullptr;              // ポインタを無効化
+
+			const bool newVoice = voice == nullptr;
+			if (newVoice && FAILED(xAudio2_->CreateSourceVoice(&voice, &it->second.wfex))) {
+				return;
+			}
+
+			XAUDIO2_BUFFER buffer{};
+			buffer.pAudioData = it->second.pBuffer.get();
+			buffer.AudioBytes = it->second.bufferSize;
+			buffer.Flags = XAUDIO2_END_OF_STREAM;
+			buffer.LoopCount = loop ? XAUDIO2_LOOP_INFINITE : 0;
+			if (FAILED(voice->SubmitSourceBuffer(&buffer)) || (newVoice && FAILED(voice->Start()))) {
+				voice->DestroyVoice();
+				voice = nullptr;
+			}
+			return;
 		}
-
-		// 波形フォーマットを基にSourceVoiceの生成
-		result = xAudio2_->CreateSourceVoice(&sourceVoices_[key], &it->second.wfex);
-		assert(SUCCEEDED(result));
-
-		// 再生する波形データの設定
-		XAUDIO2_BUFFER buf{};
-		buf.pAudioData = it->second.pBuffer.get();
-		buf.AudioBytes = it->second.bufferSize;
-		buf.Flags = XAUDIO2_END_OF_STREAM;
-
-		// ループ再生の設定
-		if (loop) {
-			buf.LoopCount = XAUDIO2_LOOP_INFINITE; // 無限ループ
-		} else {
-			buf.LoopCount = 0; // ループなし
-		}
-
-		// 波形データの再生
-		result = sourceVoices_[key]->SubmitSourceBuffer(&buf);
-		assert(SUCCEEDED(result));
-		result = sourceVoices_[key]->Start();
-		assert(SUCCEEDED(result));
 	}
 
 	///-------------------------------------------/// 
 	/// サウンドの停止
 	///-------------------------------------------///
 	void AudioManager::Stop(const std::string& key) {
-
-		if (sourceVoices_[key]) {
-			sourceVoices_[key]->Stop();
-			sourceVoices_[key]->FlushSourceBuffers();
-			sourceVoices_[key]->DestroyVoice();        // ボイスを解放
-			sourceVoices_[key] = nullptr;              // ポインタを無効化
+		const auto it = sourceVoices_.find(key);
+		if (it == sourceVoices_.end()) {
+			return;
 		}
+		for (auto* voice : it->second) {
+			if (voice) {
+				voice->DestroyVoice();
+			}
+		}
+		sourceVoices_.erase(it);
 	}
 
 	///-------------------------------------------/// 
 	/// 全てのサウンドを停止
 	///-------------------------------------------///
 	void AudioManager::StopAll() {
-		for (auto& pair : sourceVoices_) {
-			if (pair.second) {
-				pair.second->Stop();
-				pair.second->FlushSourceBuffers();
-				pair.second->DestroyVoice();
-				pair.second = nullptr;
-			}
+		while (!sourceVoices_.empty()) {
+			Stop(sourceVoices_.begin()->first);
 		}
-		sourceVoices_.clear();
 	}
 
 	///-------------------------------------------/// 
 	/// 音量の設定
 	///-------------------------------------------///
 	void AudioManager::SetVolume(const std::string& key, float volume) {
-		if (sourceVoices_[key]) {
-			sourceVoices_[key]->SetVolume(volume);
+		const auto it = sourceVoices_.find(key);
+		if (it == sourceVoices_.end()) {
+			return;
+		}
+		for (auto* voice : it->second) {
+			if (voice) {
+				voice->SetVolume(volume);
+			}
 		}
 	}
 
@@ -185,8 +186,14 @@ namespace MiiEngine {
 	/// 再生速度の設定
 	///-------------------------------------------///
 	void AudioManager::SetPitch(const std::string& key, float pitch) {
-		if (sourceVoices_[key]) {
-			sourceVoices_[key]->SetFrequencyRatio(pitch);
+		const auto it = sourceVoices_.find(key);
+		if (it == sourceVoices_.end()) {
+			return;
+		}
+		for (auto* voice : it->second) {
+			if (voice) {
+				voice->SetFrequencyRatio(pitch);
+			}
 		}
 	}
 
@@ -195,61 +202,67 @@ namespace MiiEngine {
 	/// 音声データの読み込み(Wave)
 	///-------------------------------------------///
 	SoundData AudioManager::LoadWave(const std::string& filename) {
-		/// ===ファイルオープン=== ///
-		// ファイル入力ストリームのインスタンス
-		std::ifstream file;
-		// .wavファイルをバイナリモードで開く
-		file.open(filename, std::ios_base::binary);
-		// ファイルオープン失敗を検出する
-		assert(file.is_open());
+		std::ifstream file(filename, std::ios::binary | std::ios::ate);
+		const auto fileSize = static_cast<std::streamoff>(file.tellg());
+		file.seekg(0);
 
-		/// ===.wavデータ読み込み=== ///
-		// RIFFヘッダーの読み込み
-		RiffHeader riff;
-		file.read((char*)&riff, sizeof(riff));
-		//ファイルがRIFFかチェック
-		if (strncmp(riff.chunk.id, "RIFF", 4) != 0) {
-			assert(0);
+		RiffHeader riff{};
+		if (!file.read(reinterpret_cast<char*>(&riff), sizeof(riff)) ||
+			std::memcmp(riff.chunk.id, "RIFF", 4) != 0 || std::memcmp(riff.type, "WAVE", 4) != 0) {
+			return {};
 		}
-		// タイプAがWAVEかチェック
-		if (strncmp(riff.type, "WAVE", 4) != 0) {
-			assert(0);
+		const auto riffEnd = std::streamoff{8} + riff.chunk.size;
+		if (riffEnd > fileSize) {
+			return {};
 		}
-		// Formatチャンクの読み込み
-		FormatChunk format = {};
-		// チャンクヘッダーの確認
-		file.read((char*)&format, sizeof(ChunkHeader));
-		if (strncmp(format.chunk.id, "fmt ", 4) != 0) {
-			assert(0);
-		}
-		// チャンク本体の読み込み
-		assert(format.chunk.size <= sizeof(format.fmt));
-		file.read((char*)&format.fmt, format.chunk.size);
-		// Dataチャンクの読み込み
-		ChunkHeader data;
-		while (true) {
-			file.read((char*)&data, sizeof(data));
-			// "data" チャンクならループを抜ける
-			if (strncmp(data.id, "data", 4) == 0) {
-				break;
+
+		SoundData sound{};
+		ChunkHeader chunk{};
+		constexpr auto kPcmFormatSize = 16;
+		while (static_cast<std::streamoff>(file.tellg()) + static_cast<std::streamoff>(sizeof(chunk)) <= riffEnd &&
+			file.read(reinterpret_cast<char*>(&chunk), sizeof(chunk))) {
+			const auto chunkEnd = static_cast<std::streamoff>(file.tellg()) + chunk.size + (chunk.size & 1);
+			if (chunk.size < 0 || chunkEnd > riffEnd) {
+				return {};
 			}
-			// 読み取り位置をチャンクの終わりまで進める
-			file.seekg(data.size, std::ios_base::cur);
+
+			if (std::memcmp(chunk.id, "fmt ", 4) == 0) {
+				if (chunk.size < kPcmFormatSize ||
+					!file.read(reinterpret_cast<char*>(&sound.wfex), kPcmFormatSize) ||
+					sound.wfex.nChannels == 0 || sound.wfex.nChannels > XAUDIO2_MAX_AUDIO_CHANNELS ||
+					sound.wfex.wBitsPerSample == 0 || sound.wfex.wBitsPerSample > 32 ||
+					sound.wfex.wBitsPerSample % 8 != 0 ||
+					sound.wfex.nBlockAlign != sound.wfex.nChannels * sound.wfex.wBitsPerSample / 8 ||
+					sound.wfex.nSamplesPerSec < XAUDIO2_MIN_SAMPLE_RATE ||
+					sound.wfex.nSamplesPerSec > XAUDIO2_MAX_SAMPLE_RATE ||
+					sound.wfex.nAvgBytesPerSec != sound.wfex.nSamplesPerSec * sound.wfex.nBlockAlign) {
+					return {};
+				}
+				const bool isPcm = sound.wfex.wFormatTag == WAVE_FORMAT_PCM;
+				const bool isFloat = sound.wfex.wFormatTag == WAVE_FORMAT_IEEE_FLOAT && sound.wfex.wBitsPerSample == 32;
+				if (!isPcm && !isFloat) {
+					return {};
+				}
+			} else if (std::memcmp(chunk.id, "data", 4) == 0) {
+				if (sound.wfex.nBlockAlign == 0 || chunk.size == 0 ||
+					chunk.size % sound.wfex.nBlockAlign != 0 ||
+					static_cast<unsigned int>(chunk.size) > XAUDIO2_MAX_BUFFER_BYTES) {
+					return {};
+				}
+				auto buffer = std::make_unique<BYTE[]>(static_cast<size_t>(chunk.size));
+				if (!file.read(reinterpret_cast<char*>(buffer.get()), chunk.size)) {
+					return {};
+				}
+				sound.pBuffer = std::move(buffer);
+				sound.bufferSize = static_cast<unsigned int>(chunk.size);
+				return sound;
+			}
+
+			if (!file.seekg(chunkEnd)) {
+				return {};
+			}
 		}
-		// Dataチャンクのデータ部（波形データ）の読み込み
-		auto pBuffer = std::make_unique<BYTE[]>(data.size);
-		file.read(reinterpret_cast<char*>(pBuffer.get()), data.size);
-		// Waveファイルを閉じる
-		file.close();
-
-		/// ====読み込んだ音声データをreturn== ///
-		// returnする為の音声データ
-		SoundData soundData = {};
-		soundData.wfex = format.fmt;
-		soundData.pBuffer = std::move(pBuffer);
-		soundData.bufferSize = data.size;
-
-		return soundData;
+		return {};
 	}
 
 	///-------------------------------------------/// 

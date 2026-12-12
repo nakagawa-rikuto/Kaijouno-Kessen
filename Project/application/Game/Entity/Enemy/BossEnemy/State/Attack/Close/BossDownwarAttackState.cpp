@@ -1,4 +1,5 @@
 #include "BossDownwarAttackState.h"
+#include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 // GroundOcean
@@ -142,6 +143,7 @@ void BossDownwarAttackState::UpdateWindUp() {
 		state_.phaseTimer = 0.0f;
 
 		// ストライクへ遷移
+		Service::Audio::StartSound("BossDownward");
 		phase_ = Phase::Strike;
 	}
 }

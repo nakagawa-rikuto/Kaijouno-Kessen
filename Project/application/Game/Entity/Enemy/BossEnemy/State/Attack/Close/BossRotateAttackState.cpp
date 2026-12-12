@@ -1,4 +1,5 @@
 #include "BossRotateAttackState.h"
+#include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 // GroundOcean
@@ -134,6 +135,7 @@ void BossRotateAttackState::UpdateWindUp() {
 
 		// 次のフェーズへ
 		state_.phaseTimer = 0.0f;
+		Service::Audio::StartSound("BossRotate");
 		phase_ = Phase::Strike;
 	}
 }

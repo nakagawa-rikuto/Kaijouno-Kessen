@@ -14,7 +14,7 @@ namespace Service {
 		/// </summary>
 		/// <param name="key">再生する音声を識別するキーを表す文字列。</param>
 		/// <param name="loop">再生をループするかどうかを指定します。true の場合はループ再生、false の場合は一度だけ再生します。</param>
-		static void StartSound(const std::string& key, bool loop);
+		static void StartSound(const std::string& key, bool loop = false);
 
 		/// <summary>
 		/// 指定したキーに対応する再生中のサウンドを停止します。

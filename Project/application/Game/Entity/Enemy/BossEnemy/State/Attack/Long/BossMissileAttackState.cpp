@@ -1,4 +1,5 @@
 #include "BossMissileAttackState.h"
+#include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 // MoveState
@@ -74,6 +75,7 @@ void BossMissileAttackState::FireDueMissiles() {
 		const bool aimNearPlayer = shotsFired_ % 5 == 0;
 		boss_->GetBulletManager().SpawnMissile(boss_->GetTransform(), target,
 			boss_->GetComponentParameters().missileAttack, shotAngles_[shotsFired_], aimNearPlayer);
+		Service::Audio::StartSound("BossMissileLaunch");
 		++shotsFired_;
 	}
 }

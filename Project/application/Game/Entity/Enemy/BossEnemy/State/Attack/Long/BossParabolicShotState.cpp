@@ -1,4 +1,5 @@
 #include "BossParabolicShotState.h"
+#include "Service/Audio.h"
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 #include "application/Game/Entity/Enemy/BossEnemy/State/Move/BossMoveState.h"
 #include "application/Game/Entity/Player/Player.h"
@@ -122,6 +123,7 @@ void BossParabolicShotState::StartFlight(const Vector3& position) {
 		projectile.bulletId = boss_->GetBulletManager().SpawnParabolicBullet(
 			launchPosition_, projectile.flightDuration + 0.5f, kProjectileRadius_);
 	}
+	Service::Audio::StartSound("BossParabolicShot");
 	phase_ = Phase::Flying;
 }
 

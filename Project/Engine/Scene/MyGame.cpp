@@ -169,12 +169,19 @@ namespace MiiEngine {
 	/// Soundの読み込み関数
 	///-------------------------------------------///
 	void MyGame::LoadAudio() {
-#pragma region Wave
 		Loader::LoadWave("title", "title.wav");
-#pragma endregion
-#pragma region MP3
-		Loader::LoadMP3("clear", "clear.mp3");
-#pragma endregion
+		Loader::LoadWave("game", "game.wav");
+
+		for (const char* effect : {
+			"UiSelect", "UiConfirm", "OptionOpen", "VolumeUp", "VolumeDown", "TitleTransition",
+			"PlayerWaterStep", "PlayerSlash", "PlayerBeam", "BossAirMove", "BossWaterMove",
+			"BossDive", "BossDownward", "BossJumpSmash", "BossRotate", "BossMissileLaunch",
+			"BossMissileSplash", "BossPhaseWarning", "BossPhaseExplosion", "BossOrbitingOrbs",
+			"BossParabolicShot", "GameClear", "PlayerDeath", "PlayerHit", "BossHit",
+			"WeaponSwitchMelee", "WeaponSwitchRanged"
+		}) {
+			Loader::LoadSoundEffect(effect);
+		}
 	}
 
 	///-------------------------------------------/// 

@@ -1,4 +1,5 @@
 #include "GameSceneInGameState.h"
+#include "Service/Audio.h"
 // SceneManager
 #include "Engine/System/Managers/SceneManager.h"
 // GameScene
@@ -65,6 +66,9 @@ GameSceneInGameState::~GameSceneInGameState() {
 /// 初期化処理
 ///-------------------------------------------///
 void GameSceneInGameState::Enter(GameScene* gameScene) {
+	Service::Audio::StartSound("game", true);
+	Service::Audio::VolumeSound("game", 0.4f);
+
 	// ゲームシーンのポインタを保存
 	gameScene_ = gameScene;
 
@@ -115,6 +119,7 @@ void GameSceneInGameState::Update() {
 	player->Update();
 	const auto shot = player->ConsumeBeamShot();
 	if (shot) {
+		Service::Audio::StartSound("PlayerBeam");
 		ResolveBeamShot(*shot);
 	}
 	ui_->Update(shot.has_value());
@@ -210,6 +215,7 @@ void GameSceneInGameState::Draw() {
 /// 終了処理
 ///-------------------------------------------///
 void GameSceneInGameState::Finalize() {
+	Service::Audio::StopSound("game");
 	if (isOptionActive_) {
 		Service::DeltaTime::SetDeltaTime(deltaTimeBeforePause_);
 		isOptionActive_ = false;

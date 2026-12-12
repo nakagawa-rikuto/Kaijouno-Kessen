@@ -1,4 +1,5 @@
 #include "BossBulletManager.h"
+#include "Service/Audio.h"
 // Component
 #include "application/Game/Entity/Enemy/BossEnemy/Component/BossComponent.h"
 #include "application/Game/Entity/Player/Player.h"
@@ -219,6 +220,7 @@ void BossBulletManager::UpdateMissiles(Player& player, GroundOcean& ground, floa
 		missile.impactArea.Hide();
 		missile.bullet.reset();
 		const auto& impactPosition = missile.impactArea.GetPosition();
+		Service::Audio::StartSound("BossMissileSplash");
 		ground.AddImpactSplash(impactPosition, 3.0f, 1.5f);
 		if (missile.impactArea.Contains(playerPosition)) {
 			player.ReceiveDamage(1, impactPosition);

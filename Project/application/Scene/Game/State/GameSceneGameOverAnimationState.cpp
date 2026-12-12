@@ -1,4 +1,5 @@
 #include "GameSceneGameOverAnimationState.h"
+#include "Service/Audio.h"
 // GameScene
 #include "application/Scene/Game/GameScene.h"
 // Service
@@ -19,6 +20,8 @@ GameSceneGameOverAnimationState::~GameSceneGameOverAnimationState() {
 /// 初期化処理
 ///-------------------------------------------///
 void GameSceneGameOverAnimationState::Enter(GameScene* gameScene) {
+	Service::Audio::StartSound("PlayerDeath");
+
 	// ゲームシーンのポインタを保存
 	gameScene_ = gameScene;
 

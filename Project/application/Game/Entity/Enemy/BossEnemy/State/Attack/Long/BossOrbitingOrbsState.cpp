@@ -1,4 +1,5 @@
 #include "BossOrbitingOrbsState.h"
+#include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 // State
@@ -63,6 +64,7 @@ void BossOrbitingOrbsState::Update() {
 			boss_->SetScale({ 1.0f, 1.0f, 1.0f });
 
 			// 攻撃の開始
+			Service::Audio::StartSound("BossOrbitingOrbs");
 			boss_->GetBulletManager().SpawnOrbitingBullets(boss_->GetTransform().translate,
 				boss_->GetComponentParameters().orbitingAttack);
 

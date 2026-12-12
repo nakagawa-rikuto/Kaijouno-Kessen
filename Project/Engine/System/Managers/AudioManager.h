@@ -3,6 +3,7 @@
 // Engine
 #include "Engine/Core/ComPtr.h"
 // C++
+#include <array>
 #include <memory>
 // waveの読み込み
 #include <xaudio2.h> 
@@ -107,7 +108,9 @@ namespace MiiEngine {
 	private: /// ===変数=== ///
 		ComPtr<IXAudio2> xAudio2_;
 		IXAudio2MasteringVoice* masterVoice_ = nullptr;
-		std::unordered_map<std::string, IXAudio2SourceVoice*> sourceVoices_;
+		// 短い間隔で鳴る効果音を、同じ音につき最大4つまで重ねる。
+		using SourceVoices = std::array<IXAudio2SourceVoice*, 4>;
+		std::unordered_map<std::string, SourceVoices> sourceVoices_;
 
 		// 音声データ
 		std::unordered_map<std::string, SoundData> soundDates_;

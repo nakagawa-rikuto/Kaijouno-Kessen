@@ -1,4 +1,5 @@
 #include "GameSceneGameClearState.h"
+#include "Service/Audio.h"
 // GameScene
 #include "application/Scene/Game/GameScene.h"
 // SceneManager
@@ -11,6 +12,8 @@
 /// 初期化処理
 ///-------------------------------------------///
 void GameSceneGameClearState::Enter(GameScene* gameScene) {
+	Service::Audio::StartSound("GameClear");
+
 	// ゲームシーンのポインタを保存
 	gameScene_ = gameScene;
 

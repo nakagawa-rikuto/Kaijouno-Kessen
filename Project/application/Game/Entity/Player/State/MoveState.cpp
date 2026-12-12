@@ -1,4 +1,5 @@
 #include "MoveState.h"
+#include "Service/Audio.h"
 // Service
 #include "Service/Input.h"
 #include "Service/Particle.h"
@@ -91,6 +92,12 @@ void MoveState::UpdateMovementSplash(const Vector3& previousPosition) {
 
 	position.y = player_->GetGroundYPos();
 
+	footstepCooldown_ -= player_->GetDeltaTime();
+	if (footstepCooldown_ <= 0.0f) {
+		Service::Audio::StartSound("PlayerWaterStep");
+		footstepCooldown_ = 0.31f;
+	}
+
 	// 発生間隔ごとに足元へ波紋を追加する。
 	constexpr float kRippleInterval = 0.1f;
 	constexpr float kRippleRadius = 0.5f;
@@ -119,6 +126,7 @@ void MoveState::StopMovementSplash() {
 	}
 	moveParticle_.reset();
 	rippleCooldown_ = 0.0f;
+	footstepCooldown_ = 0.0f;
 }
 
 ///-------------------------------------------///

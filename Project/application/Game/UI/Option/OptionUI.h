@@ -1,6 +1,7 @@
 #pragma once
 
 #include "application/Drawing/2d/Object2d.h"
+#include <chrono>
 #include <memory>
 #include <vector>
 
@@ -48,6 +49,8 @@ private:
 	Vector4 closeLabelColor_{};
 	Vector4 titleLabelColor_{};
 	int volume_ = kMaxVolume_;
+	int volumeDirection_ = 0;
+	std::chrono::steady_clock::time_point nextVolumeSound_{};
 
 	Object2d dimSprite_;
 	Object2d volumeLabel_;

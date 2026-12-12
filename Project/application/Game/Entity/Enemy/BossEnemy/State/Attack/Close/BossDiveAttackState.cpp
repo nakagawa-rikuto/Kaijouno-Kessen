@@ -1,4 +1,5 @@
 #include "BossDiveAttackState.h"
+#include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 // Player
@@ -191,6 +192,7 @@ void BossDiveAttackState::UpdateFall() {
 			boss_->GetPlayer()->ReceiveDamage(1, targetPosition_);
 		}
 		impactArea_.Hide();
+		Service::Audio::StartSound("BossDive");
 		boss_->GetGroundOcean()->AddImpactSplash(targetPosition_, 4.0f, 1.5f);
 		if (landing_ == Landing::GroundBattle) {
 			phase_ = Phase::Finished;

@@ -4,6 +4,7 @@
 // Player
 #include "application/Game/Entity/Player/Player.h"
 // Service
+#include "Service/Audio.h"
 #include "Service/Particle.h"
 // State
 #include "State/Move/BossMoveState.h"
@@ -391,6 +392,7 @@ void BossEnemy::ReceiveDamage(uint32_t amount, const Vector3& sourcePosition) {
 	// HP を減らし、被弾パーティクルと無敵時間を開始する。
 	baseInfo_.HP = amount >= baseInfo_.HP ? 0 : baseInfo_.HP - amount;
 	hitParticle_ = Service::Particle::Emit("EnemyHitEffect", transform_.translate);
+	Service::Audio::StartSound("BossHit");
 	SetInvincibleTime();
 }
 

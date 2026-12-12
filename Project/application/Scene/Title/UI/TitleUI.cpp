@@ -1,4 +1,5 @@
 #include "TitleUI.h"
+#include "Service/Audio.h"
 // Service
 #include "application/Game/UI/UILayout.h"
 #include <Service/Sprite.h>
@@ -66,6 +67,7 @@ void TitleUI::Initialize() {
 	currentSelection_ = MenuSelection::Start;
 	isOptionOpen_ = false;
 	isGameStart_ = false;
+	quitDelay_ = 0.0f;
 }
 
 ///-------------------------------------------///
@@ -137,6 +139,14 @@ void TitleUI::UpdateSlotSprites() {
 /// オプション画面が開いていれば操作を委ね、通常時は選択移動と決定を受け付ける
 ///-------------------------------------------///
 void TitleUI::UpdateSelecting() {
+	if (quitDelay_ > 0.0f) {
+		quitDelay_ -= Service::DeltaTime::GetDeltaTime();
+		if (quitDelay_ <= 0.0f) {
+			PostQuitMessage(0);
+		}
+		return;
+	}
+
 	// オプション画面の処理
 	if (isOptionOpen_) {
 		if (optionUI_->Update() == OptionUI::Action::Close) {
@@ -192,7 +202,11 @@ void TitleUI::UpdateMenuSelection() {
 		static const MenuSelection selMap[selectionIndex_] = {
 			MenuSelection::Start, MenuSelection::Option, MenuSelection::Exit
 		};
-		currentSelection_ = selMap[slotIndex_[1]];
+		const auto nextSelection = selMap[slotIndex_[1]];
+		if (nextSelection != currentSelection_) {
+			Service::Audio::StartSound("UiSelect");
+		}
+		currentSelection_ = nextSelection;
 	}
 }
 
@@ -219,6 +233,7 @@ void TitleUI::StartSlotAnimation(bool isUp) {
 /// 中央で選択されている項目の処理を実行する
 ///-------------------------------------------///
 void TitleUI::ConfirmSelection() {
+	Service::Audio::StartSound("UiConfirm");
 	// Selectionに応じた処理
 	switch (currentSelection_) {
 	case MenuSelection::Start:
@@ -231,8 +246,8 @@ void TitleUI::ConfirmSelection() {
 		optionUI_->Open();
 		break;
 	case MenuSelection::Exit:
-		// ゲーム終了
-		PostQuitMessage(0);
+		// 決定音を鳴らしてから終了する。
+		quitDelay_ = 0.2f;
 		break;
 	}
 }

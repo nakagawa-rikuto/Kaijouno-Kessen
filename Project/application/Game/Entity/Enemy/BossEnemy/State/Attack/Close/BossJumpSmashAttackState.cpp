@@ -1,4 +1,5 @@
 #include "BossJumpSmashAttackState.h"
+#include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 // Player
@@ -227,6 +228,7 @@ void BossJumpSmashAttackState::UpdateLeap() {
 
 		// 次のフェーズへ
 		state_.phaseTimer = 0.0f;
+		Service::Audio::StartSound("BossJumpSmash");
 		phase_ = Phase::Strike;
 	}
 }

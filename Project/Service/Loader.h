@@ -56,6 +56,7 @@ namespace Service {
 		/// <param name="key">読み込んだ音声を識別するための一意のキー。</param>
 		/// <param name="filename">読み込むWAVファイルのパスまたはファイル名。</param>
 		static void LoadWave(const std::string& key, const std::string& filename);
+		static void LoadSoundEffect(const std::string& key);
 
 		/// <summary>
 		/// MP3ファイルの読み込み処理

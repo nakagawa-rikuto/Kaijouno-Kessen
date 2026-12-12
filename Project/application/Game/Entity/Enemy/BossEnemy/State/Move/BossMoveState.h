@@ -35,6 +35,7 @@ public:
 private:
 	static constexpr float kAirOrbitRadius = 24.0f;
 	static constexpr float kGroundOrbitRadius = 12.0f;
+	float moveSoundCooldown_ = 0.0f;
 	Vector3 directionToPlayer_{ 0.0f, 0.0f, 1.0f };
 
 private:

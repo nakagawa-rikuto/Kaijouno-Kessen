@@ -69,6 +69,7 @@ private: /// ===メンバ変数=== ///
 
 	/// ===フラグ=== ///
 	bool isOptionOpen_ = false;      // オプション画面が開いているか
+	float quitDelay_ = 0.0f;
 	bool isGameStart_ = false;      // ゲーム開始フラグ
 
 	struct SlotAnimation {

@@ -1,4 +1,5 @@
 #include "BossMoveState.h"
+#include "Service/Audio.h"
 // BossEnemy
 #include "application/Game/Entity/Enemy/BossEnemy/BossEnemy.h"
 // Player
@@ -107,6 +108,14 @@ void BossMoveState::UpdateMove() {
 		velocity.y = boss_->GetVelocity().y; // 後半は地上移動
 	}
 	boss_->SetVelocity(velocity);
+
+	const bool isAirborne = isAirBattle ||
+		bossPosition.y > boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y + 0.05f;
+	moveSoundCooldown_ -= boss_->GetDeltaTime();
+	if (moveSoundCooldown_ <= 0.0f && Length(velocity) > kDirectionEpsilon) {
+		Service::Audio::StartSound(isAirborne ? "BossAirMove" : "BossWaterMove");
+		moveSoundCooldown_ = isAirborne ? 0.62f : 0.44f;
+	}
 
 	// プレイヤーの方を徐々に向くように回転を計算
 	const Vector3 forward = { 0.0f, 0.0f, 1.0f }; // ボスの正面方向（Z軸）
