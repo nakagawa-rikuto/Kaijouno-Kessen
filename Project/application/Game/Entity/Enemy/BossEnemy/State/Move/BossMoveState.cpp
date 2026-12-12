@@ -61,9 +61,10 @@ void BossMoveState::Update() {
 }
 
 ///-------------------------------------------///
-/// 移動ステートが保持するボスの参照を解除する
+/// 空中移動音を停止し、移動ステートのボス参照を解除する
 ///-------------------------------------------///
 void BossMoveState::Finalize() {
+	Service::Audio::StopSound("BossAirMove");
 	BossState::Finalize();
 }
 
@@ -114,10 +115,17 @@ void BossMoveState::UpdateMove() {
 
 	const bool isAirborne = isAirBattle ||
 		bossPosition.y > boss_->GetGroundYPos() + boss_->GetOBB().halfSize.y + 0.05f;
-	moveSoundCooldown_ -= boss_->GetDeltaTime();
-	if (moveSoundCooldown_ <= 0.0f && Length(velocity) > kDirectionEpsilon) {
-		Service::Audio::StartSound(isAirborne ? "BossAirMove" : "BossWaterMove");
-		moveSoundCooldown_ = isAirborne ? 0.62f : 0.44f;
+	const bool isMoving = Length(velocity) > kDirectionEpsilon;
+	if (isAirborne && isMoving) {
+		Service::Audio::StartSound("BossAirMove", true);
+	} else {
+		Service::Audio::StopSound("BossAirMove");
+	}
+
+	waterMoveSoundCooldown_ -= boss_->GetDeltaTime();
+	if (!isAirborne && isMoving && waterMoveSoundCooldown_ <= 0.0f) {
+		Service::Audio::StartSound("BossWaterMove");
+		waterMoveSoundCooldown_ = 0.44f;
 	}
 
 	// プレイヤーの方を徐々に向くように回転を計算

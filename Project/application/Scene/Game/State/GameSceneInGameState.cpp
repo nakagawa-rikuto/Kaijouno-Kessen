@@ -117,6 +117,7 @@ void GameSceneInGameState::Update() {
 		deltaTimeBeforePause_ = Service::DeltaTime::GetDeltaTime();
 		Service::DeltaTime::SetDeltaTime(0.0f);
 		isOptionActive_ = true;
+		Service::Audio::StopSound("BossAirMove");
 		gameScene_->GetPlayer()->ResetBeamCharge();
 		ui_->Update();
 		optionUI_->Open();
@@ -241,6 +242,7 @@ void GameSceneInGameState::Draw() {
 ///-------------------------------------------///
 void GameSceneInGameState::Finalize() {
 	Service::Audio::StopSound("game");
+	Service::Audio::StopSound("BossAirMove");
 	if (isOptionActive_) {
 		Service::DeltaTime::SetDeltaTime(deltaTimeBeforePause_);
 		isOptionActive_ = false;

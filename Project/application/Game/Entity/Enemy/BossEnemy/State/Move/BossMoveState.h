@@ -30,14 +30,14 @@ public:
 	void Update() override;
 
 	/// <summary>
-	/// 移動ステートが保持するボスの参照を解除する。
+	/// 空中移動音を停止し、移動ステートのボス参照を解除する。
 	/// </summary>
 	void Finalize() override;
 
 private: ///===メンバ変数===///
 	static constexpr float kAirOrbitRadius = 24.0f;
 	static constexpr float kGroundOrbitRadius = 12.0f;
-	float moveSoundCooldown_ = 0.0f;
+	float waterMoveSoundCooldown_ = 0.0f;
 	Vector3 directionToPlayer_{ 0.0f, 0.0f, 1.0f };
 
 private: ///===メンバ関数===///
