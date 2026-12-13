@@ -432,6 +432,29 @@
                     2.0
                 ]
             }
+        },
+        {
+            "type": "MESH",
+            "name": "sky",
+            "transform": {
+                "translation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    -0.0,
+                    0.0
+                ],
+                "scaling": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "class_name": "Object",
+            "file_name": "sky"
         }
     ]
 }

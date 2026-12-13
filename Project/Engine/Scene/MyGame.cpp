@@ -273,6 +273,7 @@ namespace MiiEngine {
 		/// ===Object=== ///
 		Loader::LoadModel("RockSebed", "Object/Ground/RockSebed.gltf");						// 地面
 		Loader::LoadModel("Object", "Object/Wall/BossStageWall.gltf");						// 壁
+		Loader::LoadModel("sky", "Object/Sky/sky.gltf");									// sky
 	}
 
 	///-------------------------------------------///
@@ -288,7 +289,6 @@ namespace MiiEngine {
 	///-------------------------------------------///
 	void MyGame::LoadJson() {
 		/// ===Game=== ///
-		Loader::LoadLevelJson("Level/BossStage.json");
 		Loader::LoadLevelJson("Level/stage.json");
 	}
 } 
